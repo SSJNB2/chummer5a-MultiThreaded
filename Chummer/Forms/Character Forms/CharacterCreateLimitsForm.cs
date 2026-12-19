@@ -23,8 +23,8 @@ using System.Windows.Forms;
 namespace Chummer
 {
     /// <summary>
-    /// Character creation form limited to the Common page and the Skills page
-    /// (<see cref="UI.Skills.SkillsTabUserControl"/>).
+    /// Character creation form limited to the Common page and the Limits page
+    /// (<see cref="UI.Shared.LimitTabUserControl"/>).
     /// </summary>
     public sealed class CharacterCreateLimitsForm : CharacterCreate
     {

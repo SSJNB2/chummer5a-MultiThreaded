@@ -98,6 +98,12 @@ namespace Chummer
                 tabSkills.Controls.Remove(tabSkillsUc);
                 tabSkillsUc.Dispose();
                 tabSkillsUc = null;
+                if (lmtControl != null)
+                {
+                    tabLimits.Controls.Remove(lmtControl);
+                    lmtControl.Dispose();
+                    lmtControl = null;
+                }
             }
             else if (GetType() == typeof(CharacterCreateSkillsForm))
             {
@@ -118,11 +124,7 @@ namespace Chummer
                 tabCharacterTabs.SelectedTab = tabSkills;
             }
             else if (GetType() == typeof(CharacterCreateLimitsForm))
-            {;
-                tabSkills.Controls.Remove(tabSkillsUc);
-                tabSkillsUc.Dispose();
-                tabSkillsUc = null;
-
+            {
                 if (tabInfo != null)
                 {
                     splitMain.Panel2.Controls.Remove(tabInfo);
@@ -160,11 +162,14 @@ namespace Chummer
                         if (GetType() != typeof(CharacterCreateSkillsForm))
                         {
                             e.Cancel = true;
-                            if (_skillsWindow != null && !_skillsWindow.IsDisposed)
+                            CharacterCreateSkillsForm skillsWindow = GetType() == typeof(CharacterCreate)
+                                ? _skillsWindow
+                                : MainWindow._skillsWindow;
+                            if (skillsWindow != null && !skillsWindow.IsDisposed)
                             {
-                                ToggleVisibility(_skillsWindow);
+                                ToggleVisibility(skillsWindow);
                             }
-                            else
+                            else if (GetType() == typeof(CharacterCreate))
                             {
                                 InitSkillsWindow();
                             }
@@ -174,7 +179,17 @@ namespace Chummer
                         if (GetType() != typeof(CharacterCreateLimitsForm))
                         {
                             e.Cancel = true;
-                            ToggleVisibility(_limitsWindow);
+                            CharacterCreateLimitsForm limitsWindow = GetType() == typeof(CharacterCreate)
+                                ? _limitsWindow
+                                : MainWindow._limitsWindow;
+                            if (limitsWindow != null && !limitsWindow.IsDisposed)
+                            {
+                                ToggleVisibility(limitsWindow);
+                            }
+                            else if (GetType() == typeof(CharacterCreate))
+                            {
+                                InitLimitsWindow();
+                            }
                         }
                         break;
                 }
@@ -498,7 +513,17 @@ namespace Chummer
                 }
             }
             if (lmtControl != null)
+            {
                 lmtControl.MakeDirty += MakeDirty;
+                if (GetType() == typeof(CharacterCreateLimitsForm))
+                {
+                    lmtControl.MakeDirty += async (sender, e, token) =>
+                    {
+                        if (MainWindow != null)
+                            await MainWindow.MakeDirty(sender, e, token).ConfigureAwait(false);
+                    };
+                }
+            }
             _tmrSpiritName.Tick += UpdateSpiritName;
             _tmrSpriteName.Tick += UpdateSpriteName;
             _tmrContactName.Tick += UpdateContactName;
@@ -513,6 +538,7 @@ namespace Chummer
             _tmrContactHobbiesVice.Tick += UpdateContactHobbiesVice;
             
             _skillsWindow = InitSkillsWindow();
+            _limitsWindow = InitLimitsWindow();
             Log.Debug("CharacterCreate constructed " + GetType().Name);
 
             Task SubscribeToResize = new Task(async () =>
@@ -548,6 +574,39 @@ namespace Chummer
                 }
             });
             SubscribeToResize.Start();
+
+            Task SubscribeLimitsToResize = new Task(async () =>
+            {
+                while (true)
+                {
+                    CharacterCreate form = _limitsWindow;
+                    if (form != null)
+                    {
+                        this.MdiParent.ResizeEnd += (s, e) => 
+                        {
+                            BeginInvoke((Action)(() => 
+                            {
+                                form.SuspendLayout();
+                                form.Size = this.TabCharacterTabs.Size;
+                                form.ResumeLayout();
+                            }));
+                        };
+                        this.MdiParent.Move += (s, e) =>
+                        {
+                            Point point = this.TabCharacterTabs.PointToScreen(Point.Empty);
+                            form.BeginInvoke((Action)(() => 
+                            {
+                                form.SuspendLayout();
+                                form.Location = point;
+                                form.ResumeLayout();
+                            }));
+                        };
+                        break;
+                    }
+                    await Task.Delay(100);
+                }
+            });
+            SubscribeLimitsToResize.Start();
         }
 
         private async void TreeView_KeyDown(object sender, KeyEventArgs e)
@@ -685,7 +744,7 @@ namespace Chummer
 
         private async void CharacterCreate_Load(object _, EventArgs e)
         {
-            if (GetType() != typeof(CharacterCreate))
+            if (GetType() == typeof(CharacterCreateSkillsForm))
             {
                 try
                 {
@@ -701,6 +760,29 @@ namespace Chummer
                     Log.Debug("Skills form RealLoad returned");
                     IsFinishedInitializing = true;
                     Log.Debug("Skills form Load exit");
+                }
+                catch (OperationCanceledException)
+                {
+                    //swallow this
+                }
+                return;
+            }
+            if (GetType() == typeof(CharacterCreateLimitsForm))
+            {
+                try
+                {
+                    Log.Debug("Limits form Load enter");
+                    MainWindow._limitsWindowPumping.TrySetResult(true);
+                    Log.Debug("Limits window pumping set");
+                    await MainWindow.LoadFinished.ConfigureAwait(false);
+                    Log.Debug("Limits form LoadFinished returned");
+                    this.Size = new Size(MainWindow.TabCharacterTabs.SelectedTab.Size.Width,
+                                         MainWindow.TabCharacterTabs.SelectedTab.Size.Height);
+                    this.Location = MainWindow.TabCharacterTabs.PointToScreen(Point.Empty);
+                    await lmtControl.RealLoad(GenericToken).ConfigureAwait(false);
+                    Log.Debug("Limits form RealLoad returned");
+                    IsFinishedInitializing = true;
+                    Log.Debug("Limits form Load exit");
                 }
                 catch (OperationCanceledException)
                 {
@@ -1805,6 +1887,9 @@ namespace Chummer
                                             Log.Debug("CharacterCreate waiting for skills window");
                                             await _skillsWindowPumping.Task.ConfigureAwait(false);
                                             Log.Debug("Skills window pumping observed");
+                                            Log.Debug("CharacterCreate waiting for limits window");
+                                            await _limitsWindowPumping.Task.ConfigureAwait(false);
+                                            Log.Debug("Limits window pumping observed");
                                             if (GetType() == typeof(CharacterCreate))
                                             {
                                                 await OnCharacterPropertyChanged(this,
@@ -2360,7 +2445,10 @@ namespace Chummer
                             await objCursorWait.DisposeAsync().ConfigureAwait(false);
                         }
                         if (GetType() == typeof(CharacterCreate))
+                        {
                             CloseSkillsWindow();
+                            CloseLimitsWindow();
+                        }
                         // Now we close the original caller (weird async FormClosing event issue workaround)
                         if (frmSender != null)
                         {
