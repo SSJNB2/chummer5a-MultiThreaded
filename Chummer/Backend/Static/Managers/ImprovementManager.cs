@@ -6782,7 +6782,9 @@ namespace Chummer
                              dicChangedProperties)
                     {
                         token.ThrowIfCancellationRequested();
+                        Log.Debug("Notify " + kvpChangedProperties.Key.GetType().Name + " enter");
                         await kvpChangedProperties.Key.OnMultiplePropertiesChangedAsync(kvpChangedProperties.Value, token).ConfigureAwait(false);
+                        Log.Debug("Notify " + kvpChangedProperties.Key.GetType().Name + " exit");
                     }
                 }
                 finally
@@ -6838,7 +6840,9 @@ namespace Chummer
                              dicChangedProperties)
                     {
                         token.ThrowIfCancellationRequested();
+                        Log.Debug("Notify " + kvpChangedProperties.Key.GetType().Name + " enter");
                         await kvpChangedProperties.Key.OnMultiplePropertiesChangedAsync(kvpChangedProperties.Value, token).ConfigureAwait(false);
+                        Log.Debug("Notify " + kvpChangedProperties.Key.GetType().Name + " exit");
                     }
                 }
                 finally

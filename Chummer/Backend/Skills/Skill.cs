@@ -29,11 +29,13 @@ using System.Runtime.CompilerServices;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Windows.Forms;
 using System.Xml;
 using System.Xml.XPath;
 using Chummer.Annotations;
 using Chummer.Backend.Attributes;
 using Chummer.Backend.Equipment;
+using NLog;
 
 namespace Chummer.Backend.Skills
 {
@@ -41,6 +43,8 @@ namespace Chummer.Backend.Skills
     [HubClassTag("SkillId", true, "Name", "Rating;Specialization")]
     public class Skill : INotifyMultiplePropertiesChangedAsync, IHasName, IHasSourceId, IHasInternalId, IHasXmlDataNode, IHasNotes, IHasLockObject, IHasCharacterObject
     {
+        private static readonly Lazy<Logger> s_ObjLogger = new Lazy<Logger>(LogManager.GetCurrentClassLogger);
+        private static Logger Log => s_ObjLogger.Value;
         private CharacterAttrib _objAttribute;
         private string _strDefaultAttribute = "LOG";
         private bool _blnRequiresGroundMovement;
@@ -8131,6 +8135,55 @@ namespace Chummer.Backend.Skills
             nameof(CGLSpecializations)
         };
 
+        /// <summary>
+        /// Runs each event subscriber on the thread that owns its control.
+        /// Subscribers that are not controls run on the calling thread.
+        /// </summary>
+        private static void RaiseOnOwningThread(Delegate objEvent, Action<Delegate> actionInvokeHandler)
+        {
+            if (objEvent == null || actionInvokeHandler == null)
+                return;
+            foreach (Delegate objHandler in objEvent.GetInvocationList())
+            {
+                Delegate objLoopHandler = objHandler;
+                if (objLoopHandler.Target is Control objControl)
+                {
+                    if (objControl.InvokeRequired)
+                        objControl.BeginInvoke(new Action(() =>
+                        {
+                            try
+                            {
+                                actionInvokeHandler(objLoopHandler);
+                            }
+                            catch (Exception ex) when (!(ex is OperationCanceledException))
+                            {
+                                Log.Error(ex);
+                            }
+                        }));
+                    else
+                        actionInvokeHandler(objLoopHandler);
+                }
+                else
+                    actionInvokeHandler(objLoopHandler);
+            }
+        }
+
+        private static void RunLogged(Func<Task> funcAsync)
+        {
+            _ = RunAsync();
+            async Task RunAsync()
+            {
+                try
+                {
+                    await funcAsync().ConfigureAwait(true);
+                }
+                catch (Exception ex) when (!(ex is OperationCanceledException))
+                {
+                    Log.Error(ex);
+                }
+            }
+        }
+
         public void OnMultiplePropertiesChanged(IReadOnlyCollection<string> lstPropertyNames)
         {
             if (IsDisposed) // Hacky fix for if we got queued to have this processed, but got deleted by an earlier entry
@@ -8220,22 +8273,16 @@ namespace Chummer.Backend.Skills
                         Utils.RunWithoutThreadLock(lstFuncs);
                         if (MultiplePropertiesChanged != null)
                         {
-                            Utils.RunOnMainThread(() =>
-                            {
-                                // ReSharper disable once AccessToModifiedClosure
-                                MultiplePropertiesChanged?.Invoke(this, objArgs);
-                            });
+                            RaiseOnOwningThread(MultiplePropertiesChanged,
+                                objHandler => objHandler.DynamicInvoke(this, objArgs));
                         }
                     }
                     else if (MultiplePropertiesChanged != null)
                     {
                         MultiplePropertiesChangedEventArgs objArgs =
                             new MultiplePropertiesChangedEventArgs(setNamesOfChangedProperties);
-                        Utils.RunOnMainThread(() =>
-                        {
-                            // ReSharper disable once AccessToModifiedClosure
-                            MultiplePropertiesChanged?.Invoke(this, objArgs);
-                        });
+                        RaiseOnOwningThread(MultiplePropertiesChanged,
+                            objHandler => objHandler.DynamicInvoke(this, objArgs));
                     }
 
                     if (!_setPropertyChangedAsync.IsEmpty)
@@ -8252,31 +8299,19 @@ namespace Chummer.Backend.Skills
 
                         if (PropertyChanged != null)
                         {
-                            Utils.RunOnMainThread(() =>
+                            RaiseOnOwningThread(PropertyChanged, objHandler =>
                             {
-                                if (PropertyChanged != null)
-                                {
-                                    // ReSharper disable once AccessToModifiedClosure
-                                    foreach (PropertyChangedEventArgs objArgs in lstArgsList)
-                                    {
-                                        PropertyChanged.Invoke(this, objArgs);
-                                    }
-                                }
+                                foreach (PropertyChangedEventArgs objArgs in lstArgsList)
+                                    objHandler.DynamicInvoke(this, objArgs);
                             });
                         }
                     }
                     else if (PropertyChanged != null)
                     {
-                        Utils.RunOnMainThread(() =>
+                        RaiseOnOwningThread(PropertyChanged, objHandler =>
                         {
-                            if (PropertyChanged != null)
-                            {
-                                // ReSharper disable once AccessToModifiedClosure
-                                foreach (string strPropertyToChange in setNamesOfChangedProperties)
-                                {
-                                    PropertyChanged.Invoke(this, new PropertyChangedEventArgs(strPropertyToChange));
-                                }
-                            }
+                            foreach (string strPropertyToChange in setNamesOfChangedProperties)
+                                objHandler.DynamicInvoke(this, new PropertyChangedEventArgs(strPropertyToChange));
                         });
                     }
 
@@ -8323,13 +8358,13 @@ namespace Chummer.Backend.Skills
             if (IsLoading)
                 return;
             bool blnRefreshAddSpiritSkillSelections = false;
+            HashSet<string> setNamesOfChangedProperties = null;
+            try
+            {
             IAsyncDisposable objLocker = await LockObject.EnterUpgradeableReadLockAsync(token).ConfigureAwait(false);
             try
             {
                 token.ThrowIfCancellationRequested();
-                HashSet<string> setNamesOfChangedProperties = null;
-                try
-                {
                     foreach (string strPropertyName in lstPropertyNames)
                     {
                         if (setNamesOfChangedProperties == null)
@@ -8343,10 +8378,8 @@ namespace Chummer.Backend.Skills
                         }
                     }
 
-                    if (setNamesOfChangedProperties == null || setNamesOfChangedProperties.Count == 0)
-                        return;
-
-                    if (setNamesOfChangedProperties.Overlaps(s_SetPropertyNamesWithCachedValues))
+                    if (setNamesOfChangedProperties != null && setNamesOfChangedProperties.Count > 0
+                        && setNamesOfChangedProperties.Overlaps(s_SetPropertyNamesWithCachedValues))
                     {
                         IAsyncDisposable objLocker2 = await LockObject.EnterWriteLockAsync(token).ConfigureAwait(false);
                         try
@@ -8403,76 +8436,81 @@ namespace Chummer.Backend.Skills
                         }
                     }
 
+            }
+            finally
+            {
+                await objLocker.DisposeAsync().ConfigureAwait(false);
+            }
+
+            if (setNamesOfChangedProperties == null || setNamesOfChangedProperties.Count == 0)
+                return;
+
                     if (!_setMultiplePropertiesChangedAsync.IsEmpty)
                     {
                         MultiplePropertiesChangedEventArgs objArgs =
                             new MultiplePropertiesChangedEventArgs(setNamesOfChangedProperties);
-                        await ParallelExtensions.ForEachAsync(_setMultiplePropertiesChangedAsync, (objEvent, t) => objEvent.Invoke(this, objArgs, t), token).ConfigureAwait(false);
+                        foreach (MultiplePropertiesChangedAsyncEventHandler objEvent in _setMultiplePropertiesChangedAsync)
+                        {
+                            // MultiplePropertiesChangedAsyncEventHandler objLoopEvent = objEvent;
+                            // Control objControl = objLoopEvent.Target as Control;
+                            // if (objControl != null && objControl.InvokeRequired)
+                            //     objControl.BeginInvoke(new Action(() => RunLogged(() => objLoopEvent.Invoke(this, objArgs, token))));
+                            // else
+                            //     RunLogged(() => objLoopEvent.Invoke(this, objArgs, token));
+                            MultiplePropertiesChangedAsyncEventHandler objLoopEvent = objEvent;
+                            RunLogged(() => objLoopEvent.Invoke(this, objArgs, token));
+                        }
                         if (MultiplePropertiesChanged != null)
                         {
-                            await Utils.RunOnMainThreadAsync(() =>
-                            {
-                                // ReSharper disable once AccessToModifiedClosure
-                                MultiplePropertiesChanged?.Invoke(this, objArgs);
-                            }, token: token).ConfigureAwait(false);
+                            RaiseOnOwningThread(MultiplePropertiesChanged,
+                            objHandler => objHandler.DynamicInvoke(this, objArgs));
                         }
                     }
                     else if (MultiplePropertiesChanged != null)
                     {
                         MultiplePropertiesChangedEventArgs objArgs =
                             new MultiplePropertiesChangedEventArgs(setNamesOfChangedProperties);
-                        await Utils.RunOnMainThreadAsync(() =>
-                        {
-                            // ReSharper disable once AccessToModifiedClosure
-                            MultiplePropertiesChanged?.Invoke(this, objArgs);
-                        }, token: token).ConfigureAwait(false);
+                        RaiseOnOwningThread(MultiplePropertiesChanged,
+                        objHandler => objHandler.DynamicInvoke(this, objArgs));
                     }
 
                     if (!_setPropertyChangedAsync.IsEmpty)
                     {
                         List<PropertyChangedEventArgs> lstArgsList = setNamesOfChangedProperties
                             .Select(x => new PropertyChangedEventArgs(x)).ToList();
-                        List<ValueTuple<PropertyChangedAsyncEventHandler, PropertyChangedEventArgs>> lstAsyncEventsList
-                            = new List<ValueTuple<PropertyChangedAsyncEventHandler, PropertyChangedEventArgs>>(lstArgsList.Count * _setPropertyChangedAsync.Count);
                         foreach (PropertyChangedAsyncEventHandler objEvent in _setPropertyChangedAsync)
                         {
                             foreach (PropertyChangedEventArgs objArg in lstArgsList)
                             {
-                                lstAsyncEventsList.Add(new ValueTuple<PropertyChangedAsyncEventHandler, PropertyChangedEventArgs>(objEvent, objArg));
+                                // PropertyChangedAsyncEventHandler objLoopEvent = objEvent;
+                                // PropertyChangedEventArgs objLoopArg = objArg;
+                                // Control objControl = objLoopEvent.Target as Control;
+                                // if (objControl != null && objControl.InvokeRequired)
+                                //     objControl.BeginInvoke(new Action(() => RunLogged(() => objLoopEvent.Invoke(this, objLoopArg, token))));
+                                // else
+                                //     RunLogged(() => objLoopEvent.Invoke(this, objLoopArg, token));
+                                PropertyChangedAsyncEventHandler objLoopEvent = objEvent;
+                                PropertyChangedEventArgs objLoopArg = objArg;
+                                RunLogged(() => objLoopEvent.Invoke(this, objLoopArg, token));
                             }
                         }
-                        await ParallelExtensions.ForEachAsync(lstAsyncEventsList, (tupEvent, t) => tupEvent.Item1.Invoke(this, tupEvent.Item2, t), token).ConfigureAwait(false);
 
                         if (PropertyChanged != null)
                         {
-                            await Utils.RunOnMainThreadAsync(t =>
+                            RaiseOnOwningThread(PropertyChanged, objHandler =>
                             {
-                                if (PropertyChanged != null)
-                                {
-                                    // ReSharper disable once AccessToModifiedClosure
-                                    foreach (PropertyChangedEventArgs objArgs in lstArgsList)
-                                    {
-                                        t.ThrowIfCancellationRequested();
-                                        PropertyChanged.Invoke(this, objArgs);
-                                    }
-                                }
-                            }, token).ConfigureAwait(false);
+                                foreach (PropertyChangedEventArgs objArgs in lstArgsList)
+                                    objHandler.DynamicInvoke(this, objArgs);
+                            });
                         }
                     }
                     else if (PropertyChanged != null)
                     {
-                        await Utils.RunOnMainThreadAsync(t =>
+                        RaiseOnOwningThread(PropertyChanged, objHandler =>
                         {
-                            if (PropertyChanged != null)
-                            {
-                                // ReSharper disable once AccessToModifiedClosure
-                                foreach (string strPropertyToChange in setNamesOfChangedProperties)
-                                {
-                                    t.ThrowIfCancellationRequested();
-                                    PropertyChanged.Invoke(this, new PropertyChangedEventArgs(strPropertyToChange));
-                                }
-                            }
-                        }, token).ConfigureAwait(false);
+                            foreach (string strPropertyToChange in setNamesOfChangedProperties)
+                                objHandler.DynamicInvoke(this, new PropertyChangedEventArgs(strPropertyToChange));
+                        });
                     }
 
                     // Do this after firing all property changers. Not part of the dependency graph because dependency is very complicated
@@ -8490,19 +8528,19 @@ namespace Chummer.Backend.Skills
                         if (objSettings != null && await objSettings.GetCompensateSkillGroupKarmaDifferenceAsync(token)
                                 .ConfigureAwait(false))
                         {
-                            await ParallelExtensions.ForEachAsync(SkillGroupObject.SkillList, (objSkill, t) => objSkill.OnMultiplePropertyChangedAsync(t, nameof(UpgradeKarmaCost), nameof(RangeCost)), token).ConfigureAwait(false);
+                            foreach (Skill objSkill in SkillGroupObject.SkillList)
+                            {
+                                if (objSkill == this)
+                                    continue;
+                                RunLogged(() => objSkill.OnMultiplePropertyChangedAsync(token, nameof(UpgradeKarmaCost), nameof(RangeCost)));
+                            }
                         }
                     }
-                }
-                finally
-                {
-                    if (setNamesOfChangedProperties != null)
-                        Utils.StringHashSetPool.Return(ref setNamesOfChangedProperties);
-                }
             }
             finally
             {
-                await objLocker.DisposeAsync().ConfigureAwait(false);
+                if (setNamesOfChangedProperties != null)
+                    Utils.StringHashSetPool.Return(ref setNamesOfChangedProperties);
             }
 
             if (blnRefreshAddSpiritSkillSelections)

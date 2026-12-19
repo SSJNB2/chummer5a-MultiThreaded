@@ -81,6 +81,7 @@ namespace Chummer
 #else
         private readonly AsyncLocal<bool> _objIsInReadLockContainer = new AsyncLocal<bool>();
 #endif
+        private int _intReadLockHolders = 0;
 
         private readonly LinkedAsyncRWLockHelper _objTopLevelHelper = new LinkedAsyncRWLockHelper(null, false);
 
@@ -139,6 +140,8 @@ namespace Chummer
         public bool IsInUpgradeableReadLock => _objAsyncLocalCurrentsContainer.Value.Item2 != null;
 
         public bool IsInReadLock => IsInNonUpgradeableReadLock || IsInUpgradeableReadLock;
+
+        public bool IsReadLockHeld => Volatile.Read(ref _intReadLockHolders) > 0;
 
         public bool IsInWriteLock => _objAsyncLocalCurrentsContainer.Value.Item3 != null;
 
@@ -1151,6 +1154,8 @@ namespace Chummer
                 _blnSkipUnlockOnDispose = blnSkipUnlockOnDispose;
                 _objParentRelease = objParentRelease;
                 _objParentReleaseAsync = objParentReleaseAsync;
+                if (!blnIsInReadLock && !blnSkipUnlockOnDispose)
+                    Interlocked.Increment(ref objReaderWriterLock._intReadLockHolders);
             }
 
             public void Dispose()
@@ -1192,6 +1197,8 @@ namespace Chummer
 #else
                     _objReaderWriterLock._objIsInReadLockContainer.Value = false;
 #endif
+                if (!_blnSkipUnlockOnDispose)
+                    Interlocked.Decrement(ref _objReaderWriterLock._intReadLockHolders);
                 }
 
                 if (!_blnSkipUnlockOnDispose)
@@ -1233,6 +1240,8 @@ namespace Chummer
 #else
                 _objReaderWriterLock._objIsInReadLockContainer.Value = false;
 #endif
+            if (!_blnSkipUnlockOnDispose)
+                Interlocked.Decrement(ref _objReaderWriterLock._intReadLockHolders);
             }
 
             public async ValueTask DisposeCoreAsync()

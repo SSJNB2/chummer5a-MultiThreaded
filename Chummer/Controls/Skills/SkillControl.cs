@@ -30,6 +30,7 @@ using Chummer.Backend.Attributes;
 using Chummer.Backend.Skills;
 using Chummer.Properties;
 using Timer = System.Windows.Forms.Timer;
+using NLog;
 
 namespace Chummer.UI.Skills
 {
@@ -48,6 +49,9 @@ namespace Chummer.UI.Skills
         private readonly Font _fntNormalSpec;
         private readonly Font _fntStrikethroughSpec;
         private CharacterAttrib _objAttributeActive;
+
+        private static readonly Lazy<NLog.Logger> s_ObjLogger = new Lazy<NLog.Logger>(() => NLog.LogManager.GetCurrentClassLogger());
+        private static NLog.Logger Log => s_ObjLogger.Value;
 
         // ReSharper disable once PrivateFieldCanBeConvertedToLocalVariable
         private readonly Button cmdDelete;
@@ -733,21 +737,49 @@ namespace Chummer.UI.Skills
         public async Task DoLoad(CancellationToken token)
         {
             token.ThrowIfCancellationRequested();
+            while (_objSkill.LockObject.IsReadLockHeld && !_objSkill.LockObject.IsInReadLock)
+                await Task.Delay(15, token).ConfigureAwait(false);
             if (Interlocked.CompareExchange(ref _intLoaded, 1, 0) > 0)
                 return;
+            Log.Debug("SkillControl DoLoad enter");
             CursorWait objCursorWait
                     = await CursorWait.NewAsync(this, token: token).ConfigureAwait(false);
             try
             {
-                IAsyncDisposable objLocker = await _objSkill.LockObject.EnterReadLockAsync(token).ConfigureAwait(false);
+                if (!IsHandleCreated)
+                {
+                    if (InvokeRequired)
+                    {
+                        TaskCompletionSource<bool> tcsHandle = new TaskCompletionSource<bool>();
+                        BeginInvoke((Action)(() =>
+                        {
+                            try
+                            {
+                                IntPtr _ = Handle;
+                                tcsHandle.TrySetResult(true);
+                            }
+                            catch (Exception ex)
+                            {
+                                tcsHandle.TrySetException(ex);
+                            }
+                        }));
+                        await tcsHandle.Task.ConfigureAwait(false);
+                    }
+                    else
+                    {
+                        IntPtr _ = Handle;
+                    }
+                }
+                // IAsyncDisposable objLocker = await _objSkill.LockObject.EnterReadLockAsync(token).ConfigureAwait(false);
                 try
                 {
                     token.ThrowIfCancellationRequested();
                     await DoDataBindingsAsync(token).ConfigureAwait(false);
+                    Log.Debug("SkillControl DoLoad exit");
                 }
                 finally
                 {
-                    await objLocker.DisposeAsync().ConfigureAwait(false);
+                    // await objLocker.DisposeAsync().ConfigureAwait(false);
                 }
             }
             finally

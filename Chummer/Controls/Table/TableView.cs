@@ -28,11 +28,15 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using System.Windows.Forms.Layout;
+using NLog;
 
 namespace Chummer.UI.Table
 {
     public partial class TableView<T> : UserControl where T : class, INotifyPropertyChanged
     {
+        private static readonly Lazy<Logger> s_ObjLogger = new Lazy<Logger>(LogManager.GetCurrentClassLogger);
+        private static Logger Log => s_ObjLogger.Value;
+
         protected class TableLayoutEngine : LayoutEngine
         {
             private readonly TableView<T> _table;
@@ -435,7 +439,14 @@ namespace Chummer.UI.Table
             try
             {
                 await cell.DoThreadSafeAsync(x => x.UpdateParentForToolTipControls(), token).ConfigureAwait(false);
-                await UpdateCell(column, cell, item, token).ConfigureAwait(false);
+                try
+                {
+                    await UpdateCell(column, cell, item, token).ConfigureAwait(false);
+                }
+                catch (Exception ex) when (!(ex is OperationCanceledException))
+                {
+                    Log.Error(ex);
+                }
                 return cell;
             }
             catch
@@ -1090,12 +1101,16 @@ namespace Chummer.UI.Table
 
         public async Task SetItemsAsync(ThreadSafeBindingList<T> value, CancellationToken token = default)
         {
+            Log.Debug("TableView SetItems enter " + typeof(T).Name);
             IAsyncDisposable objLocker = await _objItemsLocker.EnterReadLockAsync(token).ConfigureAwait(false);
             try
             {
                 token.ThrowIfCancellationRequested();
                 if (_lstItems == value)
+                {
+                    Log.Debug("TableView SetItems exit " + typeof(T).Name);
                     return;
+                }
             }
             finally
             {
@@ -1103,6 +1118,7 @@ namespace Chummer.UI.Table
             }
 
             objLocker = await _objItemsLocker.EnterUpgradeableReadLockAsync(token).ConfigureAwait(false);
+            Log.Debug("TableView SetItems upgradeable lock taken " + typeof(T).Name);
             try
             {
                 token.ThrowIfCancellationRequested();
@@ -1124,6 +1140,7 @@ namespace Chummer.UI.Table
                     if (lstOldItems != null)
                         _lstPermutation.Clear();
                     int intNewCount = value != null ? await value.GetCountAsync(token).ConfigureAwait(false) : 0;
+                    Log.Debug("TableView SetItems count " + typeof(T).Name + " " + intNewCount.ToString(GlobalSettings.InvariantCultureInfo));
                     CursorWait objCursorWait = await CursorWait.NewAsync(this, token: token).ConfigureAwait(false);
                     try
                     {
@@ -1134,21 +1151,27 @@ namespace Chummer.UI.Table
                             if (intNewCount > intOldCount && value != null)
                             {
                                 intLimit = intOldCount;
+                                Log.Debug("TableView SetItems rows creating " + typeof(T).Name);
                                 for (int j = intOldCount; j < intNewCount; j++)
                                 {
                                     TableRow row = await this.DoThreadSafeFuncAsync(x => x.CreateRow(), token)
                                         .ConfigureAwait(false);
                                     _lstRowCells.Add(row);
                                 }
+                                Log.Debug("TableView SetItems rows created " + typeof(T).Name);
 
                                 for (int i = 0; i < _columns.Count; i++)
                                 {
                                     TableColumn<T> column = _columns[i];
                                     List<TableCell> cells = _lstCells[i].cells;
+                                    Log.Debug("TableView SetItems column " + typeof(T).Name + " " + i.ToString(GlobalSettings.InvariantCultureInfo));
                                     for (int j = intOldCount; j < intNewCount; j++)
                                     {
+                                        Log.Debug("TableView SetItems cell " + typeof(T).Name + " " + i.ToString(GlobalSettings.InvariantCultureInfo) + " " + j.ToString(GlobalSettings.InvariantCultureInfo));
+                                        T objItem = value[j];
                                         TableCell cell =
-                                            await CreateCell(value[j], column, token).ConfigureAwait(false);
+                                            await CreateCell(objItem, column, token).ConfigureAwait(false);
+                                        Log.Debug("TableView SetItems cell created " + typeof(T).Name + " " + i.ToString(GlobalSettings.InvariantCultureInfo) + " " + j.ToString(GlobalSettings.InvariantCultureInfo));
                                         try
                                         {
                                             cells.Add(cell);
@@ -1198,14 +1221,19 @@ namespace Chummer.UI.Table
                             {
                                 for (int i = 0; i < intLimit; i++)
                                 {
+                                    Log.Debug("TableView SetItems update row " + typeof(T).Name + " " + i.ToString(GlobalSettings.InvariantCultureInfo));
                                     await UpdateRow(i, value[i], token).ConfigureAwait(false);
                                 }
                             }
 
                             try
                             {
+                                Log.Debug("TableView SetItems sort enter " + typeof(T).Name);
                                 await SortAsync(false, token).ConfigureAwait(false);
+                                Log.Debug("TableView SetItems sort returned " + typeof(T).Name);
+                                Log.Debug("TableView SetItems filter enter " + typeof(T).Name);
                                 await DoFilter(token: token).ConfigureAwait(false);
+                                Log.Debug("TableView SetItems filter returned " + typeof(T).Name);
                             }
                             catch (OperationCanceledException) when (!token.IsCancellationRequested)
                             {
@@ -1237,6 +1265,7 @@ namespace Chummer.UI.Table
             {
                 await objLocker.DisposeAsync().ConfigureAwait(false);
             }
+            Log.Debug("TableView SetItems exit " + typeof(T).Name);
         }
 
         public Func<TableRow> RowFactory { get; set; }

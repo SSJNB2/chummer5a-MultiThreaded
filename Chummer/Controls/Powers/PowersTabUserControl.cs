@@ -28,6 +28,7 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 using System.Xml;
 using Chummer.Backend.Equipment;
+using NLog;
 using Chummer.Properties;
 using Chummer.UI.Table;
 
@@ -37,6 +38,8 @@ namespace Chummer.UI.Powers
 {
     public partial class PowersTabUserControl : UserControl, IHasCharacterObject
     {
+        private static readonly Lazy<Logger> s_ObjLogger = new Lazy<Logger>(LogManager.GetCurrentClassLogger);
+        private static Logger Log => s_ObjLogger.Value;
         private TableView<Power> _table;
 
         public Character CharacterObject => _objCharacter;
@@ -108,15 +111,22 @@ namespace Chummer.UI.Powers
 
         public async Task RealLoad(CancellationToken objMyToken = default, CancellationToken token = default)
         {
+            Log.Debug("Powers RealLoad enter");
             if (CachedCharacter != null)
             {
                 if (Interlocked.CompareExchange(ref _objCharacter, CachedCharacter, null) != null)
+                {
+                    Log.Debug("Powers RealLoad early return");
                     return;
+                }
             }
             else if (ParentForm is CharacterShared frmParent && frmParent.CharacterObject != null)
             {
                 if (Interlocked.CompareExchange(ref _objCharacter, frmParent.CharacterObject, null) != null)
+                {
+                    Log.Debug("Powers RealLoad early return");
                     return;
+                }
             }
             else
             {
@@ -135,17 +145,30 @@ namespace Chummer.UI.Powers
             MyToken = objMyToken;
 
             if (Utils.IsDesignerMode || Utils.IsRunningInVisualStudio)
+            {
+                Log.Debug("Powers RealLoad early return");
                 return;
+            }
 
+            Log.Debug("Powers RealLoad character set");
             CursorWait objCursorWait = await CursorWait.NewAsync(this, token: token).ConfigureAwait(false);
+            Log.Debug("Powers RealLoad cursor created");
             try
             {
+                ThreadSafeBindingList<Power> lstPowers;
                 IAsyncDisposable objLocker = await _objCharacter.LockObject.EnterReadLockAsync(token).ConfigureAwait(false);
+                Log.Debug("Powers RealLoad read lock taken");
                 try
                 {
                     token.ThrowIfCancellationRequested();
-                    ThreadSafeBindingList<Power>
-                        lstPowers = await _objCharacter.GetPowersAsync(token).ConfigureAwait(false);
+                    lstPowers = await _objCharacter.GetPowersAsync(token).ConfigureAwait(false);
+                    Log.Debug("Powers RealLoad powers fetched");
+                }
+                finally
+                {
+                    await objLocker.DisposeAsync().ConfigureAwait(false);
+                    Log.Debug("Powers RealLoad read lock released");
+                }
 #if DEBUG
                     Stopwatch sw = Utils.StopwatchPool.Get();
                     try
@@ -160,6 +183,7 @@ namespace Chummer.UI.Powers
 
                         //Visible = false;
                         await this.DoThreadSafeAsync(x => x.SuspendLayout(), token: token).ConfigureAwait(false);
+                        Log.Debug("Powers RealLoad layout suspended");
                         try
                         {
                             using (new FetchSafelyFromSafeObjectPool<Stopwatch>(Utils.StopwatchPool, out Stopwatch parts))
@@ -184,6 +208,7 @@ namespace Chummer.UI.Powers
                                         x.EndUpdate();
                                     }
                                 }, token: token).ConfigureAwait(false);
+                                Log.Debug("Powers RealLoad filter bound");
 
                                 parts.TaskEnd("_ddl databind");
 
@@ -192,7 +217,9 @@ namespace Chummer.UI.Powers
                                 //this.PerformLayout();
                                 parts.TaskEnd("visible");
 
+                                Log.Debug("Powers RealLoad SetItems enter");
                                 await _table.SetItemsAsync(lstPowers, token).ConfigureAwait(false);
+                                Log.Debug("Powers RealLoad SetItems returned");
 
                                 parts.TaskEnd("resize");
                             }
@@ -200,12 +227,14 @@ namespace Chummer.UI.Powers
                         finally
                         {
                             await this.DoThreadSafeAsync(x => x.ResumeLayout(true), token: token).ConfigureAwait(false);
+                            Log.Debug("Powers RealLoad layout resumed");
                         }
 
                         await lblPowerPoints.RegisterOneWayAsyncDataBindingAsync((x, y) => x.Text = y, _objCharacter,
                             nameof(Character.DisplayPowerPointsRemaining),
                             x => x.GetDisplayPowerPointsRemainingAsync(MyToken),
                             token).ConfigureAwait(false);
+                        Log.Debug("Powers RealLoad points bound");
 #if DEBUG
                     }
                     finally
@@ -218,15 +247,11 @@ namespace Chummer.UI.Powers
 
                     lstPowers.ListChangedAsync += OnPowersListChanged;
                     _objCharacter.MultiplePropertiesChangedAsync += OnCharacterPropertyChanged;
-                }
-                finally
-                {
-                    await objLocker.DisposeAsync().ConfigureAwait(false);
-                }
             }
             finally
             {
                 await objCursorWait.DisposeAsync().ConfigureAwait(false);
+                Log.Debug("Powers RealLoad exit");
             }
         }
 

@@ -725,13 +725,39 @@ namespace Chummer.UI.Skills
         public async Task DoLoad(CancellationToken token)
         {
             token.ThrowIfCancellationRequested();
+            while (_objSkill.LockObject.IsReadLockHeld && !_objSkill.LockObject.IsInReadLock)
+                await Task.Delay(15, token).ConfigureAwait(false);
             if (Interlocked.CompareExchange(ref _intLoaded, 1, 0) > 0)
                 return;
             CursorWait objCursorWait
                     = await CursorWait.NewAsync(this, token: token).ConfigureAwait(false);
             try
             {
-                IAsyncDisposable objLocker = await _objSkill.LockObject.EnterReadLockAsync(token).ConfigureAwait(false);
+                if (!IsHandleCreated)
+                {
+                    if (InvokeRequired)
+                    {
+                        TaskCompletionSource<bool> tcsHandle = new TaskCompletionSource<bool>();
+                        BeginInvoke((Action)(() =>
+                        {
+                            try
+                            {
+                                IntPtr _ = Handle;
+                                tcsHandle.TrySetResult(true);
+                            }
+                            catch (Exception ex)
+                            {
+                                tcsHandle.TrySetException(ex);
+                            }
+                        }));
+                        await tcsHandle.Task.ConfigureAwait(false);
+                    }
+                    else
+                    {
+                        IntPtr _ = Handle;
+                    }
+                }
+                // IAsyncDisposable objLocker = await _objSkill.LockObject.EnterReadLockAsync(token).ConfigureAwait(false);
                 try
                 {
                     token.ThrowIfCancellationRequested();
@@ -739,7 +765,7 @@ namespace Chummer.UI.Skills
                 }
                 finally
                 {
-                    await objLocker.DisposeAsync().ConfigureAwait(false);
+                    // await objLocker.DisposeAsync().ConfigureAwait(false);
                 }
             }
             finally

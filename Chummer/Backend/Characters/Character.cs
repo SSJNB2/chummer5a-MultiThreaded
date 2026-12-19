@@ -1456,7 +1456,9 @@ namespace Chummer
                     foreach (KeyValuePair<INotifyMultiplePropertiesChangedAsync, HashSet<string>> kvpToProcess in
                              dicChangedProperties)
                     {
+                        Log.Debug("Notify " + kvpToProcess.Key.GetType().Name + " enter");
                         await kvpToProcess.Key.OnMultiplePropertiesChangedAsync(kvpToProcess.Value, token).ConfigureAwait(false);
+                        Log.Debug("Notify " + kvpToProcess.Key.GetType().Name + " exit");
                     }
                 }
                 finally
@@ -1544,7 +1546,9 @@ namespace Chummer
                     foreach (KeyValuePair<INotifyMultiplePropertiesChangedAsync, HashSet<string>> kvpToUpdate in
                              dicChangedProperties)
                     {
+                        Log.Debug("Notify " + kvpToUpdate.Key.GetType().Name + " enter");
                         await kvpToUpdate.Key.OnMultiplePropertiesChangedAsync(kvpToUpdate.Value, token).ConfigureAwait(false);
+                        Log.Debug("Notify " + kvpToUpdate.Key.GetType().Name + " exit");
                     }
                 }
                 finally
@@ -1633,8 +1637,10 @@ namespace Chummer
                         foreach (KeyValuePair<INotifyMultiplePropertiesChangedAsync, HashSet<string>> kvpToUpdate in
                                  dicChangedProperties)
                         {
+                            Log.Debug("Notify " + kvpToUpdate.Key.GetType().Name + " enter");
                             await kvpToUpdate.Key.OnMultiplePropertiesChangedAsync(kvpToUpdate.Value, token)
                                 .ConfigureAwait(false);
+                            Log.Debug("Notify " + kvpToUpdate.Key.GetType().Name + " exit");
                         }
                     }
                     finally
@@ -1723,8 +1729,10 @@ namespace Chummer
                         foreach (KeyValuePair<INotifyMultiplePropertiesChangedAsync, HashSet<string>> kvpToUpdate in
                                  dicChangedProperties)
                         {
+                            Log.Debug("Notify " + kvpToUpdate.Key.GetType().Name + " enter");
                             await kvpToUpdate.Key.OnMultiplePropertiesChangedAsync(kvpToUpdate.Value, token)
                                 .ConfigureAwait(false);
+                            Log.Debug("Notify " + kvpToUpdate.Key.GetType().Name + " exit");
                         }
                     }
                     finally
@@ -1813,8 +1821,10 @@ namespace Chummer
                         foreach (KeyValuePair<INotifyMultiplePropertiesChangedAsync, HashSet<string>> kvpToUpdate in
                                  dicChangedProperties)
                         {
+                            Log.Debug("Notify " + kvpToUpdate.Key.GetType().Name + " enter");
                             await kvpToUpdate.Key.OnMultiplePropertiesChangedAsync(kvpToUpdate.Value, token)
                                 .ConfigureAwait(false);
+                            Log.Debug("Notify " + kvpToUpdate.Key.GetType().Name + " exit");
                         }
                     }
                     finally
@@ -2039,8 +2049,10 @@ namespace Chummer
                         foreach (KeyValuePair<INotifyMultiplePropertiesChangedAsync, HashSet<string>> kvpToProcess in
                                  dicChangedProperties)
                         {
+                            Log.Debug("Notify " + kvpToProcess.Key.GetType().Name + " enter");
                             await kvpToProcess.Key.OnMultiplePropertiesChangedAsync(kvpToProcess.Value, token)
                                 .ConfigureAwait(false);
+                            Log.Debug("Notify " + kvpToProcess.Key.GetType().Name + " exit");
                         }
                     }
                     finally
@@ -2203,8 +2215,10 @@ namespace Chummer
                                  dicChangedProperties)
                         {
                             token.ThrowIfCancellationRequested();
+                            Log.Debug("Notify " + kvpToProcess.Key.GetType().Name + " enter");
                             await kvpToProcess.Key.OnMultiplePropertiesChangedAsync(kvpToProcess.Value, token)
                                 .ConfigureAwait(false);
+                            Log.Debug("Notify " + kvpToProcess.Key.GetType().Name + " exit");
                         }
                     }
                     finally
@@ -2393,8 +2407,10 @@ namespace Chummer
                                  dicChangedProperties)
                         {
                             token.ThrowIfCancellationRequested();
+                            Log.Debug("Notify " + kvpToProcess.Key.GetType().Name + " enter");
                             await kvpToProcess.Key.OnMultiplePropertiesChangedAsync(kvpToProcess.Value, token)
                                 .ConfigureAwait(false);
+                            Log.Debug("Notify " + kvpToProcess.Key.GetType().Name + " exit");
                         }
                     }
                     finally
@@ -2619,8 +2635,10 @@ namespace Chummer
                                  dicChangedProperties)
                         {
                             token.ThrowIfCancellationRequested();
+                            Log.Debug("Notify " + kvpToProcess.Key.GetType().Name + " enter");
                             await kvpToProcess.Key.OnMultiplePropertiesChangedAsync(kvpToProcess.Value, token)
                                 .ConfigureAwait(false);
+                            Log.Debug("Notify " + kvpToProcess.Key.GetType().Name + " exit");
                         }
                     }
                     finally
@@ -11219,12 +11237,14 @@ namespace Chummer
                                                  kvpToProcess in
                                              dicChangedProperties)
                                     {
+                                        Log.Debug("Notify " + kvpToProcess.Key.GetType().Name + " enter");
                                         if (blnSync)
                                             kvpToProcess.Key.OnMultiplePropertiesChanged(kvpToProcess.Value);
                                         else
                                             await kvpToProcess.Key
                                                 .OnMultiplePropertiesChangedAsync(kvpToProcess.Value, token)
                                                 .ConfigureAwait(false);
+                                        Log.Debug("Notify " + kvpToProcess.Key.GetType().Name + " exit");
                                     }
                                 }
                                 finally
@@ -11239,14 +11259,17 @@ namespace Chummer
                             }
 
                             // Curb Mystic Adept power points if the values that were loaded in would be illegal
+                            Log.Debug("Mystic adept check starting");
                             int intMysAdPPs =
                                 blnSync ? MysticAdeptPowerPoints : await GetMysticAdeptPowerPointsAsync(token).ConfigureAwait(false);
+                            Log.Debug("Mystic adept power points read " + intMysAdPPs.ToString(GlobalSettings.InvariantCultureInfo));
                             if (intMysAdPPs > 0)
                             {
                                 int intMAGTotalValue = blnSync
                                     ? MAG.TotalValue
                                     : await (await GetAttributeAsync("MAG", token: token).ConfigureAwait(false))
                                             .GetTotalValueAsync(token).ConfigureAwait(false);
+                                Log.Debug("MAG total value read " + intMAGTotalValue.ToString(GlobalSettings.InvariantCultureInfo));
                                 if (intMysAdPPs > intMAGTotalValue)
                                 {
                                     if (blnSync)
@@ -11255,25 +11278,36 @@ namespace Chummer
                                         await SetMysticAdeptPowerPointsAsync(intMAGTotalValue, token).ConfigureAwait(false);
                                 }
                             }
+                            Log.Debug("Mystic adept check finished");
 
+                            Log.Debug("Initiation check starting");
                             if (blnSync)
                             {
                                 if (!InitiationEnabled || !AddInitiationsAllowed)
                                 {
+                                    Log.Debug("ClearInitiations enter");
                                     // ReSharper disable once MethodHasAsyncOverload
                                     ClearInitiations(token);
+                                    Log.Debug("ClearInitiations exit");
                                 }
                             }
                             else if (!await GetInitiationEnabledAsync(token).ConfigureAwait(false) || !await GetAddInitiationsAllowedAsync(token).ConfigureAwait(false))
+                            {
+                                Log.Debug("ClearInitiations enter");
                                 await ClearInitiationsAsync(token).ConfigureAwait(false);
+                                Log.Debug("ClearInitiations exit");
+                            }
+                            Log.Debug("Initiation check finished");
 
                             // Very rough fix for when Karma values somehow exceed KarmaMaximum after loading in. This shouldn't happen in the first place, but this ad-hoc patch will help fix crashes.
+                            Log.Debug("Attribute karma check starting");
                             if (blnSync)
                             {
                                 if (!Created)
                                 {
                                     foreach (CharacterAttrib objAttrib in GetAllAttributesForModification(token))
                                     {
+                                        Log.Debug("Attribute karma " + objAttrib.Abbrev);
                                         while (objAttrib.Base > 0 && objAttrib.KarmaMaximum < 0)
                                         {
                                             --objAttrib.Base;
@@ -11287,6 +11321,7 @@ namespace Chummer
                             {
                                 foreach (CharacterAttrib objAttrib in await GetAllAttributesForModificationAsync(token).ConfigureAwait(false))
                                 {
+                                    Log.Debug("Attribute karma " + objAttrib.Abbrev);
                                     while (await objAttrib.GetBaseAsync(token).ConfigureAwait(false) > 0 &&
                                            await objAttrib.GetKarmaMaximumAsync(token).ConfigureAwait(false) < 0)
                                     {
@@ -11299,29 +11334,39 @@ namespace Chummer
                                         await objAttrib.SetKarmaAsync(intKarmaMaximum, token).ConfigureAwait(false);
                                 }
                             }
+                            Log.Debug("Attribute karma check finished");
 
+                            Log.Debug("Post-load methods starting");
                             while (_setPostLoadMethods.TryTake(out Func<CancellationToken, bool> funcToCall))
                             {
+                                Log.Debug("Post-load method " + funcToCall.Method.DeclaringType?.Name + "." + funcToCall.Method.Name + " enter");
                                 if (!funcToCall.Invoke(token))
                                     return false;
+                                Log.Debug("Post-load method " + funcToCall.Method.DeclaringType?.Name + "." + funcToCall.Method.Name + " exit");
                             }
+                            Log.Debug("Post-load methods finished");
 
                             if (blnSync)
                             {
                                 while (_setPostLoadAsyncMethods.TryTake(out Func<CancellationToken, Task<bool>> funcToCall))
                                 {
+                                    Log.Debug("Post-load async method " + funcToCall.Method.DeclaringType?.Name + "." + funcToCall.Method.Name + " enter");
                                     if (!Utils.SafelyRunSynchronously(t => funcToCall.Invoke(t), token))
                                         return false;
+                                    Log.Debug("Post-load async method " + funcToCall.Method.DeclaringType?.Name + "." + funcToCall.Method.Name + " exit");
                                 }
                             }
                             else
                             {
                                 while (_setPostLoadAsyncMethods.TryTake(out Func<CancellationToken, Task<bool>> funcToCall))
                                 {
+                                    Log.Debug("Post-load async method " + funcToCall.Method.DeclaringType?.Name + "." + funcToCall.Method.Name + " enter");
                                     if (!await funcToCall.Invoke(token).ConfigureAwait(false))
                                         return false;
+                                    Log.Debug("Post-load async method " + funcToCall.Method.DeclaringType?.Name + "." + funcToCall.Method.Name + " exit");
                                 }
                             }
+                            Log.Debug("Post-load async methods finished");
                             //Timekeeper.Finish("load_char_improvementrefreshers");
                         }
 
@@ -11347,11 +11392,13 @@ namespace Chummer
             }
             finally
             {
+                Log.Debug("Load lock release starting");
                 if (blnSync)
                     // ReSharper disable once MethodHasAsyncOverload
                     objLocker.Dispose();
                 else
                     await objLockerAsync.DisposeAsync().ConfigureAwait(false);
+                Log.Debug("Load lock release finished");
             }
         }
 
@@ -50657,6 +50704,51 @@ namespace Chummer
             nameof(MetagenicLimit)
         };
 
+        private static void RaiseOnOwningThread(Delegate objEvent, Action<Delegate> actionInvokeHandler)
+        {
+            if (objEvent == null || actionInvokeHandler == null)
+                return;
+            foreach (Delegate objHandler in objEvent.GetInvocationList())
+            {
+                Delegate objLoopHandler = objHandler;
+                if (objLoopHandler.Target is Control objControl)
+                {
+                    if (objControl.InvokeRequired)
+                        objControl.BeginInvoke(new Action(() =>
+                        {
+                            try
+                            {
+                                actionInvokeHandler(objLoopHandler);
+                            }
+                            catch (Exception ex) when (!(ex is OperationCanceledException))
+                            {
+                                Log.Error(ex);
+                            }
+                        }));
+                    else
+                        actionInvokeHandler(objLoopHandler);
+                }
+                else
+                    actionInvokeHandler(objLoopHandler);
+            }
+        }
+
+        private static void RunLogged(Func<Task> funcAsync)
+        {
+            _ = RunAsync();
+            async Task RunAsync()
+            {
+                try
+                {
+                    await funcAsync().ConfigureAwait(true);
+                }
+                catch (Exception ex) when (!(ex is OperationCanceledException))
+                {
+                    Log.Error(ex);
+                }
+            }
+        }
+        
         public void OnMultiplePropertiesChanged(IReadOnlyCollection<string> lstPropertyNames)
         {
             using (LockObject.EnterUpgradeableReadLock())
@@ -50801,22 +50893,15 @@ namespace Chummer
                         Utils.RunWithoutThreadLock(lstFuncs);
                         if (MultiplePropertiesChanged != null)
                         {
-                            Utils.RunOnMainThread(() =>
-                            {
-                                // ReSharper disable once AccessToModifiedClosure
-                                MultiplePropertiesChanged?.Invoke(this, objArgs);
-                            });
+                            RaiseOnOwningThread(MultiplePropertiesChanged, objHandler => objHandler.DynamicInvoke(this, objArgs));
                         }
                     }
                     else if (MultiplePropertiesChanged != null)
                     {
                         MultiplePropertiesChangedEventArgs objArgs =
                             new MultiplePropertiesChangedEventArgs(setNamesOfChangedProperties);
-                        Utils.RunOnMainThread(() =>
-                        {
-                            // ReSharper disable once AccessToModifiedClosure
-                            MultiplePropertiesChanged?.Invoke(this, objArgs);
-                        });
+                        RaiseOnOwningThread(MultiplePropertiesChanged,
+                            objHandler => objHandler.DynamicInvoke(this, objArgs));
                     }
 
                     if (!_setPropertyChangedAsync.IsEmpty)
@@ -50832,31 +50917,19 @@ namespace Chummer
                         Utils.RunWithoutThreadLock(lstFuncs);
                         if (PropertyChanged != null)
                         {
-                            Utils.RunOnMainThread(() =>
+                            RaiseOnOwningThread(PropertyChanged, objHandler =>
                             {
-                                if (PropertyChanged != null)
-                                {
-                                    // ReSharper disable once AccessToModifiedClosure
-                                    foreach (PropertyChangedEventArgs objArgs in lstArgsList)
-                                    {
-                                        PropertyChanged.Invoke(this, objArgs);
-                                    }
-                                }
+                                foreach (PropertyChangedEventArgs objArgs in lstArgsList)
+                                    objHandler.DynamicInvoke(this, objArgs);
                             });
                         }
                     }
                     else if (PropertyChanged != null)
                     {
-                        Utils.RunOnMainThread(() =>
+                        RaiseOnOwningThread(PropertyChanged, objHandler =>
                         {
-                            if (PropertyChanged != null)
-                            {
-                                // ReSharper disable once AccessToModifiedClosure
-                                foreach (string strPropertyToChange in setNamesOfChangedProperties)
-                                {
-                                    PropertyChanged.Invoke(this, new PropertyChangedEventArgs(strPropertyToChange));
-                                }
-                            }
+                            foreach (string strPropertyToChange in setNamesOfChangedProperties)
+                                objHandler.DynamicInvoke(this, new PropertyChangedEventArgs(strPropertyToChange));
                         });
                     }
 
@@ -50922,14 +50995,13 @@ namespace Chummer
         public async Task OnMultiplePropertiesChangedAsync(IReadOnlyCollection<string> lstPropertyNames, CancellationToken token = default)
         {
             token.ThrowIfCancellationRequested();
+            HashSet<string> setNamesOfChangedProperties = null;
+            try
+            {
             IAsyncDisposable objLocker = await LockObject.EnterUpgradeableReadLockAsync(token).ConfigureAwait(false);
             try
             {
                 token.ThrowIfCancellationRequested();
-                HashSet<string> setNamesOfChangedProperties = null;
-                try
-                {
-                    token.ThrowIfCancellationRequested();
                     foreach (string strPropertyName in lstPropertyNames)
                     {
                         if (setNamesOfChangedProperties == null)
@@ -51062,77 +51134,77 @@ namespace Chummer
                     if (setNamesOfChangedProperties.Contains(nameof(TotalAstralReputation)))
                         await RefreshAstralReputationImprovementsAsync(token).ConfigureAwait(false);
 
+            }
+            finally
+            {
+                await objLocker.DisposeAsync().ConfigureAwait(false);
+            }
+
+            if (setNamesOfChangedProperties == null || setNamesOfChangedProperties.Count == 0)
+                return;
+
                     if (!_setMultiplePropertiesChangedAsync.IsEmpty)
                     {
                         MultiplePropertiesChangedEventArgs objArgs =
                             new MultiplePropertiesChangedEventArgs(setNamesOfChangedProperties);
-                        await ParallelExtensions.ForEachAsync(_setMultiplePropertiesChangedAsync, (objEvent, t) => objEvent.Invoke(this, objArgs, t), token).ConfigureAwait(false);
+                        foreach (MultiplePropertiesChangedAsyncEventHandler objEvent in _setMultiplePropertiesChangedAsync)
+                        {
+                            MultiplePropertiesChangedAsyncEventHandler objLoopEvent = objEvent;
+                            Control objControl = objLoopEvent.Target as Control;
+                            if (objControl != null && objControl.InvokeRequired)
+                                objControl.BeginInvoke(new Action(() => RunLogged(() => objLoopEvent.Invoke(this, objArgs, token))));
+                            else
+                                RunLogged(() => objLoopEvent.Invoke(this, objArgs, token));
+                        }
 
                         if (MultiplePropertiesChanged != null)
                         {
-                            await Utils.RunOnMainThreadAsync(() =>
-                            {
-                                // ReSharper disable once AccessToModifiedClosure
-                                MultiplePropertiesChanged?.Invoke(this, objArgs);
-                            }, token: token).ConfigureAwait(false);
+                            RaiseOnOwningThread(MultiplePropertiesChanged,
+                                objHandler => objHandler.DynamicInvoke(this, objArgs));
                         }
                     }
                     else if (MultiplePropertiesChanged != null)
                     {
                         MultiplePropertiesChangedEventArgs objArgs =
                             new MultiplePropertiesChangedEventArgs(setNamesOfChangedProperties);
-                        await Utils.RunOnMainThreadAsync(() =>
-                        {
-                            // ReSharper disable once AccessToModifiedClosure
-                            MultiplePropertiesChanged?.Invoke(this, objArgs);
-                        }, token: token).ConfigureAwait(false);
+                        RaiseOnOwningThread(MultiplePropertiesChanged,
+                            objHandler => objHandler.DynamicInvoke(this, objArgs));
                     }
 
                     if (!_setPropertyChangedAsync.IsEmpty)
                     {
                         List<PropertyChangedEventArgs> lstArgsList = setNamesOfChangedProperties
                             .Select(x => new PropertyChangedEventArgs(x)).ToList();
-                        List<ValueTuple<PropertyChangedAsyncEventHandler, PropertyChangedEventArgs>> lstAsyncEventsList
-                            = new List<ValueTuple<PropertyChangedAsyncEventHandler, PropertyChangedEventArgs>>(lstArgsList.Count * _setPropertyChangedAsync.Count);
                         foreach (PropertyChangedAsyncEventHandler objEvent in _setPropertyChangedAsync)
                         {
                             foreach (PropertyChangedEventArgs objArg in lstArgsList)
                             {
-                                lstAsyncEventsList.Add(new ValueTuple<PropertyChangedAsyncEventHandler, PropertyChangedEventArgs>(objEvent, objArg));
+                                PropertyChangedAsyncEventHandler objLoopEvent = objEvent;
+                                PropertyChangedEventArgs objLoopArg = objArg;
+                                Control objControl = objLoopEvent.Target as Control;
+                                if (objControl != null && objControl.InvokeRequired)
+                                    objControl.BeginInvoke(new Action(() => RunLogged(() => objLoopEvent.Invoke(this, objLoopArg, token))));
+                                else
+                                    RunLogged(() => objLoopEvent.Invoke(this, objLoopArg, token));
                             }
                         }
-                        await ParallelExtensions.ForEachAsync(lstAsyncEventsList, (tupEvent, t) => tupEvent.Item1.Invoke(this, tupEvent.Item2, t), token).ConfigureAwait(false);
 
                         if (PropertyChanged != null)
                         {
-                            await Utils.RunOnMainThreadAsync(t =>
+                            RaiseOnOwningThread(PropertyChanged, objHandler =>
                             {
-                                if (PropertyChanged != null)
-                                {
-                                    // ReSharper disable once AccessToModifiedClosure
-                                    foreach (PropertyChangedEventArgs objArgs in lstArgsList)
-                                    {
-                                        t.ThrowIfCancellationRequested();
-                                        PropertyChanged.Invoke(this, objArgs);
-                                    }
-                                }
-                            }, token).ConfigureAwait(false);
+                                foreach (PropertyChangedEventArgs objArgs in lstArgsList)
+                                    objHandler.DynamicInvoke(this, objArgs);
+                            });
                         }
                     }
                     else if (PropertyChanged != null)
                     {
-                        await Utils.RunOnMainThreadAsync(t =>
+                        RaiseOnOwningThread(PropertyChanged, objHandler =>
                         {
-                            if (PropertyChanged != null)
-                            {
-                                // ReSharper disable once AccessToModifiedClosure
-                                foreach (string strPropertyToChange in setNamesOfChangedProperties)
-                                {
-                                    t.ThrowIfCancellationRequested();
-                                    PropertyChanged.Invoke(this, new PropertyChangedEventArgs(strPropertyToChange));
-                                }
-                            }
-                        }, token).ConfigureAwait(false);
+                            foreach (string strPropertyToChange in setNamesOfChangedProperties)
+                                objHandler.DynamicInvoke(this, new PropertyChangedEventArgs(strPropertyToChange));
+                        });
                     }
 
                     if (!await GetCreatedAsync(token).ConfigureAwait(false))
@@ -51219,11 +51291,6 @@ namespace Chummer
                     if (setNamesOfChangedProperties != null)
                         Utils.StringHashSetPool.Return(ref setNamesOfChangedProperties);
                 }
-            }
-            finally
-            {
-                await objLocker.DisposeAsync().ConfigureAwait(false);
-            }
         }
 
         #region Hero Lab Importing
@@ -54517,12 +54584,14 @@ namespace Chummer
                                                  kvpToProcess in
                                              dicChangedProperties)
                                     {
+                                        Log.Debug("Notify " + kvpToProcess.Key.GetType().Name + " enter");
                                         if (blnSync)
                                             kvpToProcess.Key.OnMultiplePropertiesChanged(kvpToProcess.Value);
                                         else
                                             await kvpToProcess.Key
                                                 .OnMultiplePropertiesChangedAsync(kvpToProcess.Value, token)
                                                 .ConfigureAwait(false);
+                                        Log.Debug("Notify " + kvpToProcess.Key.GetType().Name + " exit");
                                     }
                                 }
                                 finally
@@ -54537,11 +54606,14 @@ namespace Chummer
                             }
 
                             // Curb Mystic Adept power points if the values that were loaded in would be illegal
+                            Log.Debug("Mystic adept check starting");
                             if (blnSync)
                             {
+                                Log.Debug("Mystic adept power points read " + MysticAdeptPowerPoints.ToString(GlobalSettings.InvariantCultureInfo));
                                 if (MysticAdeptPowerPoints > 0)
                                 {
                                     int intMAGTotalValue = MAG.TotalValue;
+                                    Log.Debug("MAG total value read " + intMAGTotalValue.ToString(GlobalSettings.InvariantCultureInfo));
                                     if (MysticAdeptPowerPoints > intMAGTotalValue)
                                         MysticAdeptPowerPoints = intMAGTotalValue;
                                 }
@@ -54549,26 +54621,37 @@ namespace Chummer
                             else
                             {
                                 int intMysticAdeptPowerPoints = await GetMysticAdeptPowerPointsAsync(token).ConfigureAwait(false);
+                                Log.Debug("Mystic adept power points read " + intMysticAdeptPowerPoints.ToString(GlobalSettings.InvariantCultureInfo));
                                 if (intMysticAdeptPowerPoints > 0)
                                 {
                                     int intMAGTotalValue =
                                         await (await GetAttributeAsync("MAG", token: token).ConfigureAwait(false))
                                             .GetTotalValueAsync(token).ConfigureAwait(false);
+                                    Log.Debug("MAG total value read " + intMAGTotalValue.ToString(GlobalSettings.InvariantCultureInfo));
                                     if (intMysticAdeptPowerPoints > intMAGTotalValue)
                                         await SetMysticAdeptPowerPointsAsync(intMAGTotalValue, token).ConfigureAwait(false);
                                 }
                             }
+                            Log.Debug("Mystic adept check finished");
 
+                            Log.Debug("Initiation check starting");
                             if (blnSync)
                             {
                                 if (!InitiationEnabled || !AddInitiationsAllowed)
                                 {
+                                    Log.Debug("ClearInitiations enter");
                                     // ReSharper disable once MethodHasAsyncOverload
                                     ClearInitiations(token);
+                                    Log.Debug("ClearInitiations exit");
                                 }
                             }
                             else if (!await GetInitiationEnabledAsync(token).ConfigureAwait(false) || !await GetAddInitiationsAllowedAsync(token).ConfigureAwait(false))
+                            {
+                                Log.Debug("ClearInitiations enter");
                                 await ClearInitiationsAsync(token).ConfigureAwait(false);
+                                Log.Debug("ClearInitiations exit");
+                            }
+                            Log.Debug("Initiation check finished");
                             //Timekeeper.Finish("load_char_improvementrefreshers");
                         }
                     }

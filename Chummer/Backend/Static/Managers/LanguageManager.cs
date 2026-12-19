@@ -116,7 +116,15 @@ namespace Chummer
                                             bool blnDoResumeLayout = true, CancellationToken token = default)
         {
             // Use RunOnMainThread here because we don't want redraws while we translate a form
-            Utils.RunOnMainThread(t => TranslateWinFormCoreAsync(true, objObject, strIntoLanguage, blnDoResumeLayout, t), token: token);
+            // if (!Program.IsMainThread)
+            // {
+                // TranslateWinFormCoreAsync(true, objObject, strIntoLanguage, blnDoResumeLayout, token);
+            // }
+            // else
+            // {
+            TranslateWinFormCoreAsync(true, objObject, strIntoLanguage, blnDoResumeLayout, token);
+            // }
+            // Utils.RunOnMainThread(t => TranslateWinFormCoreAsync(true, objObject, strIntoLanguage, blnDoResumeLayout, t), token: token);
         }
 
         /// <summary>

@@ -278,7 +278,26 @@ namespace Chummer
                 if (objControl == null)
                     funcToRun.Invoke();
                 else
-                    Utils.RunOnMainThread(funcToRun, token: token);
+                {
+                    if (objControl.InvokeRequired)
+                    {
+                        objControl.BeginInvoke(new Action(() =>
+                        {
+                            try
+                            {
+                                funcToRun();
+                            }
+                            catch (Exception ex) when (!(ex is OperationCanceledException))
+                            {
+                                Log.Error(ex.Demystify());
+                            }
+                        }));
+                    }
+                    else
+                    {
+                        funcToRun();
+                    }
+                }
             }
             catch (ObjectDisposedException) // e)
             {
@@ -323,7 +342,26 @@ namespace Chummer
                 if (objControl == null)
                     funcToRun.Invoke(null);
                 else
-                    Utils.RunOnMainThread(() => funcToRun(objControl), token: token);
+                {
+                    if (objControl.InvokeRequired)
+                    {
+                        objControl.BeginInvoke(new Action(() =>
+                        {
+                            try
+                            {
+                                funcToRun(objControl);
+                            }
+                            catch (Exception ex) when (!(ex is OperationCanceledException))
+                            {
+                                Log.Error(ex.Demystify());
+                            }
+                        }));
+                    }
+                    else
+                    {
+                        funcToRun(objControl);
+                    }
+                }
             }
             catch (ObjectDisposedException) // e)
             {
@@ -368,7 +406,26 @@ namespace Chummer
                 if (objControl == null)
                     funcToRun.Invoke(token);
                 else
-                    Utils.RunOnMainThread(t => funcToRun(t), token: token);
+                {
+                    if (objControl.InvokeRequired)
+                    {
+                        objControl.BeginInvoke(new Action(() =>
+                        {
+                            try
+                            {
+                                funcToRun(token);
+                            }
+                            catch (Exception ex) when (!(ex is OperationCanceledException))
+                            {
+                                Log.Error(ex.Demystify());
+                            }
+                        }));
+                    }
+                    else
+                    {
+                        funcToRun(token);
+                    }
+                }
             }
             catch (ObjectDisposedException) // e)
             {
@@ -413,7 +470,26 @@ namespace Chummer
                 if (objControl == null)
                     funcToRun.Invoke(null, token);
                 else
-                    Utils.RunOnMainThread(t => funcToRun(objControl, t), token: token);
+                {
+                    if (objControl.InvokeRequired)
+                    {
+                        objControl.BeginInvoke(new Action(() =>
+                        {
+                            try
+                            {
+                                funcToRun(objControl, token);
+                            }
+                            catch (Exception ex) when (!(ex is OperationCanceledException))
+                            {
+                                Log.Error(ex.Demystify());
+                            }
+                        }));
+                    }
+                    else
+                    {
+                        funcToRun(objControl, token);
+                    }
+                }
             }
             catch (ObjectDisposedException) // e)
             {
@@ -448,6 +524,47 @@ namespace Chummer
         /// <param name="token">Cancellation token to listen to.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         // Note: we cannot do a flag hack here because .GetAwaiter().GetResult() can run into object disposed issues for this special case.
+//         public static Task DoThreadSafeAsync<T>(this T objControl, Action funcToRun, CancellationToken token = default) where T : Control
+//         {
+//             if (token.IsCancellationRequested)
+//                 return Task.FromCanceled(token);
+//             if (funcToRun == null)
+//                 return Task.CompletedTask;
+//             try
+//             {
+//                 return objControl == null
+//                     ? Task.Run(funcToRun, token)
+//                     : Utils.RunOnMainThreadAsync(funcToRun, token);
+//             }
+//             catch (ObjectDisposedException) // e)
+//             {
+//                 //we really don't need to care about that.
+//                 //Log.Trace(e);
+//             }
+//             catch (InvalidAsynchronousStateException e)
+//             {
+//                 //we really don't need to care about that.
+//                 Log.Trace(e);
+//             }
+//             catch (ThreadAbortException)
+//             {
+//                 //no need to do anything here - actually we can't anyway...
+//             }
+//             catch (OperationCanceledException e)
+//             {
+//                 return Task.FromException(e);
+//             }
+//             catch (Exception e)
+//             {
+//                 Log.Error(e);
+// #if DEBUG
+//                 Program.ShowScrollableMessageBox(objControl, e.ToString());
+// #endif
+//                 return Task.FromException(e);
+//             }
+//             return Task.CompletedTask;
+//         }
+
         public static Task DoThreadSafeAsync<T>(this T objControl, Action funcToRun, CancellationToken token = default) where T : Control
         {
             if (token.IsCancellationRequested)
@@ -456,9 +573,32 @@ namespace Chummer
                 return Task.CompletedTask;
             try
             {
-                return objControl == null
-                    ? Task.Run(funcToRun, token)
-                    : Utils.RunOnMainThreadAsync(funcToRun, token);
+                 if (objControl == null)
+                 {
+                    return Task.Run(funcToRun, token);
+                 }
+                 else
+                 {
+                    if (objControl.InvokeRequired)
+                    {
+                        objControl.BeginInvoke(new Action(() =>
+                        {
+                            try
+                            {
+                                funcToRun();
+                            }
+                            catch (Exception ex) when (!(ex is OperationCanceledException))
+                            {
+                                Log.Error(ex.Demystify());
+                            }
+                        }));
+                    }
+                    else
+                    {
+                        funcToRun();
+                    }
+                    return Task.CompletedTask;
+                 }
             }
             catch (ObjectDisposedException) // e)
             {
@@ -505,9 +645,32 @@ namespace Chummer
                 return Task.CompletedTask;
             try
             {
-                return objControl == null
-                    ? Task.Run(() => funcToRun(null), token)
-                    : Utils.RunOnMainThreadAsync(() => funcToRun(objControl), token);
+                if (objControl == null)
+                {
+                    return Task.Run(() => funcToRun(null), token);
+                }
+                else
+                {
+                    if (objControl.InvokeRequired)
+                    {
+                        objControl.BeginInvoke(new Action(() =>
+                        {
+                            try
+                            {
+                                funcToRun(objControl);
+                            }
+                            catch (Exception ex) when (!(ex is OperationCanceledException))
+                            {
+                                Log.Error(ex.Demystify());
+                            }
+                        }));
+                    }
+                    else
+                    {
+                        funcToRun(objControl);
+                    }
+                    return Task.CompletedTask;
+                }
             }
             catch (ObjectDisposedException) // e)
             {
@@ -554,9 +717,32 @@ namespace Chummer
                 return Task.CompletedTask;
             try
             {
-                return objControl == null
-                    ? Task.Run(() => funcToRun(token), token)
-                    : Utils.RunOnMainThreadAsync(t => funcToRun(t), token);
+                if (objControl == null)
+                {
+                    return Task.Run(() => funcToRun(token), token);
+                }
+                else
+                {
+                    if (objControl.InvokeRequired)
+                    {
+                        objControl.BeginInvoke(new Action(() =>
+                        {
+                            try
+                            {
+                                funcToRun(token);
+                            }
+                            catch (Exception ex) when (!(ex is OperationCanceledException))
+                            {
+                                Log.Error(ex.Demystify());
+                            }
+                        }));
+                    }
+                    else
+                    {
+                        funcToRun(token);
+                    }
+                    return Task.CompletedTask;
+                }
             }
             catch (ObjectDisposedException) // e)
             {
@@ -603,9 +789,32 @@ namespace Chummer
                 return Task.CompletedTask;
             try
             {
-                return objControl == null
-                    ? Task.Run(() => funcToRun(null, token), token)
-                    : Utils.RunOnMainThreadAsync(t => funcToRun(objControl, t), token);
+                if (objControl == null)
+                {
+                    return Task.Run(() => funcToRun(null, token), token);
+                }
+                else
+                {
+                    if (objControl.InvokeRequired)
+                    {
+                        objControl.BeginInvoke(new Action(() =>
+                        {
+                            try
+                            {
+                                funcToRun(objControl, token);
+                            }
+                            catch (Exception ex) when (!(ex is OperationCanceledException))
+                            {
+                                Log.Error(ex.Demystify());
+                            }
+                        }));
+                    }
+                    else
+                    {
+                        funcToRun(objControl, token);
+                    }
+                    return Task.CompletedTask;
+                }
             }
             catch (ObjectDisposedException) // e)
             {
@@ -651,7 +860,21 @@ namespace Chummer
                 return default;
             try
             {
-                return objControl == null ? funcToRun.Invoke() : Utils.RunOnMainThread(funcToRun, token: token);
+                if (objControl == null)
+                {
+                    return funcToRun.Invoke();
+                }
+                else
+                {
+                    if (objControl.InvokeRequired)
+                    {
+                        return (T2)objControl.Invoke(funcToRun);
+                    }
+                    else
+                    {
+                        return funcToRun();
+                    }
+                }
             }
             catch (ObjectDisposedException) // e)
             {
@@ -695,7 +918,21 @@ namespace Chummer
                 return default;
             try
             {
-                return objControl == null ? funcToRun.Invoke(null) : Utils.RunOnMainThread(() => funcToRun(objControl), token: token);
+                if (objControl == null)
+                {
+                    return funcToRun.Invoke(null);
+                }
+                else
+                {
+                    if (objControl.InvokeRequired)
+                    {
+                        return (T2)objControl.Invoke(funcToRun, objControl);
+                    }
+                    else
+                    {
+                        return funcToRun(objControl);
+                    }
+                }
             }
             catch (ObjectDisposedException) // e)
             {
@@ -739,9 +976,21 @@ namespace Chummer
                 return default;
             try
             {
-                return objControl == null
-                    ? funcToRun.Invoke(token)
-                    : Utils.RunOnMainThread(t => funcToRun(t), token: token);
+                if (objControl == null)
+                {
+                    return funcToRun.Invoke(token);
+                }
+                else
+                {
+                    if (objControl.InvokeRequired)
+                    {
+                        return (T2)objControl.Invoke(funcToRun, token);
+                    }
+                    else
+                    {
+                        return funcToRun(token);
+                    }
+                }
             }
             catch (ObjectDisposedException) // e)
             {
@@ -785,9 +1034,21 @@ namespace Chummer
                 return default;
             try
             {
-                return objControl == null
-                    ? funcToRun.Invoke(null, token)
-                    : Utils.RunOnMainThread(t => funcToRun(objControl, t), token: token);
+                if (objControl == null)
+                {
+                    return funcToRun.Invoke(null, token);
+                }
+                else
+                {
+                    if (objControl.InvokeRequired)
+                    {
+                        return (T2)objControl.Invoke(funcToRun, objControl, token);
+                    }
+                    else
+                    {
+                        return funcToRun(objControl, token);
+                    }
+                }
             }
             catch (ObjectDisposedException) // e)
             {
@@ -832,9 +1093,21 @@ namespace Chummer
                 return Task.FromResult<T2>(default);
             try
             {
-                return objControl == null
-                    ? Task.Run(funcToRun, token)
-                    : Utils.RunOnMainThreadAsync(funcToRun, token);
+                if (objControl == null)
+                {
+                    return Task.Run(funcToRun, token);
+                }
+                else
+                {
+                    if (objControl.InvokeRequired)
+                    {
+                        return Task.FromResult((T2)objControl.Invoke(funcToRun));
+                    }
+                    else
+                    {
+                        return Task.FromResult(funcToRun());
+                    }
+                }
             }
             catch (ObjectDisposedException) // e)
             {
@@ -882,9 +1155,21 @@ namespace Chummer
                 return Task.FromResult<T2>(default);
             try
             {
-                return objControl == null
-                    ? Task.Run(() => funcToRun(null), token)
-                    : Utils.RunOnMainThreadAsync(() => funcToRun(objControl), token);
+                if (objControl == null)
+                {
+                    return Task.Run(() => funcToRun(null), token);
+                }
+                else
+                {
+                    if (objControl.InvokeRequired)
+                    {
+                        return Task.FromResult((T2)objControl.Invoke(funcToRun, objControl));
+                    }
+                    else
+                    {
+                        return Task.FromResult(funcToRun(objControl));
+                    }
+                }
             }
             catch (ObjectDisposedException) // e)
             {
@@ -932,9 +1217,21 @@ namespace Chummer
                 return Task.FromResult<T2>(default);
             try
             {
-                return objControl == null
-                    ? Task.Run(() => funcToRun(token), token)
-                    : Utils.RunOnMainThreadAsync(t => funcToRun(t), token);
+                if (objControl == null)
+                {
+                    return Task.Run(() => funcToRun(token), token);
+                }
+                else
+                {
+                    if (objControl.InvokeRequired)
+                    {
+                        return Task.FromResult((T2)objControl.Invoke(funcToRun, token));
+                    }
+                    else
+                    {
+                        return Task.FromResult(funcToRun(token));
+                    }
+                }
             }
             catch (ObjectDisposedException) // e)
             {
@@ -982,9 +1279,21 @@ namespace Chummer
                 return Task.FromResult<T2>(default);
             try
             {
-                return objControl == null
-                    ? Task.Run(() => funcToRun(null, token), token)
-                    : Utils.RunOnMainThreadAsync(t => funcToRun(objControl, t), token);
+                if (objControl == null)
+                {
+                    return Task.Run(() => funcToRun(null, token), token);
+                }
+                else
+                {
+                    if (objControl.InvokeRequired)
+                    {
+                        return Task.FromResult((T2)objControl.Invoke(funcToRun, objControl, token));
+                    }
+                    else
+                    {
+                        return Task.FromResult(funcToRun(objControl, token));
+                    }
+                }
             }
             catch (ObjectDisposedException) // e)
             {
@@ -1030,7 +1339,7 @@ namespace Chummer
             token.ThrowIfCancellationRequested();
             if (objControl == null)
                 return;
-            Utils.RunOnMainThread(() =>
+            if (!objControl.InvokeRequired)
             {
                 if (!objControl.IsHandleCreated)
                 {
@@ -1039,7 +1348,15 @@ namespace Chummer
 
                 objControl.DataBindings.Add(strPropertyName, objDataSource, strDataMember, false,
                                             DataSourceUpdateMode.Never);
-            }, token: token);
+            }
+            else
+            {
+                if (!objControl.IsHandleCreated)
+                {
+                    IntPtr _ = objControl.Handle; // accessing Handle forces its creation
+                }
+                objControl.BeginInvoke(new Action(() => objControl.DataBindings.Add(strPropertyName, objDataSource, strDataMember, false, DataSourceUpdateMode.Never)));
+            }
         }
 
         /// <summary>
@@ -1051,20 +1368,32 @@ namespace Chummer
         /// <param name="objDataSource">Instance owner of <paramref name="strDataMember"/></param>
         /// <param name="strDataMember">Name of the property of <paramref name="objDataSource"/> that is being bound to <paramref name="objControl"/>'s <paramref name="strPropertyName"/> property</param>
         /// <param name="token">Cancellation token to listen to.</param>
-        public static Task DoOneWayDataBindingAsync(this Control objControl, string strPropertyName, object objDataSource, string strDataMember, CancellationToken token = default)
+        public static async Task DoOneWayDataBindingAsync(this Control objControl, string strPropertyName, object objDataSource, string strDataMember, CancellationToken token = default)
         {
             if (objControl == null)
-                return Task.CompletedTask;
-            return Utils.RunOnMainThreadAsync(() =>
+                return;
+            if (!objControl.IsHandleCreated)
             {
-                if (!objControl.IsHandleCreated)
-                {
-                    IntPtr _ = objControl.Handle; // accessing Handle forces its creation
-                }
+                IntPtr _ = objControl.Handle; // accessing Handle forces its creation
+            }
+            if (!objControl.InvokeRequired)
+            {
 
                 objControl.DataBindings.Add(strPropertyName, objDataSource, strDataMember, false,
                                             DataSourceUpdateMode.Never);
-            }, token);
+                return;
+            }
+            else
+            {
+                TaskCompletionSource<bool> tcs = new TaskCompletionSource<bool>(false);
+                objControl.BeginInvoke(new Action(() => 
+                {
+                    objControl.DataBindings.Add(strPropertyName, objDataSource, strDataMember, false, DataSourceUpdateMode.Never);
+                    tcs.SetResult(true);
+                }));
+                await tcs.Task.ConfigureAwait(false);
+                return;
+            }
         }
 
         /// <summary>
@@ -1223,13 +1552,28 @@ namespace Chummer
                 return;
             if (!objControl.IsHandleCreated)
             {
-                await Utils.RunOnMainThreadAsync(() =>
+                if (!objControl.InvokeRequired)
                 {
-                    if (!objControl.IsHandleCreated)
+                    IntPtr _ = objControl.Handle; // accessing Handle forces its creation
+                }
+                else
+                {
+                    TaskCompletionSource<bool> tcs = new TaskCompletionSource<bool>();
+                    objControl.BeginInvoke((Action)(() =>
                     {
-                        IntPtr _ = objControl.Handle; // accessing Handle forces its creation
-                    }
-                }, token).ConfigureAwait(false);
+                        try
+                        {
+                            IntPtr _ = objControl.Handle; // accessing Handle forces its creation
+                            tcs.TrySetResult(true);
+                        }
+                        catch (Exception ex)
+                        {
+                            tcs.TrySetResult(true);
+                            // tcs.TrySetException(ex);
+                        }
+                    }));
+                    await tcs.Task.ConfigureAwait(false);
+                }
             }
 
             T3 objData = await funcAsyncDataGetter.Invoke(objDataSource).ConfigureAwait(false);
@@ -1238,7 +1582,7 @@ namespace Chummer
             objDataSource.PropertyChangedAsync += OnPropertyChangedAsync;
             try
             {
-                await Utils.RunOnMainThreadAsync(() => objControl.Disposed += RemoveEvent, token: token).ConfigureAwait(false);
+                await objControl.DoThreadSafeAsync(x => x.Disposed += RemoveEvent, token: token).ConfigureAwait(false);
             }
             catch
             {
@@ -1293,13 +1637,33 @@ namespace Chummer
                 return;
             if (!objControl.IsHandleCreated)
             {
-                await Utils.RunOnMainThreadAsync(() =>
+                if (!objControl.InvokeRequired)
                 {
                     if (!objControl.IsHandleCreated)
                     {
                         IntPtr _ = objControl.Handle; // accessing Handle forces its creation
                     }
-                }, token).ConfigureAwait(false);
+                }
+                else
+                {
+                    TaskCompletionSource<bool> tcsHandle = new TaskCompletionSource<bool>();
+                    objControl.BeginInvoke((Action)(() =>
+                    {
+                        try
+                        {
+                            if (!objControl.IsHandleCreated)
+                            {
+                                IntPtr _ = objControl.Handle; // accessing Handle forces its creation
+                            }
+                            tcsHandle.TrySetResult(true);
+                        }
+                        catch (Exception ex)
+                        {
+                            tcsHandle.TrySetException(ex);
+                        }
+                    }));
+                    await tcsHandle.Task.ConfigureAwait(false);
+                }
             }
 
             T3 objData = await funcAsyncDataGetter.Invoke(objDataSource, token).ConfigureAwait(false);
@@ -1308,7 +1672,7 @@ namespace Chummer
             objDataSource.PropertyChangedAsync += OnPropertyChangedAsync;
             try
             {
-                await Utils.RunOnMainThreadAsync(() => objControl.Disposed += RemoveEvent, token: token).ConfigureAwait(false);
+                await objControl.DoThreadSafeAsync(x => x.Disposed += RemoveEvent, token: token).ConfigureAwait(false);
             }
             catch
             {

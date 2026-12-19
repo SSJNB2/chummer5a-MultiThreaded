@@ -54,8 +54,27 @@ namespace Chummer
                 return Task.FromCanceled(token);
             value = _intToolTipWrap > 0 ? value.WordWrap(_intToolTipWrap) : value.WordWrap();
             return Interlocked.Exchange(ref _strToolTipText, value) != value
-                ? this.DoThreadSafeAsync(x => _objToolTip?.SetToolTip(x, value.CleanForHtml()), token: token)
+                ? SetToolTipTextAsyncForm(value, token)
                 : Task.CompletedTask;
+        }
+
+        public Task SetToolTipTextAsyncForm(string value, CancellationToken token = default)
+        {
+            if (_objToolTip != null && !InvokeRequired)
+            {
+                _objToolTip.SetToolTip(this, value.CleanForHtml());
+            }
+            else if (_objToolTip != null && InvokeRequired)
+            {
+                BeginInvoke((Action)(() => 
+                {
+                    if (_objToolTip != null)
+                    {
+                        _objToolTip.SetToolTip(this, value.CleanForHtml());
+                    }
+                }));
+            }
+            return Task.CompletedTask;
         }
 
         // ReSharper disable once MemberCanBePrivate.Global

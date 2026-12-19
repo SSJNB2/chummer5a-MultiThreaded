@@ -408,8 +408,11 @@ namespace Chummer
         {
             using (LockObject.EnterReadLock())
             {
+                int limit = array.Length;
                 foreach (T objItem in _lstData)
                 {
+                    if (index >= limit)
+                        break;
                     array.SetValue(objItem, index);
                     ++index;
                 }

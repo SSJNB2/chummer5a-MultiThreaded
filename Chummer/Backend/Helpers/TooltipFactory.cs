@@ -45,32 +45,79 @@ namespace Chummer
         /// When a form is disposed, we will then clear out and dispose the associated HtmlToolTip to prevent leaks through static references.
         /// </summary>
         [CLSCompliant(false)]
+        // public static HtmlToolTip GetToolTipForForm(Form form)
+        // {
+        //     if (form == null)
+        //         return null;
+        //     return s_dicToolTipFactories.GetOrAdd(form, x =>
+        //     {
+        //         return x.DoThreadSafeFunc(y =>
+        //         {
+        //             HtmlToolTip objReturn = new HtmlToolTip
+        //             {
+        //                 AllowLinksHandling = true,
+        //                 AutoPopDelay = 3600000,
+        //                 InitialDelay = 250,
+        //                 IsBalloon = false,
+        //                 MaximumSize = new System.Drawing.Size(0, 0),
+        //                 OwnerDraw = true,
+        //                 ReshowDelay = 100,
+        //                 TooltipCssClass = "htmltooltip",
+        //                 UseGdiPlusTextRendering = true,
+        //                 //UseAnimation = true,
+        //                 //UseFading = true
+        //             };
+        //             y.Disposed += TryClearToolTips;
+        //             return objReturn;
+        //         });
+        //     });
+        // }
+
+
         public static HtmlToolTip GetToolTipForForm(Form form)
         {
             if (form == null)
                 return null;
             return s_dicToolTipFactories.GetOrAdd(form, x =>
             {
-                return x.DoThreadSafeFunc(y =>
+                if (x.InvokeRequired)
                 {
-                    HtmlToolTip objReturn = new HtmlToolTip
-                    {
-                        AllowLinksHandling = true,
-                        AutoPopDelay = 3600000,
-                        InitialDelay = 250,
-                        IsBalloon = false,
-                        MaximumSize = new System.Drawing.Size(0, 0),
-                        OwnerDraw = true,
-                        ReshowDelay = 100,
-                        TooltipCssClass = "htmltooltip",
-                        UseGdiPlusTextRendering = true,
-                        //UseAnimation = true,
-                        //UseFading = true
-                    };
-                    y.Disposed += TryClearToolTips;
-                    return objReturn;
-                });
+                    return (HtmlToolTip)x.Invoke(new Func<HtmlToolTip>(() => CreateToolTip(x)));
+                }
+                return CreateToolTip(x);
             });
+        }
+
+        private static HtmlToolTip CreateToolTip(Form frm)
+        {
+            HtmlToolTip objReturn = new HtmlToolTip
+            {
+                AllowLinksHandling = true,
+                AutoPopDelay = 3600000,
+                InitialDelay = 250,
+                IsBalloon = false,
+                MaximumSize = new System.Drawing.Size(0, 0),
+                OwnerDraw = true,
+                ReshowDelay = 100,
+                TooltipCssClass = "htmltooltip",
+                UseGdiPlusTextRendering = true,
+                //UseAnimation = true,
+                //UseFading = true
+            };
+            frm.Disposed += TryClearToolTips;
+            return objReturn;
+        }
+
+        private static async Task<HtmlToolTip> CreateToolTipAsync(Form frm)
+        {
+            if (frm.InvokeRequired)
+            {
+                return (HtmlToolTip)await frm.DoThreadSafeFuncAsync(x => x.Invoke(new Func<HtmlToolTip>(() => CreateToolTip(x))));
+            }
+            else
+            {
+                return await Task.FromResult(CreateToolTip(frm));
+            }
         }
 
         /// <summary>
@@ -85,28 +132,7 @@ namespace Chummer
                 return Task.FromCanceled<HtmlToolTip>(token);
             if (form == null)
                 return Task.FromResult<HtmlToolTip>(default);
-            return s_dicToolTipFactories.GetOrAddAsync(form, (x, t) =>
-            {
-                return x.DoThreadSafeFuncAsync(y =>
-                {
-                    HtmlToolTip objReturn = new HtmlToolTip
-                    {
-                        AllowLinksHandling = true,
-                        AutoPopDelay = 3600000,
-                        InitialDelay = 250,
-                        IsBalloon = false,
-                        MaximumSize = new System.Drawing.Size(0, 0),
-                        OwnerDraw = true,
-                        ReshowDelay = 100,
-                        TooltipCssClass = "htmltooltip",
-                        UseGdiPlusTextRendering = true,
-                        //UseAnimation = true,
-                        //UseFading = true
-                    };
-                    y.Disposed += TryClearToolTips;
-                    return objReturn;
-                }, t);
-            }, token);
+            return s_dicToolTipFactories.GetOrAddAsync(form, x => CreateToolTipAsync(x), token);
         }
 
         public static void SetToolTip(this Control objControl, string strCaption)

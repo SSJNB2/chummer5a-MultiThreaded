@@ -201,7 +201,7 @@ namespace Chummer.UI.Skills
                     ThreadSafeBindingList<Skill> lstSkills = await objSkillSection.GetSkillsAsync(token).ConfigureAwait(false);
                     ThreadSafeBindingList<KnowledgeSkill> lstKnoSkills = await objSkillSection.GetKnowledgeSkillsAsync(token).ConfigureAwait(false);
                     ThreadSafeBindingList<SkillGroup> lstSkillGroups = await objSkillSection.GetSkillGroupsAsync(token).ConfigureAwait(false);
-                    await this.DoThreadSafeAsync(t1 =>
+                    async Task MakeSkillDisplay(CancellationToken t1)
                     {
                         using (new FetchSafelyFromSafeObjectPool<Stopwatch>(Utils.StopwatchPool, out Stopwatch parts))
                         {
@@ -254,14 +254,24 @@ namespace Chummer.UI.Skills
                                     {
                                         Dock = DockStyle.Fill
                                     };
-                                    _lstSkillGroups.Filter(
+                                    await _lstSkillGroups.FilterAsync(
                                         z => z.SkillList.Any(y =>
                                             _objCharacter.SkillsSection.HasActiveSkill(y.DictionaryKey)),
-                                        (z, t2) => z.SkillList.AnyAsync(async (y, t3) =>
-                                            await (await _objCharacter.GetSkillsSectionAsync(t3).ConfigureAwait(false)).HasActiveSkillAsync(
-                                                await y.GetDictionaryKeyAsync(t3).ConfigureAwait(false), t3).ConfigureAwait(false), t2),
-                                        true);
-                                    _lstSkillGroups.Sort(new SkillGroupSorter(SkillsSection.CompareSkillGroups));
+                                        async (z, t2) =>
+                                        {
+                                            foreach (Skill objSkill in await z.GetSkillListAsync(t2).ConfigureAwait(false))
+                                            {
+                                                if (await (await _objCharacter.GetSkillsSectionAsync(t2).ConfigureAwait(false)).HasActiveSkillAsync(
+                                                        await objSkill.GetDictionaryKeyAsync(t2).ConfigureAwait(false), t2).ConfigureAwait(false))
+                                                    return true;
+                                            }
+                                            return false;
+                                        },
+                                        true, t1).ConfigureAwait(true);
+                                    await _lstSkillGroups.SortAsync(
+                                        new SkillGroupSorter(SkillsSection.CompareSkillGroups),
+                                        new AsyncSkillGroupSorter(SkillsSection.CompareSkillGroupsAsync),
+                                        t1).ConfigureAwait(true);
 
                                     parts.TaskEnd("_lstSkillGroups");
 
@@ -373,7 +383,35 @@ namespace Chummer.UI.Skills
                                 ResumeLayout(true);
                             }
                         }
-                    }, token: token).ConfigureAwait(false);
+                    }
+
+                    if (InvokeRequired)
+                    {
+                        TaskCompletionSource<bool> tcs = new TaskCompletionSource<bool>();
+                        BeginInvoke((Action)(() =>
+                        {
+                            _ = RunAsync();
+                            async Task RunAsync()
+                            {
+                                try
+                                {
+                                    await MakeSkillDisplay(token).ConfigureAwait(true);
+                                    tcs.TrySetResult(true);
+                                }
+                                catch (Exception ex)
+                                {
+                                    tcs.TrySetException(ex);
+                                }
+                            }
+                        }));
+                        await tcs.Task.ConfigureAwait(false);
+                    }
+                    else
+                    {
+                        await MakeSkillDisplay(token).ConfigureAwait(false);
+                    }
+
+                    //Invoke( (Action)(async () => {await MakeSkillDisplay(token).ConfigureAwait(false); }));
 
                     await ParallelExtensions.ForEachAsync(_lstActiveSkills.ContentControls.OfType<SkillControl>(), (x, t) => x.DoLoad(t), token).ConfigureAwait(false);
                     await ParallelExtensions.ForEachAsync(_lstKnowledgeSkills.ContentControls.OfType<KnowledgeSkillControl>(), (x, t) => x.DoLoad(t), token).ConfigureAwait(false);
@@ -558,7 +596,14 @@ namespace Chummer.UI.Skills
 
             try
             {
-                Utils.RunOnMainThread(t => RefreshSkillGroupLabels(t), token: MyToken);
+                if (InvokeRequired)
+                {
+                    BeginInvoke( (Action)(() => RefreshSkillGroupLabels(MyToken)));
+                }
+                else
+                {
+                    RefreshSkillGroupLabels(MyToken);
+                }
             }
             catch (OperationCanceledException)
             {
@@ -627,7 +672,14 @@ namespace Chummer.UI.Skills
 
             try
             {
-                Utils.RunOnMainThread(t => RefreshKnowledgeSkillLabels(t), token: MyToken);
+                if (InvokeRequired  )
+                {
+                    BeginInvoke( (Action)(() => RefreshKnowledgeSkillLabels(MyToken)));
+                }
+                else
+                {
+                    RefreshKnowledgeSkillLabels(MyToken);
+                }
             }
             catch (OperationCanceledException)
             {

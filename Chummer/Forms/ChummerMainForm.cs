@@ -3708,6 +3708,7 @@ namespace Chummer
                             // Show the character forms.
                             await this.DoThreadSafeAsync(y =>
                             {
+                                Log.Debug("CharacterCreate constructing");
                                 CharacterShared frmNewCharacter = objCharacter.Created
                                     ? (CharacterShared)new CharacterCareer(objCharacter)
                                     : new CharacterCreate(objCharacter);

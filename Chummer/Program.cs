@@ -1672,6 +1672,7 @@ namespace Chummer
                         // ReSharper disable once MethodHasAsyncOverload
                         ? objCharacter.Load(strFileToLoad, frmLoadingBar, blnShowErrors, token)
                         : await objCharacter.LoadAsync(strFileToLoad, frmLoadingBar, blnShowErrors, token).ConfigureAwait(false);
+                    Log.Debug("LoadAsync returned");
                     //Timekeeper.Finish("load_file");
                     if (!blnLoaded)
                         return null;
@@ -1725,6 +1726,7 @@ namespace Chummer
                         objCharacter.Dispose();
                     else
                         await objCharacter.DisposeAsync().ConfigureAwait(false);
+                    Log.Debug("LoadCharacter returned");
                 }
             }
             else if (blnShowErrors)
