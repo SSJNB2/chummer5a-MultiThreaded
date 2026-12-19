@@ -28,7 +28,7 @@ namespace Chummer
     /// </summary>
     public sealed class CharacterCreateSkillsForm : CharacterCreate
     {
-        private const string SkillsTabName = "tabSkills";
+        private const string TabName = "tabSkills";
 
         public CharacterCreateSkillsForm(Character objCharacter) : base(objCharacter)
         {
@@ -83,7 +83,7 @@ namespace Chummer
 
         private static bool IsKeptTab(TabPage objPage)
         {
-            return  objPage.Name == SkillsTabName;
+            return  objPage.Name == TabName;
         }
     }
 }

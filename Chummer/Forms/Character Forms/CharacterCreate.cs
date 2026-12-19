@@ -75,10 +75,13 @@ namespace Chummer
         private readonly Timer _tmrContactHobbiesVice;
 
         private Thread _skillsWindowThread;
+        private Thread _limitsWindowThread;
         private CharacterCreateSkillsForm _skillsWindow = null;
+        private CharacterCreateLimitsForm _limitsWindow = null;
 
         private readonly TaskCompletionSource<bool> _loadFinished = new TaskCompletionSource<bool>();
         private readonly TaskCompletionSource<bool> _skillsWindowPumping = new TaskCompletionSource<bool>();
+        private readonly TaskCompletionSource<bool> _limitsWindowPumping = new TaskCompletionSource<bool>();
         internal Task LoadFinished => _loadFinished.Task;
         internal CharacterCreate MainWindow { get; set; }
 
@@ -89,13 +92,14 @@ namespace Chummer
             InitializeComponent();
             if (lmtControl != null)
                 lmtControl.MyToken = GenericToken;
+
             if (GetType() == typeof(CharacterCreate))
             {
                 tabSkills.Controls.Remove(tabSkillsUc);
                 tabSkillsUc.Dispose();
                 tabSkillsUc = null;
             }
-            else
+            else if (GetType() == typeof(CharacterCreateSkillsForm))
             {
                 tabSkillsUc.MyToken = GenericToken;
                 if (tabInfo != null)
@@ -113,12 +117,45 @@ namespace Chummer
                 }
                 tabCharacterTabs.SelectedTab = tabSkills;
             }
+            else if (GetType() == typeof(CharacterCreateLimitsForm))
+            {;
+                tabSkills.Controls.Remove(tabSkillsUc);
+                tabSkillsUc.Dispose();
+                tabSkillsUc = null;
+
+                if (tabInfo != null)
+                {
+                    splitMain.Panel2.Controls.Remove(tabInfo);
+                    tabInfo.Dispose();
+                    tabInfo = null;
+                }
+                splitMain.Panel2Collapsed = true;
+                if (StatusStrip != null)
+                {
+                    Controls.Remove(StatusStrip);
+                    StatusStrip.Dispose();
+                    StatusStrip = null;
+                }
+                tabCharacterTabs.SelectedTab = tabLimits;
+            }
+            else 
+            {
+            }
+
             if (tabPowerUc != null)
                 tabPowerUc.MyToken = GenericToken;
             tabCharacterTabs.Selecting += (s, e) =>
             {
                 switch (e.TabPage.Text)
                 {
+
+                    case ("Common"):
+                        if (GetType() != typeof(CharacterCreate))
+                        {
+                            e.Cancel = true;
+                            ToggleVisibility(MainWindow);
+                        }
+                        break;
                     case ("Skills"):
                         if (GetType() != typeof(CharacterCreateSkillsForm))
                         {
@@ -133,11 +170,11 @@ namespace Chummer
                             }
                         }
                         break;
-                    case ("Common"):
-                        if (GetType() != typeof(CharacterCreate))
+                    case ("Limits"):
+                        if (GetType() != typeof(CharacterCreateLimitsForm))
                         {
                             e.Cancel = true;
-                            ToggleVisibility(MainWindow);
+                            ToggleVisibility(_limitsWindow);
                         }
                         break;
                 }
@@ -187,6 +224,30 @@ namespace Chummer
             return skillsWindow;
         }
 
+        private CharacterCreateLimitsForm InitLimitsWindow()
+        {
+            if (_limitsWindowThread != null && _limitsWindowThread.IsAlive || GetType() != typeof(CharacterCreate))
+            {
+                return null;
+            }
+            CharacterCreateLimitsForm limitsWindow = null;
+            _limitsWindowThread = new Thread(() =>
+            {
+                limitsWindow = new CharacterCreateLimitsForm(CharacterObject);
+                Log.Debug("Limits thread constructor returned");
+                limitsWindow.MainWindow = this;
+                _limitsWindow = limitsWindow;
+                Log.Debug("Limits thread MainWindow set");
+                limitsWindow.Shown += (s, e) => limitsWindow.TabCharacterTabs.SelectedTab = limitsWindow.TabCharacterTabs.TabPages["tabLimits"];
+                Log.Debug("Limits thread Application.Run enter");
+                Application.Run(limitsWindow);
+                Log.Debug("Limits thread Application.Run exit");
+            });
+            _limitsWindowThread.SetApartmentState(ApartmentState.STA);
+            _limitsWindowThread.Start();
+            return limitsWindow;
+        }
+
         private void CloseSkillsWindow()
         {
             CharacterCreateSkillsForm skillsWindow = _skillsWindow;
@@ -205,6 +266,27 @@ namespace Chummer
                 return;
             }
             _skillsWindow = null;
+            return;
+        }
+
+        private void CloseLimitsWindow()
+        {
+            CharacterCreateLimitsForm limitsWindow = _limitsWindow;
+            if (limitsWindow != null && !limitsWindow.IsDisposed)
+            {
+
+                if (limitsWindow.InvokeRequired)
+                {
+                    limitsWindow.BeginInvoke((Action)limitsWindow.Close);
+                }
+                else
+                {
+                    limitsWindow.Close();
+                }
+                _limitsWindow = null;
+                return;
+            }
+            _limitsWindow = null;
             return;
         }
 
