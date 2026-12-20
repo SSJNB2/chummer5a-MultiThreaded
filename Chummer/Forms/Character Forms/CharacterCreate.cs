@@ -84,6 +84,8 @@ namespace Chummer
         private readonly TaskCompletionSource<bool> _limitsWindowPumping = new TaskCompletionSource<bool>();
         internal Task LoadFinished => _loadFinished.Task;
         internal CharacterCreate MainWindow { get; set; }
+        private bool SkillsWindowShown {get; set;} = false;
+        private bool LimitsWindowShown {get; set;} = false;
 
         #region Form Events
 
@@ -229,9 +231,19 @@ namespace Chummer
                 skillsWindow.MainWindow = this;
                 _skillsWindow = skillsWindow;
                 Log.Debug("Skills thread MainWindow set");
-                skillsWindow.Shown += (s, e) => skillsWindow.TabCharacterTabs.SelectedTab = skillsWindow.TabCharacterTabs.TabPages["tabSkills"];
+                skillsWindow.Shown += (s, e) => 
+                {
+                    skillsWindow.TabCharacterTabs.SelectedTab = skillsWindow.TabCharacterTabs.TabPages["tabSkills"];
+                    if (!SkillsWindowShown)
+                    {
+                        SkillsWindowShown = true;
+                        skillsWindow.SendToBack();
+                    }
+                };
                 Log.Debug("Skills thread Application.Run enter");
                 Application.Run(skillsWindow);
+                // Attempt
+                this.BringToFront();
                 Log.Debug("Skills thread Application.Run exit");
             });
             _skillsWindowThread.SetApartmentState(ApartmentState.STA);
@@ -253,9 +265,18 @@ namespace Chummer
                 limitsWindow.MainWindow = this;
                 _limitsWindow = limitsWindow;
                 Log.Debug("Limits thread MainWindow set");
-                limitsWindow.Shown += (s, e) => limitsWindow.TabCharacterTabs.SelectedTab = limitsWindow.TabCharacterTabs.TabPages["tabLimits"];
+                limitsWindow.Shown += (s, e) => 
+                {
+                    limitsWindow.TabCharacterTabs.SelectedTab = limitsWindow.TabCharacterTabs.TabPages["tabLimits"];
+                    if (!LimitsWindowShown)
+                    {
+                        LimitsWindowShown = true;
+                        limitsWindow.SendToBack();
+                    }
+                };
                 Log.Debug("Limits thread Application.Run enter");
                 Application.Run(limitsWindow);
+                this.BringToFront();
                 Log.Debug("Limits thread Application.Run exit");
             });
             _limitsWindowThread.SetApartmentState(ApartmentState.STA);
@@ -364,6 +385,8 @@ namespace Chummer
         public CharacterCreate(Character objCharacter) : base(objCharacter)
         {
             ConstructorCommon();
+            _skillsWindow = InitSkillsWindow();
+            _limitsWindow = InitLimitsWindow();
             Font fntSource = treQualities != null ? treQualities.Font : Font;
             _fntNormal = new Font(fntSource, FontStyle.Regular);
             _fntStrikeout = new Font(fntSource, FontStyle.Strikeout);
@@ -422,11 +445,11 @@ namespace Chummer
             if (tlpLifestyleCommon != null)
                 EnsureLifestyleRatingRow(tlpLifestyleCommon, lblLifestyleComfortsLabel, lblBaseLifestyle);
             this.UpdateLightDarkMode();
-            if (GetType() == typeof(CharacterCreate) )
-            {
-                this.TranslateWinForm();
-                this.UpdateParentForToolTipControls();
-            }
+            // if (GetType() == typeof(CharacterCreate) )
+            // {
+            this.TranslateWinForm();
+            this.UpdateParentForToolTipControls();
+            // }
 
             ContextMenuStrip[] lstCMSToTranslate =
             {
@@ -537,8 +560,8 @@ namespace Chummer
             _tmrContactPreferredPayment.Tick += UpdateContactPreferredPayment;
             _tmrContactHobbiesVice.Tick += UpdateContactHobbiesVice;
             
-            _skillsWindow = InitSkillsWindow();
-            _limitsWindow = InitLimitsWindow();
+            // _skillsWindow = InitSkillsWindow();
+            // _limitsWindow = InitLimitsWindow();
             Log.Debug("CharacterCreate constructed " + GetType().Name);
 
             Task SubscribeToResize = new Task(async () =>
@@ -548,6 +571,13 @@ namespace Chummer
                     CharacterCreate form = _skillsWindow;
                     if (form != null)
                     {
+                        this.MdiParent.ResizeBegin += (s, e) => 
+                        {
+                            BeginInvoke((Action)(() => 
+                            {
+                                form.ResumeLayout();
+                            }));
+                        };
                         this.MdiParent.ResizeEnd += (s, e) => 
                         {
                             BeginInvoke((Action)(() => 
@@ -753,8 +783,15 @@ namespace Chummer
                     Log.Debug("Skills window pumping set");
                     await MainWindow.LoadFinished.ConfigureAwait(false);
                     Log.Debug("Skills form LoadFinished returned");
-                    this.Size = new Size(MainWindow.TabCharacterTabs.SelectedTab.Size.Width,
-                                         MainWindow.TabCharacterTabs.SelectedTab.Size.Height);
+                    BeginInvoke((Action)(() => 
+                    {
+                        Size size = Size.Empty;
+                        MainWindow.BeginInvoke((Action)(() => 
+                        {
+                            size = MainWindow.TabCharacterTabs.Size;
+                        }));
+                        this.Size = size;
+                    }));
                     this.Location = MainWindow.TabCharacterTabs.PointToScreen(Point.Empty);
                     await tabSkillsUc.RealLoad(GenericToken, GenericToken).ConfigureAwait(false);
                     Log.Debug("Skills form RealLoad returned");
@@ -776,8 +813,15 @@ namespace Chummer
                     Log.Debug("Limits window pumping set");
                     await MainWindow.LoadFinished.ConfigureAwait(false);
                     Log.Debug("Limits form LoadFinished returned");
-                    this.Size = new Size(MainWindow.TabCharacterTabs.SelectedTab.Size.Width,
-                                         MainWindow.TabCharacterTabs.SelectedTab.Size.Height);
+                    BeginInvoke((Action)(() => 
+                    {
+                        Size size = Size.Empty;
+                        MainWindow.BeginInvoke((Action)(() => 
+                        {
+                            size = MainWindow.TabCharacterTabs.Size;
+                        }));
+                        this.Size = size;
+                    }));
                     this.Location = MainWindow.TabCharacterTabs.PointToScreen(Point.Empty);
                     await lmtControl.RealLoad(GenericToken).ConfigureAwait(false);
                     Log.Debug("Limits form RealLoad returned");
