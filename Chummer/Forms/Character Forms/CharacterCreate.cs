@@ -77,19 +77,23 @@ namespace Chummer
         private Thread _skillsWindowThread;
         private Thread _limitsWindowThread;
         private Thread _martialArtsWindowThread;
+        private Thread _magicianWindowThread;
         private CharacterCreateSkillsForm _skillsWindow = null;
         private CharacterCreateLimitsForm _limitsWindow = null;
         private CharacterCreateMartialArtsForm _martialArtsWindow = null;
+        private CharacterCreateMagicianForm _magicianWindow = null;
 
         private readonly TaskCompletionSource<bool> _loadFinished = new TaskCompletionSource<bool>();
         private readonly TaskCompletionSource<bool> _skillsWindowPumping = new TaskCompletionSource<bool>();
         private readonly TaskCompletionSource<bool> _limitsWindowPumping = new TaskCompletionSource<bool>();
         private readonly TaskCompletionSource<bool> _martialArtsWindowPumping = new TaskCompletionSource<bool>();
+        private readonly TaskCompletionSource<bool> _magicianWindowPumping = new TaskCompletionSource<bool>();
         internal Task LoadFinished => _loadFinished.Task;
         internal CharacterCreate MainWindow { get; set; }
         private bool SkillsWindowShown {get; set;} = false;
         private bool LimitsWindowShown {get; set;} = false;
         private bool MartialArtsWindowShown {get; set;} = false;
+        private bool MagicianWindowShown {get; set;} = false;
 
         #region Form Events
 
@@ -163,6 +167,23 @@ namespace Chummer
                 }
                 tabCharacterTabs.SelectedTab = tabMartialArts;
             }
+            else if (GetType() == typeof(CharacterCreateMagicianForm))
+            {
+                if (tabInfo != null)
+                {
+                    splitMain.Panel2.Controls.Remove(tabInfo);
+                    tabInfo.Dispose();
+                    tabInfo = null;
+                }
+                splitMain.Panel2Collapsed = true;
+                if (StatusStrip != null)
+                {
+                    Controls.Remove(StatusStrip);
+                    StatusStrip.Dispose();
+                    StatusStrip = null;
+                }
+                tabCharacterTabs.SelectedTab = tabMagician;
+            }
             else 
             {
             }
@@ -229,6 +250,24 @@ namespace Chummer
                             else if (GetType() == typeof(CharacterCreate))
                             {
                                 InitMartialArtsWindow();
+                            }
+                        }
+                        break;
+                    case ("Spells && Spirits"):
+                    case ("Spells & Spirits"):
+                        if (GetType() != typeof(CharacterCreateMagicianForm))
+                        {
+                            e.Cancel = true;
+                            CharacterCreateMagicianForm magicianWindow = GetType() == typeof(CharacterCreate)
+                                ? _magicianWindow
+                                : MainWindow._magicianWindow;
+                            if (magicianWindow != null && !magicianWindow.IsDisposed)
+                            {
+                                ToggleVisibility(magicianWindow);
+                            }
+                            else if (GetType() == typeof(CharacterCreate))
+                            {
+                                InitMagicianWindow();
                             }
                         }
                         break;
@@ -355,6 +394,41 @@ namespace Chummer
             return martialArtsWindow;
         }
 
+        private CharacterCreateMagicianForm InitMagicianWindow()
+        {
+            if (_magicianWindowThread != null && _magicianWindowThread.IsAlive || GetType() != typeof(CharacterCreate))
+            {
+                return null;
+            }
+            CharacterCreateMagicianForm magicianWindow = null;
+            _magicianWindowThread = new Thread(() =>
+            {
+                magicianWindow = new CharacterCreateMagicianForm(CharacterObject);
+                Log.Debug("Magician thread constructor returned");
+                magicianWindow.MainWindow = this;
+                _magicianWindow = magicianWindow;
+                Log.Debug("Magician thread MainWindow set");
+                magicianWindow.Shown += (s, e) => 
+                {
+                    TabPage tabMagicianPage = magicianWindow.TabCharacterTabs.TabPages["tabMagician"];
+                    if (tabMagicianPage != null)
+                        magicianWindow.TabCharacterTabs.SelectedTab = tabMagicianPage;
+                    if (!MagicianWindowShown)
+                    {
+                        MagicianWindowShown = true;
+                        magicianWindow.SendToBack();
+                    }
+                };
+                Log.Debug("Magician thread Application.Run enter");
+                Application.Run(magicianWindow);
+                this.BringToFront();
+                Log.Debug("Magician thread Application.Run exit");
+            });
+            _magicianWindowThread.SetApartmentState(ApartmentState.STA);
+            _magicianWindowThread.Start();
+            return magicianWindow;
+        }
+
         private void CloseSkillsWindow()
         {
             CharacterCreateSkillsForm skillsWindow = _skillsWindow;
@@ -415,6 +489,27 @@ namespace Chummer
                 return;
             }
             _martialArtsWindow = null;
+            return;
+        }
+
+        private void CloseMagicianWindow()
+        {
+            CharacterCreateMagicianForm magicianWindow = _magicianWindow;
+            if (magicianWindow != null && !magicianWindow.IsDisposed)
+            {
+
+                if (magicianWindow.InvokeRequired)
+                {
+                    magicianWindow.BeginInvoke((Action)magicianWindow.Close);
+                }
+                else
+                {
+                    magicianWindow.Close();
+                }
+                _magicianWindow = null;
+                return;
+            }
+            _magicianWindow = null;
             return;
         }
 
@@ -480,6 +575,7 @@ namespace Chummer
             _skillsWindow = InitSkillsWindow();
             _limitsWindow = InitLimitsWindow();
             _martialArtsWindow = InitMartialArtsWindow();
+            _magicianWindow = InitMagicianWindow();
             Font fntSource = treQualities != null ? treQualities.Font : Font;
             _fntNormal = new Font(fntSource, FontStyle.Regular);
             _fntStrikeout = new Font(fntSource, FontStyle.Strikeout);
@@ -763,6 +859,39 @@ namespace Chummer
                 }
             });
             SubscribeMartialArtsToResize.Start();
+
+            Task SubscribeMagicianToResize = new Task(async () =>
+            {
+                while (true)
+                {
+                    CharacterCreate form = _magicianWindow;
+                    if (form != null)
+                    {
+                        this.MdiParent.ResizeEnd += (s, e) => 
+                        {
+                            BeginInvoke((Action)(() => 
+                            {
+                                form.SuspendLayout();
+                                form.Size = this.TabCharacterTabs.Size;
+                                form.ResumeLayout();
+                            }));
+                        };
+                        this.MdiParent.Move += (s, e) =>
+                        {
+                            Point point = this.TabCharacterTabs.PointToScreen(Point.Empty);
+                            form.BeginInvoke((Action)(() => 
+                            {
+                                form.SuspendLayout();
+                                form.Location = point;
+                                form.ResumeLayout();
+                            }));
+                        };
+                        break;
+                    }
+                    await Task.Delay(100);
+                }
+            });
+            SubscribeMagicianToResize.Start();
         }
 
         private async void TreeView_KeyDown(object sender, KeyEventArgs e)
@@ -988,6 +1117,43 @@ namespace Chummer
                     Log.Debug("Martial Arts form RealLoad returned");
                     IsFinishedInitializing = true;
                     Log.Debug("Martial Arts form Load exit");
+                }
+                catch (OperationCanceledException)
+                {
+                    //swallow this
+                }
+                return;
+            }
+            if (GetType() == typeof(CharacterCreateMagicianForm))
+            {
+                try
+                {
+                    Log.Debug("Magician form Load enter");
+                    MainWindow._magicianWindowPumping.TrySetResult(true);
+                    Log.Debug("Magician window pumping set");
+                    await MainWindow.LoadFinished.ConfigureAwait(false);
+                    Log.Debug("Magician form LoadFinished returned");
+                    BeginInvoke((Action)(() => 
+                    {
+                        Size size = Size.Empty;
+                        MainWindow.Invoke((Action)(() => 
+                        {
+                            size = MainWindow.TabCharacterTabs.Size;
+                        }));
+                        this.Size = size;
+                    }));
+                    this.Location = MainWindow.TabCharacterTabs.PointToScreen(Point.Empty);
+                    CharacterObject.Spells.CollectionChangedAsync += SpellCollectionChanged;
+                    CharacterObject.Spirits.BeforeClearCollectionChangedAsync +=
+                        SpiritBeforeClearCollectionChanged;
+                    CharacterObject.Spirits.CollectionChangedAsync += SpiritCollectionChanged;
+                    await RefreshSpirits(treSpirits, treSprites, cmsSpirit, cmsSprite, token: GenericToken)
+                        .ConfigureAwait(false);
+                    await RefreshSpells(treSpells, treMetamagic, cmsSpell, cmsInitiationNotes,
+                        token: GenericToken).ConfigureAwait(false);
+                    Log.Debug("Magician form RealLoad returned");
+                    IsFinishedInitializing = true;
+                    Log.Debug("Magician form Load exit");
                 }
                 catch (OperationCanceledException)
                 {
@@ -2099,6 +2265,9 @@ namespace Chummer
                                             Log.Debug("CharacterCreate waiting for martial arts window");
                                             await _martialArtsWindowPumping.Task.ConfigureAwait(false);
                                             Log.Debug("Martial Arts window pumping observed");
+                                            Log.Debug("CharacterCreate waiting for magician window");
+                                            await _magicianWindowPumping.Task.ConfigureAwait(false);
+                                            Log.Debug("Magician window pumping observed");
                                             if (GetType() == typeof(CharacterCreate))
                                             {
                                                 await OnCharacterPropertyChanged(this,
@@ -2658,6 +2827,7 @@ namespace Chummer
                             CloseSkillsWindow();
                             CloseLimitsWindow();
                             CloseMartialArtsWindow();
+                            CloseMagicianWindow();
                         }
                         // Now we close the original caller (weird async FormClosing event issue workaround)
                         if (frmSender != null)
