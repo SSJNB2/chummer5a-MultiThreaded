@@ -786,7 +786,7 @@ namespace Chummer
                     BeginInvoke((Action)(() => 
                     {
                         Size size = Size.Empty;
-                        MainWindow.BeginInvoke((Action)(() => 
+                        MainWindow.Invoke((Action)(() => 
                         {
                             size = MainWindow.TabCharacterTabs.Size;
                         }));
@@ -816,7 +816,7 @@ namespace Chummer
                     BeginInvoke((Action)(() => 
                     {
                         Size size = Size.Empty;
-                        MainWindow.BeginInvoke((Action)(() => 
+                        MainWindow.Invoke((Action)(() => 
                         {
                             size = MainWindow.TabCharacterTabs.Size;
                         }));
