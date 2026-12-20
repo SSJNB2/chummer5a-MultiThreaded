@@ -34,6 +34,7 @@ namespace Chummer
             ShowInTaskbar = false;
             FormBorderStyle = FormBorderStyle.None;
             TabCharacterTabs.ControlAdded += OnCharacterTabAdded;
+            RemoveExtraCharacterTabs();
         }
 
         private void OnCharacterTabAdded(object sender, ControlEventArgs e)
@@ -53,6 +54,42 @@ namespace Chummer
                     objControl.Dispose();
                 }
             }));
+        }
+
+        public void RemoveExtraCharacterTabs()
+        {
+            SkipUpdate = true;
+            try
+            {
+                if (!CharacterObject.MagicianEnabled && !CharacterObject.AdeptEnabled)
+                {
+                    TabCharacterTabs.TabPages.RemoveByKey("tabMagician");
+                }
+                if (!CharacterObject.AdeptEnabled)
+                {
+                    TabCharacterTabs.TabPages.RemoveByKey("tabAdept");
+                }
+                if (!CharacterObject.TechnomancerEnabled)
+                {
+                    TabCharacterTabs.TabPages.RemoveByKey("tabTechnomancer");
+                }
+                if (!CharacterObject.AdvancedProgramsEnabled)
+                {
+                    TabCharacterTabs.TabPages.RemoveByKey("tabAdvancedPrograms");
+                }
+                if (!CharacterObject.CritterEnabled)
+                {
+                    TabCharacterTabs.TabPages.RemoveByKey("tabCritter");
+                }
+                if (!CharacterObject.InitiationEnabled)
+                {
+                    TabCharacterTabs.TabPages.RemoveByKey("tabInitiation");
+                }
+            }
+            finally
+            {
+                SkipUpdate = false;
+            }
         }
 
         private static bool IsKeptTab(TabPage objPage)

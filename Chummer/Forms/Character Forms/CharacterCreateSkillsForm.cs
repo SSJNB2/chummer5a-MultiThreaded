@@ -35,7 +35,7 @@ namespace Chummer
             ShowInTaskbar = false;
             FormBorderStyle = FormBorderStyle.None;
             TabCharacterTabs.ControlAdded += OnCharacterTabAdded;
-            // RemoveExtraCharacterTabs();
+            RemoveExtraCharacterTabs();
         }
 
         private void OnCharacterTabAdded(object sender, ControlEventArgs e)
@@ -62,17 +62,29 @@ namespace Chummer
             SkipUpdate = true;
             try
             {
-                for (int i = TabCharacterTabs.TabPages.Count - 1; i >= 0; --i)
+                if (!CharacterObject.MagicianEnabled && !CharacterObject.AdeptEnabled)
                 {
-                    TabPage objPage = TabCharacterTabs.TabPages[i];
-                    if (!IsKeptTab(objPage))
-                    {
-                        TabCharacterTabs.TabPages.RemoveAt(i);
-                    }
-                    else
-                    {
-                        TabCharacterTabs.SelectedTab = TabCharacterTabs.TabPages[i];
-                    }
+                    TabCharacterTabs.TabPages.RemoveByKey("tabMagician");
+                }
+                if (!CharacterObject.AdeptEnabled)
+                {
+                    TabCharacterTabs.TabPages.RemoveByKey("tabAdept");
+                }
+                if (!CharacterObject.TechnomancerEnabled)
+                {
+                    TabCharacterTabs.TabPages.RemoveByKey("tabTechnomancer");
+                }
+                if (!CharacterObject.AdvancedProgramsEnabled)
+                {
+                    TabCharacterTabs.TabPages.RemoveByKey("tabAdvancedPrograms");
+                }
+                if (!CharacterObject.CritterEnabled)
+                {
+                    TabCharacterTabs.TabPages.RemoveByKey("tabCritter");
+                }
+                if (!CharacterObject.InitiationEnabled)
+                {
+                    TabCharacterTabs.TabPages.RemoveByKey("tabInitiation");
                 }
             }
             finally
