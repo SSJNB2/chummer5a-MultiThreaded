@@ -76,16 +76,20 @@ namespace Chummer
 
         private Thread _skillsWindowThread;
         private Thread _limitsWindowThread;
+        private Thread _martialArtsWindowThread;
         private CharacterCreateSkillsForm _skillsWindow = null;
         private CharacterCreateLimitsForm _limitsWindow = null;
+        private CharacterCreateMartialArtsForm _martialArtsWindow = null;
 
         private readonly TaskCompletionSource<bool> _loadFinished = new TaskCompletionSource<bool>();
         private readonly TaskCompletionSource<bool> _skillsWindowPumping = new TaskCompletionSource<bool>();
         private readonly TaskCompletionSource<bool> _limitsWindowPumping = new TaskCompletionSource<bool>();
+        private readonly TaskCompletionSource<bool> _martialArtsWindowPumping = new TaskCompletionSource<bool>();
         internal Task LoadFinished => _loadFinished.Task;
         internal CharacterCreate MainWindow { get; set; }
         private bool SkillsWindowShown {get; set;} = false;
         private bool LimitsWindowShown {get; set;} = false;
+        private bool MartialArtsWindowShown {get; set;} = false;
 
         #region Form Events
 
@@ -142,6 +146,23 @@ namespace Chummer
                 }
                 tabCharacterTabs.SelectedTab = tabLimits;
             }
+            else if (GetType() == typeof(CharacterCreateMartialArtsForm))
+            {
+                if (tabInfo != null)
+                {
+                    splitMain.Panel2.Controls.Remove(tabInfo);
+                    tabInfo.Dispose();
+                    tabInfo = null;
+                }
+                splitMain.Panel2Collapsed = true;
+                if (StatusStrip != null)
+                {
+                    Controls.Remove(StatusStrip);
+                    StatusStrip.Dispose();
+                    StatusStrip = null;
+                }
+                tabCharacterTabs.SelectedTab = tabMartialArts;
+            }
             else 
             {
             }
@@ -191,6 +212,23 @@ namespace Chummer
                             else if (GetType() == typeof(CharacterCreate))
                             {
                                 InitLimitsWindow();
+                            }
+                        }
+                        break;
+                    case ("Martial Arts"):
+                        if (GetType() != typeof(CharacterCreateMartialArtsForm))
+                        {
+                            e.Cancel = true;
+                            CharacterCreateMartialArtsForm martialArtsWindow = GetType() == typeof(CharacterCreate)
+                                ? _martialArtsWindow
+                                : MainWindow._martialArtsWindow;
+                            if (martialArtsWindow != null && !martialArtsWindow.IsDisposed)
+                            {
+                                ToggleVisibility(martialArtsWindow);
+                            }
+                            else if (GetType() == typeof(CharacterCreate))
+                            {
+                                InitMartialArtsWindow();
                             }
                         }
                         break;
@@ -284,6 +322,39 @@ namespace Chummer
             return limitsWindow;
         }
 
+        private CharacterCreateMartialArtsForm InitMartialArtsWindow()
+        {
+            if (_martialArtsWindowThread != null && _martialArtsWindowThread.IsAlive || GetType() != typeof(CharacterCreate))
+            {
+                return null;
+            }
+            CharacterCreateMartialArtsForm martialArtsWindow = null;
+            _martialArtsWindowThread = new Thread(() =>
+            {
+                martialArtsWindow = new CharacterCreateMartialArtsForm(CharacterObject);
+                Log.Debug("Martial Arts thread constructor returned");
+                martialArtsWindow.MainWindow = this;
+                _martialArtsWindow = martialArtsWindow;
+                Log.Debug("Martial Arts thread MainWindow set");
+                martialArtsWindow.Shown += (s, e) => 
+                {
+                    martialArtsWindow.TabCharacterTabs.SelectedTab = martialArtsWindow.TabCharacterTabs.TabPages["tabMartialArts"];
+                    if (!MartialArtsWindowShown)
+                    {
+                        MartialArtsWindowShown = true;
+                        martialArtsWindow.SendToBack();
+                    }
+                };
+                Log.Debug("Martial Arts thread Application.Run enter");
+                Application.Run(martialArtsWindow);
+                this.BringToFront();
+                Log.Debug("Martial Arts thread Application.Run exit");
+            });
+            _martialArtsWindowThread.SetApartmentState(ApartmentState.STA);
+            _martialArtsWindowThread.Start();
+            return martialArtsWindow;
+        }
+
         private void CloseSkillsWindow()
         {
             CharacterCreateSkillsForm skillsWindow = _skillsWindow;
@@ -323,6 +394,27 @@ namespace Chummer
                 return;
             }
             _limitsWindow = null;
+            return;
+        }
+
+        private void CloseMartialArtsWindow()
+        {
+            CharacterCreateMartialArtsForm martialArtsWindow = _martialArtsWindow;
+            if (martialArtsWindow != null && !martialArtsWindow.IsDisposed)
+            {
+
+                if (martialArtsWindow.InvokeRequired)
+                {
+                    martialArtsWindow.BeginInvoke((Action)martialArtsWindow.Close);
+                }
+                else
+                {
+                    martialArtsWindow.Close();
+                }
+                _martialArtsWindow = null;
+                return;
+            }
+            _martialArtsWindow = null;
             return;
         }
 
@@ -387,6 +479,7 @@ namespace Chummer
             ConstructorCommon();
             _skillsWindow = InitSkillsWindow();
             _limitsWindow = InitLimitsWindow();
+            _martialArtsWindow = InitMartialArtsWindow();
             Font fntSource = treQualities != null ? treQualities.Font : Font;
             _fntNormal = new Font(fntSource, FontStyle.Regular);
             _fntStrikeout = new Font(fntSource, FontStyle.Strikeout);
@@ -637,6 +730,39 @@ namespace Chummer
                 }
             });
             SubscribeLimitsToResize.Start();
+
+            Task SubscribeMartialArtsToResize = new Task(async () =>
+            {
+                while (true)
+                {
+                    CharacterCreate form = _martialArtsWindow;
+                    if (form != null)
+                    {
+                        this.MdiParent.ResizeEnd += (s, e) => 
+                        {
+                            BeginInvoke((Action)(() => 
+                            {
+                                form.SuspendLayout();
+                                form.Size = this.TabCharacterTabs.Size;
+                                form.ResumeLayout();
+                            }));
+                        };
+                        this.MdiParent.Move += (s, e) =>
+                        {
+                            Point point = this.TabCharacterTabs.PointToScreen(Point.Empty);
+                            form.BeginInvoke((Action)(() => 
+                            {
+                                form.SuspendLayout();
+                                form.Location = point;
+                                form.ResumeLayout();
+                            }));
+                        };
+                        break;
+                    }
+                    await Task.Delay(100);
+                }
+            });
+            SubscribeMartialArtsToResize.Start();
         }
 
         private async void TreeView_KeyDown(object sender, KeyEventArgs e)
@@ -834,7 +960,43 @@ namespace Chummer
                 }
                 return;
             }
+            if (GetType() == typeof(CharacterCreateMartialArtsForm))
+            {
+                try
+                {
+                    Log.Debug("Martial Arts form Load enter");
+                    MainWindow._martialArtsWindowPumping.TrySetResult(true);
+                    Log.Debug("Martial Arts window pumping set");
+                    await MainWindow.LoadFinished.ConfigureAwait(false);
+                    Log.Debug("Martial Arts form LoadFinished returned");
+                    BeginInvoke((Action)(() => 
+                    {
+                        Size size = Size.Empty;
+                        MainWindow.Invoke((Action)(() => 
+                        {
+                            size = MainWindow.TabCharacterTabs.Size;
+                        }));
+                        this.Size = size;
+                    }));
+                    this.Location = MainWindow.TabCharacterTabs.PointToScreen(Point.Empty);
+                    CharacterObject.MartialArts.BeforeClearCollectionChangedAsync +=
+                        MartialArtBeforeClearCollectionChanged;
+                    CharacterObject.MartialArts.CollectionChangedAsync +=
+                        MartialArtCollectionChanged;
+                    await RefreshMartialArts(treMartialArts, cmsMartialArts, cmsTechnique,
+                        token: GenericToken).ConfigureAwait(false);
+                    Log.Debug("Martial Arts form RealLoad returned");
+                    IsFinishedInitializing = true;
+                    Log.Debug("Martial Arts form Load exit");
+                }
+                catch (OperationCanceledException)
+                {
+                    //swallow this
+                }
+                return;
+            }
 
+            //if (GetType() == typeof())
             try
             {
                 Log.Debug("CharacterCreate_Load enter");
@@ -1934,6 +2096,9 @@ namespace Chummer
                                             Log.Debug("CharacterCreate waiting for limits window");
                                             await _limitsWindowPumping.Task.ConfigureAwait(false);
                                             Log.Debug("Limits window pumping observed");
+                                            Log.Debug("CharacterCreate waiting for martial arts window");
+                                            await _martialArtsWindowPumping.Task.ConfigureAwait(false);
+                                            Log.Debug("Martial Arts window pumping observed");
                                             if (GetType() == typeof(CharacterCreate))
                                             {
                                                 await OnCharacterPropertyChanged(this,
@@ -2492,6 +2657,7 @@ namespace Chummer
                         {
                             CloseSkillsWindow();
                             CloseLimitsWindow();
+                            CloseMartialArtsWindow();
                         }
                         // Now we close the original caller (weird async FormClosing event issue workaround)
                         if (frmSender != null)
