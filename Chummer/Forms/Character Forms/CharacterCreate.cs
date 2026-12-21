@@ -1266,6 +1266,7 @@ namespace Chummer
         [Obsolete("This constructor is for use by form designers only.", true)]
         public CharacterCreate()
         {
+            Log.Debug("CharacterCreate constructor called for empty character");
             ConstructorCommon();
             _fntNormal = new Font(treQualities.Font, FontStyle.Regular);
             _fntStrikeout = new Font(treQualities.Font, FontStyle.Strikeout);
@@ -1317,25 +1318,28 @@ namespace Chummer
             {
                 Interval = 1000
             };
+            Log.Debug("CharacterCreate constructor finished for empty character");
         }
 
         public CharacterCreate(Character objCharacter) : base(objCharacter)
         {
+            Log.Debug("CharacterCreate constructor called for nonempty character");
             ConstructorCommon();
             _skillsWindow = InitSkillsWindow();
-            _limitsWindow = InitLimitsWindow();
-            _martialArtsWindow = InitMartialArtsWindow();
-            _magicianWindow = InitMagicianWindow();
-            _adeptWindow = InitAdeptWindow();
-            _technomancerWindow = InitTechnomancerWindow();
-            _advancedProgramsWindow = InitAdvancedProgramsWindow();
-            _critterWindow = InitCritterWindow();
-            _initiationWindow = InitInitiationWindow();
-            _cyberwareWindow = InitCyberwareWindow();
-            _streetGearWindow = InitStreetGearWindow();
-            _vehiclesWindow = InitVehiclesWindow();
-            _characterInfoWindow = InitCharacterInfoWindow();
-            _relationshipsWindow = InitRelationshipsWindow();
+            // Temp
+            // _limitsWindow = InitLimitsWindow();
+            // _martialArtsWindow = InitMartialArtsWindow();
+            // _magicianWindow = InitMagicianWindow();
+            // _adeptWindow = InitAdeptWindow();
+            // _technomancerWindow = InitTechnomancerWindow();
+            // _advancedProgramsWindow = InitAdvancedProgramsWindow();
+            // _critterWindow = InitCritterWindow();
+            // _initiationWindow = InitInitiationWindow();
+            // _cyberwareWindow = InitCyberwareWindow();
+            // _streetGearWindow = InitStreetGearWindow();
+            // _vehiclesWindow = InitVehiclesWindow();
+            // _characterInfoWindow = InitCharacterInfoWindow();
+            // _relationshipsWindow = InitRelationshipsWindow();
             Font fntSource = treQualities != null ? treQualities.Font : Font;
             _fntNormal = new Font(fntSource, FontStyle.Regular);
             _fntStrikeout = new Font(fntSource, FontStyle.Strikeout);
@@ -1553,151 +1557,152 @@ namespace Chummer
                 }
             });
             SubscribeToResize.Start();
+            // Temp
+            // Task SubscribeLimitsToResize = new Task(async () =>
+            // {
+            //     while (true)
+            //     {
+            //         CharacterCreate form = _limitsWindow;
+            //         if (form != null)
+            //         {
+            //             this.MdiParent.ResizeEnd += (s, e) => 
+            //             {
+            //                 BeginInvoke((Action)(() => 
+            //                 {
+            //                     form.SuspendLayout();
+            //                     form.Size = this.TabCharacterTabs.Size;
+            //                     form.ResumeLayout();
+            //                 }));
+            //             };
+            //             this.MdiParent.Move += (s, e) =>
+            //             {
+            //                 Point point = this.TabCharacterTabs.PointToScreen(Point.Empty);
+            //                 form.BeginInvoke((Action)(() => 
+            //                 {
+            //                     form.SuspendLayout();
+            //                     form.Location = point;
+            //                     form.ResumeLayout();
+            //                 }));
+            //             };
+            //             break;
+            //         }
+            //         await Task.Delay(100);
+            //     }
+            // });
+            // SubscribeLimitsToResize.Start();
 
-            Task SubscribeLimitsToResize = new Task(async () =>
-            {
-                while (true)
-                {
-                    CharacterCreate form = _limitsWindow;
-                    if (form != null)
-                    {
-                        this.MdiParent.ResizeEnd += (s, e) => 
-                        {
-                            BeginInvoke((Action)(() => 
-                            {
-                                form.SuspendLayout();
-                                form.Size = this.TabCharacterTabs.Size;
-                                form.ResumeLayout();
-                            }));
-                        };
-                        this.MdiParent.Move += (s, e) =>
-                        {
-                            Point point = this.TabCharacterTabs.PointToScreen(Point.Empty);
-                            form.BeginInvoke((Action)(() => 
-                            {
-                                form.SuspendLayout();
-                                form.Location = point;
-                                form.ResumeLayout();
-                            }));
-                        };
-                        break;
-                    }
-                    await Task.Delay(100);
-                }
-            });
-            SubscribeLimitsToResize.Start();
+            // Task SubscribeMartialArtsToResize = new Task(async () =>
+            // {
+            //     while (true)
+            //     {
+            //         CharacterCreate form = _martialArtsWindow;
+            //         if (form != null)
+            //         {
+            //             this.MdiParent.ResizeEnd += (s, e) => 
+            //             {
+            //                 BeginInvoke((Action)(() => 
+            //                 {
+            //                     form.SuspendLayout();
+            //                     form.Size = this.TabCharacterTabs.Size;
+            //                     form.ResumeLayout();
+            //                 }));
+            //             };
+            //             this.MdiParent.Move += (s, e) =>
+            //             {
+            //                 Point point = this.TabCharacterTabs.PointToScreen(Point.Empty);
+            //                 form.BeginInvoke((Action)(() => 
+            //                 {
+            //                     form.SuspendLayout();
+            //                     form.Location = point;
+            //                     form.ResumeLayout();
+            //                 }));
+            //             };
+            //             break;
+            //         }
+            //         await Task.Delay(100);
+            //     }
+            // });
+            // SubscribeMartialArtsToResize.Start();
 
-            Task SubscribeMartialArtsToResize = new Task(async () =>
-            {
-                while (true)
-                {
-                    CharacterCreate form = _martialArtsWindow;
-                    if (form != null)
-                    {
-                        this.MdiParent.ResizeEnd += (s, e) => 
-                        {
-                            BeginInvoke((Action)(() => 
-                            {
-                                form.SuspendLayout();
-                                form.Size = this.TabCharacterTabs.Size;
-                                form.ResumeLayout();
-                            }));
-                        };
-                        this.MdiParent.Move += (s, e) =>
-                        {
-                            Point point = this.TabCharacterTabs.PointToScreen(Point.Empty);
-                            form.BeginInvoke((Action)(() => 
-                            {
-                                form.SuspendLayout();
-                                form.Location = point;
-                                form.ResumeLayout();
-                            }));
-                        };
-                        break;
-                    }
-                    await Task.Delay(100);
-                }
-            });
-            SubscribeMartialArtsToResize.Start();
+            // Task SubscribeMagicianToResize = new Task(async () =>
+            // {
+            //     while (true)
+            //     {
+            //         CharacterCreate form = _magicianWindow;
+            //         if (form != null)
+            //         {
+            //             this.MdiParent.ResizeEnd += (s, e) => 
+            //             {
+            //                 BeginInvoke((Action)(() => 
+            //                 {
+            //                     form.SuspendLayout();
+            //                     form.Size = this.TabCharacterTabs.Size;
+            //                     form.ResumeLayout();
+            //                 }));
+            //             };
+            //             this.MdiParent.Move += (s, e) =>
+            //             {
+            //                 Point point = this.TabCharacterTabs.PointToScreen(Point.Empty);
+            //                 form.BeginInvoke((Action)(() => 
+            //                 {
+            //                     form.SuspendLayout();
+            //                     form.Location = point;
+            //                     form.ResumeLayout();
+            //                 }));
+            //             };
+            //             break;
+            //         }
+            //         await Task.Delay(100);
+            //     }
+            // });
+            // SubscribeMagicianToResize.Start();
 
-            Task SubscribeMagicianToResize = new Task(async () =>
-            {
-                while (true)
-                {
-                    CharacterCreate form = _magicianWindow;
-                    if (form != null)
-                    {
-                        this.MdiParent.ResizeEnd += (s, e) => 
-                        {
-                            BeginInvoke((Action)(() => 
-                            {
-                                form.SuspendLayout();
-                                form.Size = this.TabCharacterTabs.Size;
-                                form.ResumeLayout();
-                            }));
-                        };
-                        this.MdiParent.Move += (s, e) =>
-                        {
-                            Point point = this.TabCharacterTabs.PointToScreen(Point.Empty);
-                            form.BeginInvoke((Action)(() => 
-                            {
-                                form.SuspendLayout();
-                                form.Location = point;
-                                form.ResumeLayout();
-                            }));
-                        };
-                        break;
-                    }
-                    await Task.Delay(100);
-                }
-            });
-            SubscribeMagicianToResize.Start();
-
-            Task SubscribeRemainingWindowsToResize = new Task(async () =>
-            {
-                CharacterCreate[] arrForms;
-                while (true)
-                {
-                    if (_adeptWindow != null && _technomancerWindow != null && _advancedProgramsWindow != null
-                        && _critterWindow != null && _initiationWindow != null && _cyberwareWindow != null
-                        && _streetGearWindow != null && _vehiclesWindow != null && _characterInfoWindow != null
-                        && _relationshipsWindow != null)
-                    {
-                        arrForms = new CharacterCreate[]
-                        {
-                            _adeptWindow, _technomancerWindow, _advancedProgramsWindow, _critterWindow,
-                            _initiationWindow, _cyberwareWindow, _streetGearWindow, _vehiclesWindow,
-                            _characterInfoWindow, _relationshipsWindow
-                        };
-                        break;
-                    }
-                    await Task.Delay(100);
-                }
-                foreach (CharacterCreate objForm in arrForms)
-                {
-                    CharacterCreate form = objForm;
-                    this.MdiParent.ResizeEnd += (s, e) =>
-                    {
-                        BeginInvoke((Action)(() =>
-                        {
-                            form.SuspendLayout();
-                            form.Size = this.TabCharacterTabs.Size;
-                            form.ResumeLayout();
-                        }));
-                    };
-                    this.MdiParent.Move += (s, e) =>
-                    {
-                        Point point = this.TabCharacterTabs.PointToScreen(Point.Empty);
-                        form.BeginInvoke((Action)(() =>
-                        {
-                            form.SuspendLayout();
-                            form.Location = point;
-                            form.ResumeLayout();
-                        }));
-                    };
-                }
-            });
-            SubscribeRemainingWindowsToResize.Start();
+            // Task SubscribeRemainingWindowsToResize = new Task(async () =>
+            // {
+            //     CharacterCreate[] arrForms;
+            //     while (true)
+            //     {
+            //         if (_adeptWindow != null && _technomancerWindow != null && _advancedProgramsWindow != null
+            //             && _critterWindow != null && _initiationWindow != null && _cyberwareWindow != null
+            //             && _streetGearWindow != null && _vehiclesWindow != null && _characterInfoWindow != null
+            //             && _relationshipsWindow != null)
+            //         {
+            //             arrForms = new CharacterCreate[]
+            //             {
+            //                 _adeptWindow, _technomancerWindow, _advancedProgramsWindow, _critterWindow,
+            //                 _initiationWindow, _cyberwareWindow, _streetGearWindow, _vehiclesWindow,
+            //                 _characterInfoWindow, _relationshipsWindow
+            //             };
+            //             break;
+            //         }
+            //         await Task.Delay(100);
+            //     }
+            //     foreach (CharacterCreate objForm in arrForms)
+            //     {
+            //         CharacterCreate form = objForm;
+            //         this.MdiParent.ResizeEnd += (s, e) =>
+            //         {
+            //             BeginInvoke((Action)(() =>
+            //             {
+            //                 form.SuspendLayout();
+            //                 form.Size = this.TabCharacterTabs.Size;
+            //                 form.ResumeLayout();
+            //             }));
+            //         };
+            //         this.MdiParent.Move += (s, e) =>
+            //         {
+            //             Point point = this.TabCharacterTabs.PointToScreen(Point.Empty);
+            //             form.BeginInvoke((Action)(() =>
+            //             {
+            //                 form.SuspendLayout();
+            //                 form.Location = point;
+            //                 form.ResumeLayout();
+            //             }));
+            //         };
+            //     }
+            // });
+            // SubscribeRemainingWindowsToResize.Start();
+            Log.Debug("CharacterCreate constructor finished for nonempty character");
         }
 
         private async void TreeView_KeyDown(object sender, KeyEventArgs e)
@@ -1842,8 +1847,6 @@ namespace Chummer
                     Log.Debug("Skills form Load enter");
                     MainWindow._skillsWindowPumping.TrySetResult(true);
                     Log.Debug("Skills window pumping set");
-                    await MainWindow.LoadFinished.ConfigureAwait(false);
-                    Log.Debug("Skills form LoadFinished returned");
                     BeginInvoke((Action)(() => 
                     {
                         Size size = Size.Empty;
@@ -1854,6 +1857,8 @@ namespace Chummer
                         this.Size = size;
                     }));
                     this.Location = MainWindow.TabCharacterTabs.PointToScreen(Point.Empty);
+                    await MainWindow.LoadFinished.ConfigureAwait(false);
+                    Log.Debug("Skills form LoadFinished returned");
                     await tabSkillsUc.RealLoad(GenericToken, GenericToken).ConfigureAwait(false);
                     Log.Debug("Skills form RealLoad returned");
                     IsFinishedInitializing = true;
@@ -3278,25 +3283,26 @@ namespace Chummer
                                             Log.Debug("CharacterCreate waiting for skills window");
                                             await _skillsWindowPumping.Task.ConfigureAwait(false);
                                             Log.Debug("Skills window pumping observed");
-                                            Log.Debug("CharacterCreate waiting for limits window");
-                                            await _limitsWindowPumping.Task.ConfigureAwait(false);
-                                            Log.Debug("Limits window pumping observed");
-                                            Log.Debug("CharacterCreate waiting for martial arts window");
-                                            await _martialArtsWindowPumping.Task.ConfigureAwait(false);
-                                            Log.Debug("Martial Arts window pumping observed");
-                                            Log.Debug("CharacterCreate waiting for magician window");
-                                            await _magicianWindowPumping.Task.ConfigureAwait(false);
-                                            Log.Debug("Magician window pumping observed");
-                                            await _adeptWindowPumping.Task.ConfigureAwait(false);
-                                            await _technomancerWindowPumping.Task.ConfigureAwait(false);
-                                            await _advancedProgramsWindowPumping.Task.ConfigureAwait(false);
-                                            await _critterWindowPumping.Task.ConfigureAwait(false);
-                                            await _initiationWindowPumping.Task.ConfigureAwait(false);
-                                            await _cyberwareWindowPumping.Task.ConfigureAwait(false);
-                                            await _streetGearWindowPumping.Task.ConfigureAwait(false);
-                                            await _vehiclesWindowPumping.Task.ConfigureAwait(false);
-                                            await _characterInfoWindowPumping.Task.ConfigureAwait(false);
-                                            await _relationshipsWindowPumping.Task.ConfigureAwait(false);
+                                            // Temp
+                                            // Log.Debug("CharacterCreate waiting for limits window");
+                                            // await _limitsWindowPumping.Task.ConfigureAwait(false);
+                                            // Log.Debug("Limits window pumping observed");
+                                            // Log.Debug("CharacterCreate waiting for martial arts window");
+                                            // await _martialArtsWindowPumping.Task.ConfigureAwait(false);
+                                            // Log.Debug("Martial Arts window pumping observed");
+                                            // Log.Debug("CharacterCreate waiting for magician window");
+                                            // await _magicianWindowPumping.Task.ConfigureAwait(false);
+                                            // Log.Debug("Magician window pumping observed");
+                                            // await _adeptWindowPumping.Task.ConfigureAwait(false);
+                                            // await _technomancerWindowPumping.Task.ConfigureAwait(false);
+                                            // await _advancedProgramsWindowPumping.Task.ConfigureAwait(false);
+                                            // await _critterWindowPumping.Task.ConfigureAwait(false);
+                                            // await _initiationWindowPumping.Task.ConfigureAwait(false);
+                                            // await _cyberwareWindowPumping.Task.ConfigureAwait(false);
+                                            // await _streetGearWindowPumping.Task.ConfigureAwait(false);
+                                            // await _vehiclesWindowPumping.Task.ConfigureAwait(false);
+                                            // await _characterInfoWindowPumping.Task.ConfigureAwait(false);
+                                            // await _relationshipsWindowPumping.Task.ConfigureAwait(false);
                                             if (GetType() == typeof(CharacterCreate))
                                             {
                                                 await OnCharacterPropertyChanged(this,
