@@ -1849,6 +1849,12 @@ namespace Chummer
                     Log.Debug("Skills window pumping set");
                     BeginInvoke((Action)(() => 
                     {
+                        this.SendToBack();
+                    }));
+                    this.Location = MainWindow.TabCharacterTabs.PointToScreen(Point.Empty);
+                    await MainWindow.LoadFinished.ConfigureAwait(false);
+                    BeginInvoke((Action)(() => 
+                    {
                         Size size = Size.Empty;
                         MainWindow.Invoke((Action)(() => 
                         {
@@ -1856,8 +1862,6 @@ namespace Chummer
                         }));
                         this.Size = size;
                     }));
-                    this.Location = MainWindow.TabCharacterTabs.PointToScreen(Point.Empty);
-                    await MainWindow.LoadFinished.ConfigureAwait(false);
                     Log.Debug("Skills form LoadFinished returned");
                     await tabSkillsUc.RealLoad(GenericToken, GenericToken).ConfigureAwait(false);
                     Log.Debug("Skills form RealLoad returned");
@@ -1881,6 +1885,11 @@ namespace Chummer
                     Log.Debug("Limits form LoadFinished returned");
                     BeginInvoke((Action)(() => 
                     {
+                        this.SendToBack();
+                    }));
+                    this.Location = MainWindow.TabCharacterTabs.PointToScreen(Point.Empty);
+                    BeginInvoke((Action)(() => 
+                    {
                         Size size = Size.Empty;
                         MainWindow.Invoke((Action)(() => 
                         {
@@ -1888,7 +1897,6 @@ namespace Chummer
                         }));
                         this.Size = size;
                     }));
-                    this.Location = MainWindow.TabCharacterTabs.PointToScreen(Point.Empty);
                     await lmtControl.RealLoad(GenericToken).ConfigureAwait(false);
                     Log.Debug("Limits form RealLoad returned");
                     IsFinishedInitializing = true;
