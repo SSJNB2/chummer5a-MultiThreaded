@@ -26,12 +26,31 @@ namespace Chummer
     /// Character creation form limited to the Common page and the Limits page
     /// (<see cref="UI.Shared.LimitTabUserControl"/>).
     /// </summary>
-    public sealed class CharacterCreateLimitsForm : CharacterCreate
+    public partial class CharacterCreateLimitsForm : CharacterCreate
     {
         private const string TabName = "tabLimits";
 
+        // protected override bool ShowWithoutActivation => true;
+
+        private bool allowvisible = false;
+
+        protected override void SetVisibleCore(bool value)
+        {
+            if (!IsHandleCreated)
+            {
+                CreateHandle();
+            }
+            base.SetVisibleCore(allowvisible);
+        }
+    
+        public override void AllowVisible()
+        {
+            allowvisible = true;
+        }
+
         public CharacterCreateLimitsForm(Character objCharacter) : base(objCharacter)
         {
+            InitializeComponent();
             ShowInTaskbar = false;
             FormBorderStyle = FormBorderStyle.None;
             TabCharacterTabs.ControlAdded += OnCharacterTabAdded;

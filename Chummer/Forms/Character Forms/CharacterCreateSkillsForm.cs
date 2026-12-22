@@ -26,9 +26,25 @@ namespace Chummer
     /// Character creation form limited to the Common page and the Skills page
     /// (<see cref="UI.Skills.SkillsTabUserControl"/>).
     /// </summary>
-    public sealed class CharacterCreateSkillsForm : CharacterCreate
+    public sealed partial class CharacterCreateSkillsForm : CharacterCreate
     {
         private const string TabName = "tabSkills";
+
+        // protected override bool ShowWithoutActivation => true;
+
+        private bool allowvisible = false;
+        protected override void SetVisibleCore(bool value)
+        {
+            if (!IsHandleCreated)
+                CreateHandle();
+            base.SetVisibleCore(value && allowvisible);
+        }
+
+        public override void AllowVisible()
+        {
+            allowvisible = true;
+        }
+
 
         public CharacterCreateSkillsForm(Character objCharacter) : base(objCharacter)
         {
@@ -56,6 +72,7 @@ namespace Chummer
                 }
             }));
         }
+
 
         public void RemoveExtraCharacterTabs()
         {

@@ -73,70 +73,46 @@ namespace Chummer
         private readonly Timer _tmrContactPersonalLife;
         private readonly Timer _tmrContactPreferredPayment;
         private readonly Timer _tmrContactHobbiesVice;
+        private readonly Timer _tmrAdditionalWindowPosition;
 
-        private Thread _skillsWindowThread;
-        private Thread _limitsWindowThread;
-        private Thread _martialArtsWindowThread;
-        private Thread _magicianWindowThread;
-        private Thread _adeptWindowThread;
-        private Thread _technomancerWindowThread;
-        private Thread _advancedProgramsWindowThread;
-        private Thread _critterWindowThread;
-        private Thread _initiationWindowThread;
-        private Thread _cyberwareWindowThread;
-        private Thread _streetGearWindowThread;
-        private Thread _vehiclesWindowThread;
-        private Thread _characterInfoWindowThread;
-        private Thread _relationshipsWindowThread;
-        private CharacterCreateSkillsForm _skillsWindow = null;
-        private CharacterCreateLimitsForm _limitsWindow = null;
-        private CharacterCreateMartialArtsForm _martialArtsWindow = null;
-        private CharacterCreateMagicianForm _magicianWindow = null;
-        private CharacterCreateAdeptForm _adeptWindow = null;
-        private CharacterCreateTechnomancerForm _technomancerWindow = null;
-        private CharacterCreateAdvancedProgramsForm _advancedProgramsWindow = null;
-        private CharacterCreateCritterForm _critterWindow = null;
-        private CharacterCreateInitiationForm _initiationWindow = null;
-        private CharacterCreateCyberwareForm _cyberwareWindow = null;
-        private CharacterCreateStreetGearForm _streetGearWindow = null;
-        private CharacterCreateVehiclesForm _vehiclesWindow = null;
-        private CharacterCreateCharacterInfoForm _characterInfoWindow = null;
-        private CharacterCreateRelationshipsForm _relationshipsWindow = null;
+
+        private sealed class AdditionalWindow
+        {
+            public Thread Thread = null;
+            public CharacterCreate Form = null;
+        }
+        private Dictionary<string, AdditionalWindow> AdditionalWindows = new Dictionary<string, AdditionalWindow>
+        {
+            {"Skills", new AdditionalWindow()},
+            {"Limits", new AdditionalWindow()}
+
+        };
+
+        public virtual void AllowVisible()
+        {
+            return;
+        }
+        
+        // private Thread AdditionalWindows["Skills"].Thread;
+        // private Thread AdditionalWindows["Limits"].Thread;
+        // private CharacterCreateSkillsForm _skillsWindow = null;
+        // private CharacterCreateLimitsForm _limitsWindow = null;
 
         private readonly TaskCompletionSource<bool> _loadFinished = new TaskCompletionSource<bool>();
         private readonly TaskCompletionSource<bool> _skillsWindowPumping = new TaskCompletionSource<bool>();
         private readonly TaskCompletionSource<bool> _limitsWindowPumping = new TaskCompletionSource<bool>();
-        private readonly TaskCompletionSource<bool> _martialArtsWindowPumping = new TaskCompletionSource<bool>();
-        private readonly TaskCompletionSource<bool> _magicianWindowPumping = new TaskCompletionSource<bool>();
-        private readonly TaskCompletionSource<bool> _adeptWindowPumping = new TaskCompletionSource<bool>();
-        private readonly TaskCompletionSource<bool> _technomancerWindowPumping = new TaskCompletionSource<bool>();
-        private readonly TaskCompletionSource<bool> _advancedProgramsWindowPumping = new TaskCompletionSource<bool>();
-        private readonly TaskCompletionSource<bool> _critterWindowPumping = new TaskCompletionSource<bool>();
-        private readonly TaskCompletionSource<bool> _initiationWindowPumping = new TaskCompletionSource<bool>();
-        private readonly TaskCompletionSource<bool> _cyberwareWindowPumping = new TaskCompletionSource<bool>();
-        private readonly TaskCompletionSource<bool> _streetGearWindowPumping = new TaskCompletionSource<bool>();
-        private readonly TaskCompletionSource<bool> _vehiclesWindowPumping = new TaskCompletionSource<bool>();
-        private readonly TaskCompletionSource<bool> _characterInfoWindowPumping = new TaskCompletionSource<bool>();
-        private readonly TaskCompletionSource<bool> _relationshipsWindowPumping = new TaskCompletionSource<bool>();
+
         internal Task LoadFinished => _loadFinished.Task;
         internal CharacterCreate MainWindow { get; set; }
         private bool SkillsWindowShown {get; set;} = false;
         private bool LimitsWindowShown {get; set;} = false;
-        private bool MartialArtsWindowShown {get; set;} = false;
-        private bool MagicianWindowShown {get; set;} = false;
-        private bool AdeptWindowShown {get; set;} = false;
-        private bool TechnomancerWindowShown {get; set;} = false;
-        private bool AdvancedProgramsWindowShown {get; set;} = false;
-        private bool CritterWindowShown {get; set;} = false;
-        private bool InitiationWindowShown {get; set;} = false;
-        private bool CyberwareWindowShown {get; set;} = false;
-        private bool StreetGearWindowShown {get; set;} = false;
-        private bool VehiclesWindowShown {get; set;} = false;
-        private bool CharacterInfoWindowShown {get; set;} = false;
-        private bool RelationshipsWindowShown {get; set;} = false;
 
         #region Form Events
 
+        protected virtual void AddControls()
+        {
+            return;
+        }
         private void ConstructorCommon()
         {
             InitializeComponent();
@@ -155,25 +131,7 @@ namespace Chummer
                     lmtControl = null;
                 }
             }
-            else if (GetType() == typeof(CharacterCreateSkillsForm))
-            {
-                tabSkillsUc.MyToken = GenericToken;
-                if (tabInfo != null)
-                {
-                    splitMain.Panel2.Controls.Remove(tabInfo);
-                    tabInfo.Dispose();
-                    tabInfo = null;
-                }
-                splitMain.Panel2Collapsed = true;
-                if (StatusStrip != null)
-                {
-                    Controls.Remove(StatusStrip);
-                    StatusStrip.Dispose();
-                    StatusStrip = null;
-                }
-                tabCharacterTabs.SelectedTab = tabSkills;
-            }
-            else if (GetType() == typeof(CharacterCreateLimitsForm))
+            else
             {
                 if (tabInfo != null)
                 {
@@ -181,6 +139,7 @@ namespace Chummer
                     tabInfo.Dispose();
                     tabInfo = null;
                 }
+                // if 
                 splitMain.Panel2Collapsed = true;
                 if (StatusStrip != null)
                 {
@@ -188,77 +147,6 @@ namespace Chummer
                     StatusStrip.Dispose();
                     StatusStrip = null;
                 }
-                tabCharacterTabs.SelectedTab = tabLimits;
-            }
-            else if (GetType() == typeof(CharacterCreateMartialArtsForm))
-            {
-                if (tabInfo != null)
-                {
-                    splitMain.Panel2.Controls.Remove(tabInfo);
-                    tabInfo.Dispose();
-                    tabInfo = null;
-                }
-                splitMain.Panel2Collapsed = true;
-                if (StatusStrip != null)
-                {
-                    Controls.Remove(StatusStrip);
-                    StatusStrip.Dispose();
-                    StatusStrip = null;
-                }
-                tabCharacterTabs.SelectedTab = tabMartialArts;
-            }
-            else if (GetType() == typeof(CharacterCreateMagicianForm))
-            {
-                if (tabInfo != null)
-                {
-                    splitMain.Panel2.Controls.Remove(tabInfo);
-                    tabInfo.Dispose();
-                    tabInfo = null;
-                }
-                splitMain.Panel2Collapsed = true;
-                if (StatusStrip != null)
-                {
-                    Controls.Remove(StatusStrip);
-                    StatusStrip.Dispose();
-                    StatusStrip = null;
-                }
-                tabCharacterTabs.SelectedTab = tabMagician;
-            }
-            else if (GetType() != typeof(CharacterCreate))
-            {
-                if (tabInfo != null)
-                {
-                    splitMain.Panel2.Controls.Remove(tabInfo);
-                    tabInfo.Dispose();
-                    tabInfo = null;
-                }
-                splitMain.Panel2Collapsed = true;
-                if (StatusStrip != null)
-                {
-                    Controls.Remove(StatusStrip);
-                    StatusStrip.Dispose();
-                    StatusStrip = null;
-                }
-                if (GetType() == typeof(CharacterCreateAdeptForm))
-                    tabCharacterTabs.SelectedTab = tabAdept;
-                else if (GetType() == typeof(CharacterCreateTechnomancerForm))
-                    tabCharacterTabs.SelectedTab = tabTechnomancer;
-                else if (GetType() == typeof(CharacterCreateAdvancedProgramsForm))
-                    tabCharacterTabs.SelectedTab = tabAdvancedPrograms;
-                else if (GetType() == typeof(CharacterCreateCritterForm))
-                    tabCharacterTabs.SelectedTab = tabCritter;
-                else if (GetType() == typeof(CharacterCreateInitiationForm))
-                    tabCharacterTabs.SelectedTab = tabInitiation;
-                else if (GetType() == typeof(CharacterCreateCyberwareForm))
-                    tabCharacterTabs.SelectedTab = tabCyberware;
-                else if (GetType() == typeof(CharacterCreateStreetGearForm))
-                    tabCharacterTabs.SelectedTab = tabStreetGear;
-                else if (GetType() == typeof(CharacterCreateVehiclesForm))
-                    tabCharacterTabs.SelectedTab = tabVehicles;
-                else if (GetType() == typeof(CharacterCreateCharacterInfoForm))
-                    tabCharacterTabs.SelectedTab = tabCharacterInfo;
-                else if (GetType() == typeof(CharacterCreateRelationshipsForm))
-                    tabCharacterTabs.SelectedTab = tabRelationships;
             }
 
             if (tabPowerUc != null)
@@ -280,10 +168,18 @@ namespace Chummer
                         {
                             e.Cancel = true;
                             CharacterCreateSkillsForm skillsWindow = GetType() == typeof(CharacterCreate)
-                                ? _skillsWindow
-                                : MainWindow._skillsWindow;
+                                ? (CharacterCreateSkillsForm)(this.AdditionalWindows["Skills"].Form)
+                                : (CharacterCreateSkillsForm)(MainWindow.AdditionalWindows["Skills"].Form);
                             if (skillsWindow != null && !skillsWindow.IsDisposed)
                             {
+                                if (MainWindow != null)
+                                {
+                                    MainWindow.AdditionalWindows["Skills"].Form.AllowVisible();
+                                }
+                                else
+                                {
+                                    AdditionalWindows["Skills"].Form.AllowVisible();
+                                }
                                 ToggleVisibility(skillsWindow);
                             }
                             else if (GetType() == typeof(CharacterCreate))
@@ -292,232 +188,28 @@ namespace Chummer
                             }
                         }
                         break;
-                    case ("Limits"):
+                    default:
                         if (GetType() != typeof(CharacterCreateLimitsForm))
                         {
                             e.Cancel = true;
                             CharacterCreateLimitsForm limitsWindow = GetType() == typeof(CharacterCreate)
-                                ? _limitsWindow
-                                : MainWindow._limitsWindow;
+                                ? (CharacterCreateLimitsForm)(this.AdditionalWindows["Limits"].Form)
+                                : (CharacterCreateLimitsForm)(MainWindow.AdditionalWindows["Limits"].Form);
                             if (limitsWindow != null && !limitsWindow.IsDisposed)
                             {
+                                if (MainWindow != null)
+                                {
+                                    MainWindow.AdditionalWindows["Limits"].Form.AllowVisible();
+                                }
+                                else
+                                {
+                                    AdditionalWindows["Limits"].Form.AllowVisible();
+                                }
                                 ToggleVisibility(limitsWindow);
                             }
                             else if (GetType() == typeof(CharacterCreate))
                             {
                                 InitLimitsWindow();
-                            }
-                        }
-                        break;
-                    case ("Martial Arts"):
-                        if (GetType() != typeof(CharacterCreateMartialArtsForm))
-                        {
-                            e.Cancel = true;
-                            CharacterCreateMartialArtsForm martialArtsWindow = GetType() == typeof(CharacterCreate)
-                                ? _martialArtsWindow
-                                : MainWindow._martialArtsWindow;
-                            if (martialArtsWindow != null && !martialArtsWindow.IsDisposed)
-                            {
-                                ToggleVisibility(martialArtsWindow);
-                            }
-                            else if (GetType() == typeof(CharacterCreate))
-                            {
-                                InitMartialArtsWindow();
-                            }
-                        }
-                        break;
-                    case ("Spells && Spirits"):
-                    case ("Spells & Spirits"):
-                        if (GetType() != typeof(CharacterCreateMagicianForm))
-                        {
-                            e.Cancel = true;
-                            CharacterCreateMagicianForm magicianWindow = GetType() == typeof(CharacterCreate)
-                                ? _magicianWindow
-                                : MainWindow._magicianWindow;
-                            if (magicianWindow != null && !magicianWindow.IsDisposed)
-                            {
-                                ToggleVisibility(magicianWindow);
-                            }
-                            else if (GetType() == typeof(CharacterCreate))
-                            {
-                                InitMagicianWindow();
-                            }
-                        }
-                        break;
-                    case ("Adept Powers"):
-                        if (GetType() != typeof(CharacterCreateAdeptForm))
-                        {
-                            e.Cancel = true;
-                            CharacterCreateAdeptForm adeptWindow = GetType() == typeof(CharacterCreate)
-                                ? _adeptWindow
-                                : MainWindow._adeptWindow;
-                            if (adeptWindow != null && !adeptWindow.IsDisposed)
-                            {
-                                ToggleVisibility(adeptWindow);
-                            }
-                            else if (GetType() == typeof(CharacterCreate))
-                            {
-                                InitAdeptWindow();
-                            }
-                        }
-                        break;
-                    case ("Sprites & Complex Forms"):
-                    case ("Complex Forms && Sprites"):
-                    case ("Complex Forms & Sprites"):
-                        if (GetType() != typeof(CharacterCreateTechnomancerForm))
-                        {
-                            e.Cancel = true;
-                            CharacterCreateTechnomancerForm technomancerWindow = GetType() == typeof(CharacterCreate)
-                                ? _technomancerWindow
-                                : MainWindow._technomancerWindow;
-                            if (technomancerWindow != null && !technomancerWindow.IsDisposed)
-                            {
-                                ToggleVisibility(technomancerWindow);
-                            }
-                            else if (GetType() == typeof(CharacterCreate))
-                            {
-                                InitTechnomancerWindow();
-                            }
-                        }
-                        break;
-                    case ("Advanced Programs"):
-                        if (GetType() != typeof(CharacterCreateAdvancedProgramsForm))
-                        {
-                            e.Cancel = true;
-                            CharacterCreateAdvancedProgramsForm advancedProgramsWindow = GetType() == typeof(CharacterCreate)
-                                ? _advancedProgramsWindow
-                                : MainWindow._advancedProgramsWindow;
-                            if (advancedProgramsWindow != null && !advancedProgramsWindow.IsDisposed)
-                            {
-                                ToggleVisibility(advancedProgramsWindow);
-                            }
-                            else if (GetType() == typeof(CharacterCreate))
-                            {
-                                InitAdvancedProgramsWindow();
-                            }
-                        }
-                        break;
-                    case ("Critter Powers"):
-                        if (GetType() != typeof(CharacterCreateCritterForm))
-                        {
-                            e.Cancel = true;
-                            CharacterCreateCritterForm critterWindow = GetType() == typeof(CharacterCreate)
-                                ? _critterWindow
-                                : MainWindow._critterWindow;
-                            if (critterWindow != null && !critterWindow.IsDisposed)
-                            {
-                                ToggleVisibility(critterWindow);
-                            }
-                            else if (GetType() == typeof(CharacterCreate))
-                            {
-                                InitCritterWindow();
-                            }
-                        }
-                        break;
-                    case ("Initiation & Submersion"):
-                    case ("Initiation && Submersion"):
-                    case ("Initiation"):
-                    case ("Submersion"):
-                        if (GetType() != typeof(CharacterCreateInitiationForm))
-                        {
-                            e.Cancel = true;
-                            CharacterCreateInitiationForm initiationWindow = GetType() == typeof(CharacterCreate)
-                                ? _initiationWindow
-                                : MainWindow._initiationWindow;
-                            if (initiationWindow != null && !initiationWindow.IsDisposed)
-                            {
-                                ToggleVisibility(initiationWindow);
-                            }
-                            else if (GetType() == typeof(CharacterCreate))
-                            {
-                                InitInitiationWindow();
-                            }
-                        }
-                        break;
-                    case ("Cyberware & Bioware"):
-                    case ("Cyberware && Bioware"):
-                        if (GetType() != typeof(CharacterCreateCyberwareForm))
-                        {
-                            e.Cancel = true;
-                            CharacterCreateCyberwareForm cyberwareWindow = GetType() == typeof(CharacterCreate)
-                                ? _cyberwareWindow
-                                : MainWindow._cyberwareWindow;
-                            if (cyberwareWindow != null && !cyberwareWindow.IsDisposed)
-                            {
-                                ToggleVisibility(cyberwareWindow);
-                            }
-                            else if (GetType() == typeof(CharacterCreate))
-                            {
-                                InitCyberwareWindow();
-                            }
-                        }
-                        break;
-                    case ("Street Gear"):
-                        if (GetType() != typeof(CharacterCreateStreetGearForm))
-                        {
-                            e.Cancel = true;
-                            CharacterCreateStreetGearForm streetGearWindow = GetType() == typeof(CharacterCreate)
-                                ? _streetGearWindow
-                                : MainWindow._streetGearWindow;
-                            if (streetGearWindow != null && !streetGearWindow.IsDisposed)
-                            {
-                                ToggleVisibility(streetGearWindow);
-                            }
-                            else if (GetType() == typeof(CharacterCreate))
-                            {
-                                InitStreetGearWindow();
-                            }
-                        }
-                        break;
-                    case ("Vehicles & Drones"):
-                    case ("Vehicles && Drones"):
-                        if (GetType() != typeof(CharacterCreateVehiclesForm))
-                        {
-                            e.Cancel = true;
-                            CharacterCreateVehiclesForm vehiclesWindow = GetType() == typeof(CharacterCreate)
-                                ? _vehiclesWindow
-                                : MainWindow._vehiclesWindow;
-                            if (vehiclesWindow != null && !vehiclesWindow.IsDisposed)
-                            {
-                                ToggleVisibility(vehiclesWindow);
-                            }
-                            else if (GetType() == typeof(CharacterCreate))
-                            {
-                                InitVehiclesWindow();
-                            }
-                        }
-                        break;
-                    case ("Character Info"):
-                        if (GetType() != typeof(CharacterCreateCharacterInfoForm))
-                        {
-                            e.Cancel = true;
-                            CharacterCreateCharacterInfoForm characterInfoWindow = GetType() == typeof(CharacterCreate)
-                                ? _characterInfoWindow
-                                : MainWindow._characterInfoWindow;
-                            if (characterInfoWindow != null && !characterInfoWindow.IsDisposed)
-                            {
-                                ToggleVisibility(characterInfoWindow);
-                            }
-                            else if (GetType() == typeof(CharacterCreate))
-                            {
-                                InitCharacterInfoWindow();
-                            }
-                        }
-                        break;
-                    case ("Relationships"):
-                        if (GetType() != typeof(CharacterCreateRelationshipsForm))
-                        {
-                            e.Cancel = true;
-                            CharacterCreateRelationshipsForm relationshipsWindow = GetType() == typeof(CharacterCreate)
-                                ? _relationshipsWindow
-                                : MainWindow._relationshipsWindow;
-                            if (relationshipsWindow != null && !relationshipsWindow.IsDisposed)
-                            {
-                                ToggleVisibility(relationshipsWindow);
-                            }
-                            else if (GetType() == typeof(CharacterCreate))
-                            {
-                                InitRelationshipsWindow();
                             }
                         }
                         break;
@@ -531,12 +223,12 @@ namespace Chummer
             {
                 form.BeginInvoke((Action)(() => 
                 {
-                    form.Visible = true;
+                    form.Show();
                     form.Activate();
                     form.BringToFront();
                     if (form.MdiParent != null)
                     {
-                        form.MdiParent.Visible = true;
+                        form.MdiParent.Show();
                         form.MdiParent.Activate();
                         form.MdiParent.BringToFront();
                     }
@@ -544,494 +236,74 @@ namespace Chummer
             }));
         }
         // attempt at creating a separate windows for the skills tab
-        private CharacterCreateSkillsForm InitSkillsWindow()
+        private void InitSkillsWindow()
         {
-            if (_skillsWindowThread != null && _skillsWindowThread.IsAlive || GetType() != typeof(CharacterCreate))
+            if (AdditionalWindows["Skills"].Thread != null && AdditionalWindows["Skills"].Thread.IsAlive || GetType() != typeof(CharacterCreate))
             {
-                return null;
+                return;
             }
             CharacterCreateSkillsForm skillsWindow = null;
-            _skillsWindowThread = new Thread(() =>
+            AdditionalWindows["Skills"].Thread = new Thread(() =>
             {
-                skillsWindow = new CharacterCreateSkillsForm(CharacterObject);
-                Log.Debug("Skills thread constructor returned");
-                skillsWindow.MainWindow = this;
-                _skillsWindow = skillsWindow;
+                // skillsWindow = new CharacterCreateSkillsForm(CharacterObject);
+                // Log.Debug("Skills thread constructor returned");
+                AdditionalWindows["Skills"].Form = new CharacterCreateSkillsForm(CharacterObject);
+                AdditionalWindows["Skills"].Form.MainWindow = this;
                 Log.Debug("Skills thread MainWindow set");
-                skillsWindow.Shown += (s, e) => 
-                {
-                    skillsWindow.TabCharacterTabs.SelectedTab = skillsWindow.TabCharacterTabs.TabPages["tabSkills"];
-                    if (!SkillsWindowShown)
-                    {
-                        SkillsWindowShown = true;
-                        skillsWindow.SendToBack();
-                    }
-                };
+                // AdditionalWindows["Skills"].Form.Shown += (s, e) => 
+                // {
+                //     skillsWindow.TabCharacterTabs.SelectedTab = skillsWindow.TabCharacterTabs.TabPages["tabSkills"];
+                //     if (!SkillsWindowShown)
+                //     {
+                //         SkillsWindowShown = true;
+                //         skillsWindow.SendToBack();
+                //     }
+                // };
                 Log.Debug("Skills thread Application.Run enter");
-                Application.Run(skillsWindow);
-                // Attempt
-                this.BringToFront();
+                Application.Run(AdditionalWindows["Skills"].Form);
                 Log.Debug("Skills thread Application.Run exit");
             });
-            _skillsWindowThread.SetApartmentState(ApartmentState.STA);
-            _skillsWindowThread.Start();
-            return skillsWindow;
+            AdditionalWindows["Skills"].Thread.SetApartmentState(ApartmentState.STA);
+            AdditionalWindows["Skills"].Thread.Start();
         }
 
-        private CharacterCreateLimitsForm InitLimitsWindow()
+        private void InitLimitsWindow()
         {
-            if (_limitsWindowThread != null && _limitsWindowThread.IsAlive || GetType() != typeof(CharacterCreate))
+            if (AdditionalWindows["Limits"].Thread != null && AdditionalWindows["Limits"].Thread.IsAlive || GetType() != typeof(CharacterCreate))
             {
-                return null;
+                return;
             }
             CharacterCreateLimitsForm limitsWindow = null;
-            _limitsWindowThread = new Thread(() =>
+            AdditionalWindows["Limits"].Thread = new Thread(() =>
             {
-                limitsWindow = new CharacterCreateLimitsForm(CharacterObject);
-                Log.Debug("Limits thread constructor returned");
-                limitsWindow.MainWindow = this;
-                _limitsWindow = limitsWindow;
+                // limitsWindow = new CharacterCreateLimitsForm(CharacterObject);
+                // Log.Debug("Limits thread constructor returned");
+                // limitsWindow.MainWindow = this;
+                AdditionalWindows["Limits"].Form = new CharacterCreateLimitsForm(CharacterObject);
+                AdditionalWindows["Limits"].Form.MainWindow = this;
                 Log.Debug("Limits thread MainWindow set");
-                limitsWindow.Shown += (s, e) => 
-                {
-                    limitsWindow.TabCharacterTabs.SelectedTab = limitsWindow.TabCharacterTabs.TabPages["tabLimits"];
-                    if (!LimitsWindowShown)
-                    {
-                        LimitsWindowShown = true;
-                        limitsWindow.SendToBack();
-                    }
-                };
+                // limitsWindow.Shown += (s, e) => 
+                // {
+                //     limitsWindow.TabCharacterTabs.SelectedTab = limitsWindow.TabCharacterTabs.TabPages["tabLimits"];
+                //     if (!LimitsWindowShown)
+                //     {
+                //         LimitsWindowShown = true;
+                //         limitsWindow.SendToBack();
+                //     }
+                // };
                 Log.Debug("Limits thread Application.Run enter");
-                Application.Run(limitsWindow);
-                this.BringToFront();
+                Application.Run(AdditionalWindows["Limits"].Form);
+                // this.BringToFront();
                 Log.Debug("Limits thread Application.Run exit");
             });
-            _limitsWindowThread.SetApartmentState(ApartmentState.STA);
-            _limitsWindowThread.Start();
-            return limitsWindow;
-        }
-
-        private CharacterCreateMartialArtsForm InitMartialArtsWindow()
-        {
-            if (_martialArtsWindowThread != null && _martialArtsWindowThread.IsAlive || GetType() != typeof(CharacterCreate))
-            {
-                return null;
-            }
-            CharacterCreateMartialArtsForm martialArtsWindow = null;
-            _martialArtsWindowThread = new Thread(() =>
-            {
-                martialArtsWindow = new CharacterCreateMartialArtsForm(CharacterObject);
-                Log.Debug("Martial Arts thread constructor returned");
-                martialArtsWindow.MainWindow = this;
-                _martialArtsWindow = martialArtsWindow;
-                Log.Debug("Martial Arts thread MainWindow set");
-                martialArtsWindow.Shown += (s, e) => 
-                {
-                    martialArtsWindow.TabCharacterTabs.SelectedTab = martialArtsWindow.TabCharacterTabs.TabPages["tabMartialArts"];
-                    if (!MartialArtsWindowShown)
-                    {
-                        MartialArtsWindowShown = true;
-                        martialArtsWindow.SendToBack();
-                    }
-                };
-                Log.Debug("Martial Arts thread Application.Run enter");
-                Application.Run(martialArtsWindow);
-                this.BringToFront();
-                Log.Debug("Martial Arts thread Application.Run exit");
-            });
-            _martialArtsWindowThread.SetApartmentState(ApartmentState.STA);
-            _martialArtsWindowThread.Start();
-            return martialArtsWindow;
-        }
-
-        private CharacterCreateMagicianForm InitMagicianWindow()
-        {
-            if (_magicianWindowThread != null && _magicianWindowThread.IsAlive || GetType() != typeof(CharacterCreate))
-            {
-                return null;
-            }
-            CharacterCreateMagicianForm magicianWindow = null;
-            _magicianWindowThread = new Thread(() =>
-            {
-                magicianWindow = new CharacterCreateMagicianForm(CharacterObject);
-                Log.Debug("Magician thread constructor returned");
-                magicianWindow.MainWindow = this;
-                _magicianWindow = magicianWindow;
-                Log.Debug("Magician thread MainWindow set");
-                magicianWindow.Shown += (s, e) => 
-                {
-                    TabPage tabMagicianPage = magicianWindow.TabCharacterTabs.TabPages["tabMagician"];
-                    if (tabMagicianPage != null)
-                        magicianWindow.TabCharacterTabs.SelectedTab = tabMagicianPage;
-                    if (!MagicianWindowShown)
-                    {
-                        MagicianWindowShown = true;
-                        magicianWindow.SendToBack();
-                    }
-                };
-                Log.Debug("Magician thread Application.Run enter");
-                Application.Run(magicianWindow);
-                this.BringToFront();
-                Log.Debug("Magician thread Application.Run exit");
-            });
-            _magicianWindowThread.SetApartmentState(ApartmentState.STA);
-            _magicianWindowThread.Start();
-            return magicianWindow;
-        }
-
-        private CharacterCreateAdeptForm InitAdeptWindow()
-        {
-            if (_adeptWindowThread != null && _adeptWindowThread.IsAlive || GetType() != typeof(CharacterCreate))
-            {
-                return null;
-            }
-            CharacterCreateAdeptForm adeptWindow = null;
-            _adeptWindowThread = new Thread(() =>
-            {
-                adeptWindow = new CharacterCreateAdeptForm(CharacterObject);
-                Log.Debug("Adept thread constructor returned");
-                adeptWindow.MainWindow = this;
-                _adeptWindow = adeptWindow;
-                Log.Debug("Adept thread MainWindow set");
-                adeptWindow.Shown += (s, e) =>
-                {
-                    TabPage tabAdeptPage = adeptWindow.TabCharacterTabs.TabPages["tabAdept"];
-                    if (tabAdeptPage != null)
-                        adeptWindow.TabCharacterTabs.SelectedTab = tabAdeptPage;
-                    if (!AdeptWindowShown)
-                    {
-                        AdeptWindowShown = true;
-                        adeptWindow.SendToBack();
-                    }
-                };
-                Log.Debug("Adept thread Application.Run enter");
-                Application.Run(adeptWindow);
-                this.BringToFront();
-                Log.Debug("Adept thread Application.Run exit");
-            });
-            _adeptWindowThread.SetApartmentState(ApartmentState.STA);
-            _adeptWindowThread.Start();
-            return adeptWindow;
-        }
-
-        private CharacterCreateTechnomancerForm InitTechnomancerWindow()
-        {
-            if (_technomancerWindowThread != null && _technomancerWindowThread.IsAlive || GetType() != typeof(CharacterCreate))
-            {
-                return null;
-            }
-            CharacterCreateTechnomancerForm technomancerWindow = null;
-            _technomancerWindowThread = new Thread(() =>
-            {
-                technomancerWindow = new CharacterCreateTechnomancerForm(CharacterObject);
-                Log.Debug("Technomancer thread constructor returned");
-                technomancerWindow.MainWindow = this;
-                _technomancerWindow = technomancerWindow;
-                Log.Debug("Technomancer thread MainWindow set");
-                technomancerWindow.Shown += (s, e) =>
-                {
-                    TabPage tabTechnomancerPage = technomancerWindow.TabCharacterTabs.TabPages["tabTechnomancer"];
-                    if (tabTechnomancerPage != null)
-                        technomancerWindow.TabCharacterTabs.SelectedTab = tabTechnomancerPage;
-                    if (!TechnomancerWindowShown)
-                    {
-                        TechnomancerWindowShown = true;
-                        technomancerWindow.SendToBack();
-                    }
-                };
-                Log.Debug("Technomancer thread Application.Run enter");
-                Application.Run(technomancerWindow);
-                this.BringToFront();
-                Log.Debug("Technomancer thread Application.Run exit");
-            });
-            _technomancerWindowThread.SetApartmentState(ApartmentState.STA);
-            _technomancerWindowThread.Start();
-            return technomancerWindow;
-        }
-
-        private CharacterCreateAdvancedProgramsForm InitAdvancedProgramsWindow()
-        {
-            if (_advancedProgramsWindowThread != null && _advancedProgramsWindowThread.IsAlive || GetType() != typeof(CharacterCreate))
-            {
-                return null;
-            }
-            CharacterCreateAdvancedProgramsForm advancedProgramsWindow = null;
-            _advancedProgramsWindowThread = new Thread(() =>
-            {
-                advancedProgramsWindow = new CharacterCreateAdvancedProgramsForm(CharacterObject);
-                Log.Debug("Advanced Programs thread constructor returned");
-                advancedProgramsWindow.MainWindow = this;
-                _advancedProgramsWindow = advancedProgramsWindow;
-                Log.Debug("Advanced Programs thread MainWindow set");
-                advancedProgramsWindow.Shown += (s, e) =>
-                {
-                    TabPage tabAdvancedProgramsPage = advancedProgramsWindow.TabCharacterTabs.TabPages["tabAdvancedPrograms"];
-                    if (tabAdvancedProgramsPage != null)
-                        advancedProgramsWindow.TabCharacterTabs.SelectedTab = tabAdvancedProgramsPage;
-                    if (!AdvancedProgramsWindowShown)
-                    {
-                        AdvancedProgramsWindowShown = true;
-                        advancedProgramsWindow.SendToBack();
-                    }
-                };
-                Log.Debug("Advanced Programs thread Application.Run enter");
-                Application.Run(advancedProgramsWindow);
-                this.BringToFront();
-                Log.Debug("Advanced Programs thread Application.Run exit");
-            });
-            _advancedProgramsWindowThread.SetApartmentState(ApartmentState.STA);
-            _advancedProgramsWindowThread.Start();
-            return advancedProgramsWindow;
-        }
-
-        private CharacterCreateCritterForm InitCritterWindow()
-        {
-            if (_critterWindowThread != null && _critterWindowThread.IsAlive || GetType() != typeof(CharacterCreate))
-            {
-                return null;
-            }
-            CharacterCreateCritterForm critterWindow = null;
-            _critterWindowThread = new Thread(() =>
-            {
-                critterWindow = new CharacterCreateCritterForm(CharacterObject);
-                Log.Debug("Critter thread constructor returned");
-                critterWindow.MainWindow = this;
-                _critterWindow = critterWindow;
-                Log.Debug("Critter thread MainWindow set");
-                critterWindow.Shown += (s, e) =>
-                {
-                    TabPage tabCritterPage = critterWindow.TabCharacterTabs.TabPages["tabCritter"];
-                    if (tabCritterPage != null)
-                        critterWindow.TabCharacterTabs.SelectedTab = tabCritterPage;
-                    if (!CritterWindowShown)
-                    {
-                        CritterWindowShown = true;
-                        critterWindow.SendToBack();
-                    }
-                };
-                Log.Debug("Critter thread Application.Run enter");
-                Application.Run(critterWindow);
-                this.BringToFront();
-                Log.Debug("Critter thread Application.Run exit");
-            });
-            _critterWindowThread.SetApartmentState(ApartmentState.STA);
-            _critterWindowThread.Start();
-            return critterWindow;
-        }
-
-        private CharacterCreateInitiationForm InitInitiationWindow()
-        {
-            if (_initiationWindowThread != null && _initiationWindowThread.IsAlive || GetType() != typeof(CharacterCreate))
-            {
-                return null;
-            }
-            CharacterCreateInitiationForm initiationWindow = null;
-            _initiationWindowThread = new Thread(() =>
-            {
-                initiationWindow = new CharacterCreateInitiationForm(CharacterObject);
-                Log.Debug("Initiation thread constructor returned");
-                initiationWindow.MainWindow = this;
-                _initiationWindow = initiationWindow;
-                Log.Debug("Initiation thread MainWindow set");
-                initiationWindow.Shown += (s, e) =>
-                {
-                    TabPage tabInitiationPage = initiationWindow.TabCharacterTabs.TabPages["tabInitiation"];
-                    if (tabInitiationPage != null)
-                        initiationWindow.TabCharacterTabs.SelectedTab = tabInitiationPage;
-                    if (!InitiationWindowShown)
-                    {
-                        InitiationWindowShown = true;
-                        initiationWindow.SendToBack();
-                    }
-                };
-                Log.Debug("Initiation thread Application.Run enter");
-                Application.Run(initiationWindow);
-                this.BringToFront();
-                Log.Debug("Initiation thread Application.Run exit");
-            });
-            _initiationWindowThread.SetApartmentState(ApartmentState.STA);
-            _initiationWindowThread.Start();
-            return initiationWindow;
-        }
-
-        private CharacterCreateCyberwareForm InitCyberwareWindow()
-        {
-            if (_cyberwareWindowThread != null && _cyberwareWindowThread.IsAlive || GetType() != typeof(CharacterCreate))
-            {
-                return null;
-            }
-            CharacterCreateCyberwareForm cyberwareWindow = null;
-            _cyberwareWindowThread = new Thread(() =>
-            {
-                cyberwareWindow = new CharacterCreateCyberwareForm(CharacterObject);
-                Log.Debug("Cyberware thread constructor returned");
-                cyberwareWindow.MainWindow = this;
-                _cyberwareWindow = cyberwareWindow;
-                Log.Debug("Cyberware thread MainWindow set");
-                cyberwareWindow.Shown += (s, e) =>
-                {
-                    TabPage tabCyberwarePage = cyberwareWindow.TabCharacterTabs.TabPages["tabCyberware"];
-                    if (tabCyberwarePage != null)
-                        cyberwareWindow.TabCharacterTabs.SelectedTab = tabCyberwarePage;
-                    if (!CyberwareWindowShown)
-                    {
-                        CyberwareWindowShown = true;
-                        cyberwareWindow.SendToBack();
-                    }
-                };
-                Log.Debug("Cyberware thread Application.Run enter");
-                Application.Run(cyberwareWindow);
-                this.BringToFront();
-                Log.Debug("Cyberware thread Application.Run exit");
-            });
-            _cyberwareWindowThread.SetApartmentState(ApartmentState.STA);
-            _cyberwareWindowThread.Start();
-            return cyberwareWindow;
-        }
-
-        private CharacterCreateStreetGearForm InitStreetGearWindow()
-        {
-            if (_streetGearWindowThread != null && _streetGearWindowThread.IsAlive || GetType() != typeof(CharacterCreate))
-            {
-                return null;
-            }
-            CharacterCreateStreetGearForm streetGearWindow = null;
-            _streetGearWindowThread = new Thread(() =>
-            {
-                streetGearWindow = new CharacterCreateStreetGearForm(CharacterObject);
-                Log.Debug("Street Gear thread constructor returned");
-                streetGearWindow.MainWindow = this;
-                _streetGearWindow = streetGearWindow;
-                Log.Debug("Street Gear thread MainWindow set");
-                streetGearWindow.Shown += (s, e) =>
-                {
-                    TabPage tabStreetGearPage = streetGearWindow.TabCharacterTabs.TabPages["tabStreetGear"];
-                    if (tabStreetGearPage != null)
-                        streetGearWindow.TabCharacterTabs.SelectedTab = tabStreetGearPage;
-                    if (!StreetGearWindowShown)
-                    {
-                        StreetGearWindowShown = true;
-                        streetGearWindow.SendToBack();
-                    }
-                };
-                Log.Debug("Street Gear thread Application.Run enter");
-                Application.Run(streetGearWindow);
-                this.BringToFront();
-                Log.Debug("Street Gear thread Application.Run exit");
-            });
-            _streetGearWindowThread.SetApartmentState(ApartmentState.STA);
-            _streetGearWindowThread.Start();
-            return streetGearWindow;
-        }
-
-        private CharacterCreateVehiclesForm InitVehiclesWindow()
-        {
-            if (_vehiclesWindowThread != null && _vehiclesWindowThread.IsAlive || GetType() != typeof(CharacterCreate))
-            {
-                return null;
-            }
-            CharacterCreateVehiclesForm vehiclesWindow = null;
-            _vehiclesWindowThread = new Thread(() =>
-            {
-                vehiclesWindow = new CharacterCreateVehiclesForm(CharacterObject);
-                Log.Debug("Vehicles thread constructor returned");
-                vehiclesWindow.MainWindow = this;
-                _vehiclesWindow = vehiclesWindow;
-                Log.Debug("Vehicles thread MainWindow set");
-                vehiclesWindow.Shown += (s, e) =>
-                {
-                    TabPage tabVehiclesPage = vehiclesWindow.TabCharacterTabs.TabPages["tabVehicles"];
-                    if (tabVehiclesPage != null)
-                        vehiclesWindow.TabCharacterTabs.SelectedTab = tabVehiclesPage;
-                    if (!VehiclesWindowShown)
-                    {
-                        VehiclesWindowShown = true;
-                        vehiclesWindow.SendToBack();
-                    }
-                };
-                Log.Debug("Vehicles thread Application.Run enter");
-                Application.Run(vehiclesWindow);
-                this.BringToFront();
-                Log.Debug("Vehicles thread Application.Run exit");
-            });
-            _vehiclesWindowThread.SetApartmentState(ApartmentState.STA);
-            _vehiclesWindowThread.Start();
-            return vehiclesWindow;
-        }
-
-        private CharacterCreateCharacterInfoForm InitCharacterInfoWindow()
-        {
-            if (_characterInfoWindowThread != null && _characterInfoWindowThread.IsAlive || GetType() != typeof(CharacterCreate))
-            {
-                return null;
-            }
-            CharacterCreateCharacterInfoForm characterInfoWindow = null;
-            _characterInfoWindowThread = new Thread(() =>
-            {
-                characterInfoWindow = new CharacterCreateCharacterInfoForm(CharacterObject);
-                Log.Debug("Character Info thread constructor returned");
-                characterInfoWindow.MainWindow = this;
-                _characterInfoWindow = characterInfoWindow;
-                Log.Debug("Character Info thread MainWindow set");
-                characterInfoWindow.Shown += (s, e) =>
-                {
-                    TabPage tabCharacterInfoPage = characterInfoWindow.TabCharacterTabs.TabPages["tabCharacterInfo"];
-                    if (tabCharacterInfoPage != null)
-                        characterInfoWindow.TabCharacterTabs.SelectedTab = tabCharacterInfoPage;
-                    if (!CharacterInfoWindowShown)
-                    {
-                        CharacterInfoWindowShown = true;
-                        characterInfoWindow.SendToBack();
-                    }
-                };
-                Log.Debug("Character Info thread Application.Run enter");
-                Application.Run(characterInfoWindow);
-                this.BringToFront();
-                Log.Debug("Character Info thread Application.Run exit");
-            });
-            _characterInfoWindowThread.SetApartmentState(ApartmentState.STA);
-            _characterInfoWindowThread.Start();
-            return characterInfoWindow;
-        }
-
-        private CharacterCreateRelationshipsForm InitRelationshipsWindow()
-        {
-            if (_relationshipsWindowThread != null && _relationshipsWindowThread.IsAlive || GetType() != typeof(CharacterCreate))
-            {
-                return null;
-            }
-            CharacterCreateRelationshipsForm relationshipsWindow = null;
-            _relationshipsWindowThread = new Thread(() =>
-            {
-                relationshipsWindow = new CharacterCreateRelationshipsForm(CharacterObject);
-                Log.Debug("Relationships thread constructor returned");
-                relationshipsWindow.MainWindow = this;
-                _relationshipsWindow = relationshipsWindow;
-                Log.Debug("Relationships thread MainWindow set");
-                relationshipsWindow.Shown += (s, e) =>
-                {
-                    TabPage tabRelationshipsPage = relationshipsWindow.TabCharacterTabs.TabPages["tabRelationships"];
-                    if (tabRelationshipsPage != null)
-                        relationshipsWindow.TabCharacterTabs.SelectedTab = tabRelationshipsPage;
-                    if (!RelationshipsWindowShown)
-                    {
-                        RelationshipsWindowShown = true;
-                        relationshipsWindow.SendToBack();
-                    }
-                };
-                Log.Debug("Relationships thread Application.Run enter");
-                Application.Run(relationshipsWindow);
-                this.BringToFront();
-                Log.Debug("Relationships thread Application.Run exit");
-            });
-            _relationshipsWindowThread.SetApartmentState(ApartmentState.STA);
-            _relationshipsWindowThread.Start();
-            return relationshipsWindow;
+            AdditionalWindows["Limits"].Thread.SetApartmentState(ApartmentState.STA);
+            AdditionalWindows["Limits"].Thread.Start();
+            return;
         }
 
         private void CloseSkillsWindow()
         {
-            CharacterCreateSkillsForm skillsWindow = _skillsWindow;
+            CharacterCreateSkillsForm skillsWindow = (CharacterCreateSkillsForm)(AdditionalWindows["Skills"].Form);
             if (skillsWindow != null && !skillsWindow.IsDisposed)
             {
 
@@ -1043,16 +315,16 @@ namespace Chummer
                 {
                     skillsWindow.Close();
                 }
-                _skillsWindow = null;
+                AdditionalWindows["Skills"].Form = null;
                 return;
             }
-            _skillsWindow = null;
+            AdditionalWindows["Skills"].Form = null;
             return;
         }
 
         private void CloseLimitsWindow()
         {
-            CharacterCreateLimitsForm limitsWindow = _limitsWindow;
+            CharacterCreateLimitsForm limitsWindow = (CharacterCreateLimitsForm)(AdditionalWindows["Limits"].Form);
             if (limitsWindow != null && !limitsWindow.IsDisposed)
             {
 
@@ -1064,209 +336,16 @@ namespace Chummer
                 {
                     limitsWindow.Close();
                 }
-                _limitsWindow = null;
+                AdditionalWindows["Limits"].Form = null;
                 return;
             }
-            _limitsWindow = null;
+            AdditionalWindows["Limits"].Form = null;
             return;
-        }
-
-        private void CloseMartialArtsWindow()
-        {
-            CharacterCreateMartialArtsForm martialArtsWindow = _martialArtsWindow;
-            if (martialArtsWindow != null && !martialArtsWindow.IsDisposed)
-            {
-
-                if (martialArtsWindow.InvokeRequired)
-                {
-                    martialArtsWindow.BeginInvoke((Action)martialArtsWindow.Close);
-                }
-                else
-                {
-                    martialArtsWindow.Close();
-                }
-                _martialArtsWindow = null;
-                return;
-            }
-            _martialArtsWindow = null;
-            return;
-        }
-
-        private void CloseMagicianWindow()
-        {
-            CharacterCreateMagicianForm magicianWindow = _magicianWindow;
-            if (magicianWindow != null && !magicianWindow.IsDisposed)
-            {
-
-                if (magicianWindow.InvokeRequired)
-                {
-                    magicianWindow.BeginInvoke((Action)magicianWindow.Close);
-                }
-                else
-                {
-                    magicianWindow.Close();
-                }
-                _magicianWindow = null;
-                return;
-            }
-            _magicianWindow = null;
-            return;
-        }
-
-        private void CloseAdeptWindow()
-        {
-            CharacterCreateAdeptForm adeptWindow = _adeptWindow;
-            if (adeptWindow != null && !adeptWindow.IsDisposed)
-            {
-                if (adeptWindow.InvokeRequired)
-                    adeptWindow.BeginInvoke((Action)adeptWindow.Close);
-                else
-                    adeptWindow.Close();
-                _adeptWindow = null;
-                return;
-            }
-            _adeptWindow = null;
-        }
-
-        private void CloseTechnomancerWindow()
-        {
-            CharacterCreateTechnomancerForm technomancerWindow = _technomancerWindow;
-            if (technomancerWindow != null && !technomancerWindow.IsDisposed)
-            {
-                if (technomancerWindow.InvokeRequired)
-                    technomancerWindow.BeginInvoke((Action)technomancerWindow.Close);
-                else
-                    technomancerWindow.Close();
-                _technomancerWindow = null;
-                return;
-            }
-            _technomancerWindow = null;
-        }
-
-        private void CloseAdvancedProgramsWindow()
-        {
-            CharacterCreateAdvancedProgramsForm advancedProgramsWindow = _advancedProgramsWindow;
-            if (advancedProgramsWindow != null && !advancedProgramsWindow.IsDisposed)
-            {
-                if (advancedProgramsWindow.InvokeRequired)
-                    advancedProgramsWindow.BeginInvoke((Action)advancedProgramsWindow.Close);
-                else
-                    advancedProgramsWindow.Close();
-                _advancedProgramsWindow = null;
-                return;
-            }
-            _advancedProgramsWindow = null;
-        }
-
-        private void CloseCritterWindow()
-        {
-            CharacterCreateCritterForm critterWindow = _critterWindow;
-            if (critterWindow != null && !critterWindow.IsDisposed)
-            {
-                if (critterWindow.InvokeRequired)
-                    critterWindow.BeginInvoke((Action)critterWindow.Close);
-                else
-                    critterWindow.Close();
-                _critterWindow = null;
-                return;
-            }
-            _critterWindow = null;
-        }
-
-        private void CloseInitiationWindow()
-        {
-            CharacterCreateInitiationForm initiationWindow = _initiationWindow;
-            if (initiationWindow != null && !initiationWindow.IsDisposed)
-            {
-                if (initiationWindow.InvokeRequired)
-                    initiationWindow.BeginInvoke((Action)initiationWindow.Close);
-                else
-                    initiationWindow.Close();
-                _initiationWindow = null;
-                return;
-            }
-            _initiationWindow = null;
-        }
-
-        private void CloseCyberwareWindow()
-        {
-            CharacterCreateCyberwareForm cyberwareWindow = _cyberwareWindow;
-            if (cyberwareWindow != null && !cyberwareWindow.IsDisposed)
-            {
-                if (cyberwareWindow.InvokeRequired)
-                    cyberwareWindow.BeginInvoke((Action)cyberwareWindow.Close);
-                else
-                    cyberwareWindow.Close();
-                _cyberwareWindow = null;
-                return;
-            }
-            _cyberwareWindow = null;
-        }
-
-        private void CloseStreetGearWindow()
-        {
-            CharacterCreateStreetGearForm streetGearWindow = _streetGearWindow;
-            if (streetGearWindow != null && !streetGearWindow.IsDisposed)
-            {
-                if (streetGearWindow.InvokeRequired)
-                    streetGearWindow.BeginInvoke((Action)streetGearWindow.Close);
-                else
-                    streetGearWindow.Close();
-                _streetGearWindow = null;
-                return;
-            }
-            _streetGearWindow = null;
-        }
-
-        private void CloseVehiclesWindow()
-        {
-            CharacterCreateVehiclesForm vehiclesWindow = _vehiclesWindow;
-            if (vehiclesWindow != null && !vehiclesWindow.IsDisposed)
-            {
-                if (vehiclesWindow.InvokeRequired)
-                    vehiclesWindow.BeginInvoke((Action)vehiclesWindow.Close);
-                else
-                    vehiclesWindow.Close();
-                _vehiclesWindow = null;
-                return;
-            }
-            _vehiclesWindow = null;
-        }
-
-        private void CloseCharacterInfoWindow()
-        {
-            CharacterCreateCharacterInfoForm characterInfoWindow = _characterInfoWindow;
-            if (characterInfoWindow != null && !characterInfoWindow.IsDisposed)
-            {
-                if (characterInfoWindow.InvokeRequired)
-                    characterInfoWindow.BeginInvoke((Action)characterInfoWindow.Close);
-                else
-                    characterInfoWindow.Close();
-                _characterInfoWindow = null;
-                return;
-            }
-            _characterInfoWindow = null;
-        }
-
-        private void CloseRelationshipsWindow()
-        {
-            CharacterCreateRelationshipsForm relationshipsWindow = _relationshipsWindow;
-            if (relationshipsWindow != null && !relationshipsWindow.IsDisposed)
-            {
-                if (relationshipsWindow.InvokeRequired)
-                    relationshipsWindow.BeginInvoke((Action)relationshipsWindow.Close);
-                else
-                    relationshipsWindow.Close();
-                _relationshipsWindow = null;
-                return;
-            }
-            _relationshipsWindow = null;
         }
 
         [Obsolete("This constructor is for use by form designers only.", true)]
         public CharacterCreate()
         {
-            Log.Debug("CharacterCreate constructor called for empty character");
             ConstructorCommon();
             _fntNormal = new Font(treQualities.Font, FontStyle.Regular);
             _fntStrikeout = new Font(treQualities.Font, FontStyle.Strikeout);
@@ -1318,91 +397,88 @@ namespace Chummer
             {
                 Interval = 1000
             };
-            Log.Debug("CharacterCreate constructor finished for empty character");
         }
 
         public CharacterCreate(Character objCharacter) : base(objCharacter)
         {
             Log.Debug("CharacterCreate constructor called for nonempty character");
             ConstructorCommon();
-            _skillsWindow = InitSkillsWindow();
-            // Temp
-            // _limitsWindow = InitLimitsWindow();
-            // _martialArtsWindow = InitMartialArtsWindow();
-            // _magicianWindow = InitMagicianWindow();
-            // _adeptWindow = InitAdeptWindow();
-            // _technomancerWindow = InitTechnomancerWindow();
-            // _advancedProgramsWindow = InitAdvancedProgramsWindow();
-            // _critterWindow = InitCritterWindow();
-            // _initiationWindow = InitInitiationWindow();
-            // _cyberwareWindow = InitCyberwareWindow();
-            // _streetGearWindow = InitStreetGearWindow();
-            // _vehiclesWindow = InitVehiclesWindow();
-            // _characterInfoWindow = InitCharacterInfoWindow();
-            // _relationshipsWindow = InitRelationshipsWindow();
+            if (GetType() == typeof(CharacterCreate))
+            {
+                void InitAdditionalWindows() 
+                {
+                    InitSkillsWindow();
+                    InitLimitsWindow();
+                }
+                Task InitAdditionalWindowsTask = new Task(InitAdditionalWindows);
+                InitAdditionalWindowsTask.Start();
+            }
             Font fntSource = treQualities != null ? treQualities.Font : Font;
             _fntNormal = new Font(fntSource, FontStyle.Regular);
             _fntStrikeout = new Font(fntSource, FontStyle.Strikeout);
-            _tmrSpiritName = new Timer(components)
+            // _tmrSpiritName = new Timer(components)
+            // {
+            //     Interval = 1000
+            // };
+            // _tmrSpriteName = new Timer(components)
+            // {
+            //     Interval = 1000
+            // };
+            // _tmrContactName = new Timer(components)
+            // {
+            //     Interval = 1000
+            // };
+            // _tmrContactLocation = new Timer(components)
+            // {
+            //     Interval = 1000
+            // };
+            // _tmrContactRole = new Timer(components)
+            // {
+            //     Interval = 1000
+            // };
+            // _tmrContactMetatype = new Timer(components)
+            // {
+            //     Interval = 1000
+            // };
+            // _tmrContactGender = new Timer(components)
+            // {
+            //     Interval = 1000
+            // };
+            // _tmrContactAge = new Timer(components)
+            // {
+            //     Interval = 1000
+            // };
+            // _tmrContactType = new Timer(components)
+            // {
+            //     Interval = 1000
+            // };
+            // _tmrContactPersonalLife = new Timer(components)
+            // {
+            //     Interval = 1000
+            // };
+            // _tmrContactPreferredPayment = new Timer(components)
+            // {
+            //     Interval = 1000
+            // };
+            // _tmrContactHobbiesVice = new Timer(components)
+            // {
+            //     Interval = 1000
+            // };
+            // if (tabSkillsUc != null)
+            //     tabSkillsUc.CachedCharacter = objCharacter;
+            // if (tabPowerUc != null)
+            //     tabPowerUc.CachedCharacter = objCharacter;
+            _tmrAdditionalWindowPosition = new Timer(components)
             {
-                Interval = 1000
+                Interval = 100
             };
-            _tmrSpriteName = new Timer(components)
-            {
-                Interval = 1000
-            };
-            _tmrContactName = new Timer(components)
-            {
-                Interval = 1000
-            };
-            _tmrContactLocation = new Timer(components)
-            {
-                Interval = 1000
-            };
-            _tmrContactRole = new Timer(components)
-            {
-                Interval = 1000
-            };
-            _tmrContactMetatype = new Timer(components)
-            {
-                Interval = 1000
-            };
-            _tmrContactGender = new Timer(components)
-            {
-                Interval = 1000
-            };
-            _tmrContactAge = new Timer(components)
-            {
-                Interval = 1000
-            };
-            _tmrContactType = new Timer(components)
-            {
-                Interval = 1000
-            };
-            _tmrContactPersonalLife = new Timer(components)
-            {
-                Interval = 1000
-            };
-            _tmrContactPreferredPayment = new Timer(components)
-            {
-                Interval = 1000
-            };
-            _tmrContactHobbiesVice = new Timer(components)
-            {
-                Interval = 1000
-            };
-            if (tabSkillsUc != null)
-                tabSkillsUc.CachedCharacter = objCharacter;
-            if (tabPowerUc != null)
-                tabPowerUc.CachedCharacter = objCharacter;
+            _tmrAdditionalWindowPosition.Start();
+
             if (tlpLifestyleCommon != null)
                 EnsureLifestyleRatingRow(tlpLifestyleCommon, lblLifestyleComfortsLabel, lblBaseLifestyle);
             this.UpdateLightDarkMode();
-            // if (GetType() == typeof(CharacterCreate) )
-            // {
             this.TranslateWinForm();
             this.UpdateParentForToolTipControls();
-            // }
 
             ContextMenuStrip[] lstCMSToTranslate =
             {
@@ -1500,208 +576,81 @@ namespace Chummer
                     };
                 }
             }
-            _tmrSpiritName.Tick += UpdateSpiritName;
-            _tmrSpriteName.Tick += UpdateSpriteName;
-            _tmrContactName.Tick += UpdateContactName;
-            _tmrContactLocation.Tick += UpdateContactLocation;
-            _tmrContactRole.Tick += UpdateContactRole;
-            _tmrContactMetatype.Tick += UpdateContactMetatype;
-            _tmrContactGender.Tick += UpdateContactGender;
-            _tmrContactAge.Tick += UpdateContactAge;
-            _tmrContactType.Tick += UpdateContactType;
-            _tmrContactPersonalLife.Tick += UpdateContactPersonalLife;
-            _tmrContactPreferredPayment.Tick += UpdateContactPreferredPayment;
-            _tmrContactHobbiesVice.Tick += UpdateContactHobbiesVice;
-            
-            // _skillsWindow = InitSkillsWindow();
-            // _limitsWindow = InitLimitsWindow();
+            // _tmrSpiritName.Tick += UpdateSpiritName;
+            // _tmrSpriteName.Tick += UpdateSpriteName;
+            // _tmrContactName.Tick += UpdateContactName;
+            // _tmrContactLocation.Tick += UpdateContactLocation;
+            // _tmrContactRole.Tick += UpdateContactRole;
+            // _tmrContactMetatype.Tick += UpdateContactMetatype;
+            // _tmrContactGender.Tick += UpdateContactGender;
+            // _tmrContactAge.Tick += UpdateContactAge;
+            // _tmrContactType.Tick += UpdateContactType;
+            // _tmrContactPersonalLife.Tick += UpdateContactPersonalLife;
+            // _tmrContactPreferredPayment.Tick += UpdateContactPreferredPayment;
+            // _tmrContactHobbiesVice.Tick += UpdateContactHobbiesVice;
+            _tmrAdditionalWindowPosition.Tick += (s, e) =>
+            {
+                foreach (string windowName in AdditionalWindows.Keys)
+                {
+                    if (AdditionalWindows[windowName].Form != null && AdditionalWindows[windowName].Form.IsHandleCreated && !AdditionalWindows[windowName].Form.IsDisposed)
+                    {
+                        Point point = this.TabCharacterTabs.PointToScreen(Point.Empty);
+                        AdditionalWindows[windowName].Form.BeginInvoke((Action)(() => 
+                        {
+                            if (AdditionalWindows[windowName].Form.Location != point)
+                            {
+                                AdditionalWindows[windowName].Form.Location = point;
+                            }
+                            // AdditionalWindows[windowName].Form.Show();
+                        }));
+                    }
+                }
+            };
             Log.Debug("CharacterCreate constructed " + GetType().Name);
 
             Task SubscribeToResize = new Task(async () =>
             {
-                while (true)
+                foreach (string windowName in AdditionalWindows.Keys)
                 {
-                    CharacterCreate form = _skillsWindow;
-                    if (form != null)
+                    while (true)
                     {
-                        this.MdiParent.ResizeBegin += (s, e) => 
+                        if (AdditionalWindows[windowName].Form != null)
                         {
-                            BeginInvoke((Action)(() => 
+                            this.MdiParent.ResizeBegin += (s, e) => 
                             {
-                                form.ResumeLayout();
-                            }));
-                        };
-                        this.MdiParent.ResizeEnd += (s, e) => 
-                        {
-                            BeginInvoke((Action)(() => 
+                                BeginInvoke((Action)(() => 
+                                {
+                                    AdditionalWindows[windowName].Form.SuspendLayout();
+                                }));
+                            };
+                            this.MdiParent.ResizeEnd += (s, e) => 
                             {
-                                form.SuspendLayout();
-                                // form.Size = new Size(this.TabCharacterTabs.SelectedTab.Size.Width, this.TabCharacterTabs.SelectedTab.Size.Height);
-                                form.Size = this.TabCharacterTabs.Size;
-                                form.ResumeLayout();
-                            }));
-                        };
-                        this.MdiParent.Move += (s, e) =>
-                        {
-                            Point point = this.TabCharacterTabs.PointToScreen(Point.Empty);
-                            form.BeginInvoke((Action)(() => 
+                                Size size = this.TabCharacterTabs.Size;
+                                AdditionalWindows[windowName].Form.BeginInvoke((Action)(() => 
+                                {
+                                    AdditionalWindows[windowName].Form.Size = size;
+                                    AdditionalWindows[windowName].Form.ResumeLayout();
+                                }));
+                            };
+
+                            // Change by overriding WndProc on the MdiParent to prevent the form from being moved while the MdiParent is being moved.
+                            // But only on move end
+                            // Alternatively, tick every 50ms and check position
+                            this.MdiParent.Move += (s, e) =>
                             {
-                                form.SuspendLayout();
-                                form.Location = point;
-                                form.ResumeLayout();
-                            }));
-                        };
-                        break;
+                                AdditionalWindows[windowName].Form.BeginInvoke((Action)(() => 
+                                {
+                                    AdditionalWindows[windowName].Form.SuspendLayout();
+                                    AdditionalWindows[windowName].Form.Hide();
+                                }));
+                            };
+                            break;
+                        }
+                        await Task.Delay(100);
                     }
-                    await Task.Delay(100);
                 }
             });
             SubscribeToResize.Start();
-            // Temp
-            // Task SubscribeLimitsToResize = new Task(async () =>
-            // {
-            //     while (true)
-            //     {
-            //         CharacterCreate form = _limitsWindow;
-            //         if (form != null)
-            //         {
-            //             this.MdiParent.ResizeEnd += (s, e) => 
-            //             {
-            //                 BeginInvoke((Action)(() => 
-            //                 {
-            //                     form.SuspendLayout();
-            //                     form.Size = this.TabCharacterTabs.Size;
-            //                     form.ResumeLayout();
-            //                 }));
-            //             };
-            //             this.MdiParent.Move += (s, e) =>
-            //             {
-            //                 Point point = this.TabCharacterTabs.PointToScreen(Point.Empty);
-            //                 form.BeginInvoke((Action)(() => 
-            //                 {
-            //                     form.SuspendLayout();
-            //                     form.Location = point;
-            //                     form.ResumeLayout();
-            //                 }));
-            //             };
-            //             break;
-            //         }
-            //         await Task.Delay(100);
-            //     }
-            // });
-            // SubscribeLimitsToResize.Start();
-
-            // Task SubscribeMartialArtsToResize = new Task(async () =>
-            // {
-            //     while (true)
-            //     {
-            //         CharacterCreate form = _martialArtsWindow;
-            //         if (form != null)
-            //         {
-            //             this.MdiParent.ResizeEnd += (s, e) => 
-            //             {
-            //                 BeginInvoke((Action)(() => 
-            //                 {
-            //                     form.SuspendLayout();
-            //                     form.Size = this.TabCharacterTabs.Size;
-            //                     form.ResumeLayout();
-            //                 }));
-            //             };
-            //             this.MdiParent.Move += (s, e) =>
-            //             {
-            //                 Point point = this.TabCharacterTabs.PointToScreen(Point.Empty);
-            //                 form.BeginInvoke((Action)(() => 
-            //                 {
-            //                     form.SuspendLayout();
-            //                     form.Location = point;
-            //                     form.ResumeLayout();
-            //                 }));
-            //             };
-            //             break;
-            //         }
-            //         await Task.Delay(100);
-            //     }
-            // });
-            // SubscribeMartialArtsToResize.Start();
-
-            // Task SubscribeMagicianToResize = new Task(async () =>
-            // {
-            //     while (true)
-            //     {
-            //         CharacterCreate form = _magicianWindow;
-            //         if (form != null)
-            //         {
-            //             this.MdiParent.ResizeEnd += (s, e) => 
-            //             {
-            //                 BeginInvoke((Action)(() => 
-            //                 {
-            //                     form.SuspendLayout();
-            //                     form.Size = this.TabCharacterTabs.Size;
-            //                     form.ResumeLayout();
-            //                 }));
-            //             };
-            //             this.MdiParent.Move += (s, e) =>
-            //             {
-            //                 Point point = this.TabCharacterTabs.PointToScreen(Point.Empty);
-            //                 form.BeginInvoke((Action)(() => 
-            //                 {
-            //                     form.SuspendLayout();
-            //                     form.Location = point;
-            //                     form.ResumeLayout();
-            //                 }));
-            //             };
-            //             break;
-            //         }
-            //         await Task.Delay(100);
-            //     }
-            // });
-            // SubscribeMagicianToResize.Start();
-
-            // Task SubscribeRemainingWindowsToResize = new Task(async () =>
-            // {
-            //     CharacterCreate[] arrForms;
-            //     while (true)
-            //     {
-            //         if (_adeptWindow != null && _technomancerWindow != null && _advancedProgramsWindow != null
-            //             && _critterWindow != null && _initiationWindow != null && _cyberwareWindow != null
-            //             && _streetGearWindow != null && _vehiclesWindow != null && _characterInfoWindow != null
-            //             && _relationshipsWindow != null)
-            //         {
-            //             arrForms = new CharacterCreate[]
-            //             {
-            //                 _adeptWindow, _technomancerWindow, _advancedProgramsWindow, _critterWindow,
-            //                 _initiationWindow, _cyberwareWindow, _streetGearWindow, _vehiclesWindow,
-            //                 _characterInfoWindow, _relationshipsWindow
-            //             };
-            //             break;
-            //         }
-            //         await Task.Delay(100);
-            //     }
-            //     foreach (CharacterCreate objForm in arrForms)
-            //     {
-            //         CharacterCreate form = objForm;
-            //         this.MdiParent.ResizeEnd += (s, e) =>
-            //         {
-            //             BeginInvoke((Action)(() =>
-            //             {
-            //                 form.SuspendLayout();
-            //                 form.Size = this.TabCharacterTabs.Size;
-            //                 form.ResumeLayout();
-            //             }));
-            //         };
-            //         this.MdiParent.Move += (s, e) =>
-            //         {
-            //             Point point = this.TabCharacterTabs.PointToScreen(Point.Empty);
-            //             form.BeginInvoke((Action)(() =>
-            //             {
-            //                 form.SuspendLayout();
-            //                 form.Location = point;
-            //                 form.ResumeLayout();
-            //             }));
-            //         };
-            //     }
-            // });
-            // SubscribeRemainingWindowsToResize.Start();
             Log.Debug("CharacterCreate constructor finished for nonempty character");
         }
 
@@ -1838,21 +787,22 @@ namespace Chummer
             treView.ClearNodeBackground(objNode);
         }
 
-        private async void CharacterCreate_Load(object _, EventArgs e)
+        protected async void CharacterCreate_Load(object _, EventArgs e)
         {
             if (GetType() == typeof(CharacterCreateSkillsForm))
             {
                 try
                 {
                     Log.Debug("Skills form Load enter");
-                    MainWindow._skillsWindowPumping.TrySetResult(true);
-                    Log.Debug("Skills window pumping set");
-                    BeginInvoke((Action)(() => 
-                    {
-                        this.SendToBack();
-                    }));
+                    // MainWindow._skillsWindowPumping.TrySetResult(true);
+                    // Log.Debug("Skills window pumping set");
+                    // Hide();
+                    // BeginInvoke((Action)(() => 
+                    // {
+                    //     this.SendToBack();
+                    // }));
                     this.Location = MainWindow.TabCharacterTabs.PointToScreen(Point.Empty);
-                    await MainWindow.LoadFinished.ConfigureAwait(false);
+                    // await MainWindow.LoadFinished.ConfigureAwait(false);
                     BeginInvoke((Action)(() => 
                     {
                         Size size = Size.Empty;
@@ -1879,14 +829,15 @@ namespace Chummer
                 try
                 {
                     Log.Debug("Limits form Load enter");
-                    MainWindow._limitsWindowPumping.TrySetResult(true);
-                    Log.Debug("Limits window pumping set");
-                    await MainWindow.LoadFinished.ConfigureAwait(false);
+                    // MainWindow._limitsWindowPumping.TrySetResult(true);
+                    // Log.Debug("Limits window pumping set");
+                    // await MainWindow.LoadFinished.ConfigureAwait(false);
+                    // Hide();
                     Log.Debug("Limits form LoadFinished returned");
-                    BeginInvoke((Action)(() => 
-                    {
-                        this.SendToBack();
-                    }));
+                    // BeginInvoke((Action)(() => 
+                    // {
+                    //     this.SendToBack();
+                    // }));
                     this.Location = MainWindow.TabCharacterTabs.PointToScreen(Point.Empty);
                     BeginInvoke((Action)(() => 
                     {
@@ -1901,291 +852,6 @@ namespace Chummer
                     Log.Debug("Limits form RealLoad returned");
                     IsFinishedInitializing = true;
                     Log.Debug("Limits form Load exit");
-                }
-                catch (OperationCanceledException)
-                {
-                    //swallow this
-                }
-                return;
-            }
-            if (GetType() == typeof(CharacterCreateMartialArtsForm))
-            {
-                try
-                {
-                    Log.Debug("Martial Arts form Load enter");
-                    MainWindow._martialArtsWindowPumping.TrySetResult(true);
-                    Log.Debug("Martial Arts window pumping set");
-                    await MainWindow.LoadFinished.ConfigureAwait(false);
-                    Log.Debug("Martial Arts form LoadFinished returned");
-                    BeginInvoke((Action)(() => 
-                    {
-                        Size size = Size.Empty;
-                        MainWindow.Invoke((Action)(() => 
-                        {
-                            size = MainWindow.TabCharacterTabs.Size;
-                        }));
-                        this.Size = size;
-                    }));
-                    this.Location = MainWindow.TabCharacterTabs.PointToScreen(Point.Empty);
-                    CharacterObject.MartialArts.BeforeClearCollectionChangedAsync +=
-                        MartialArtBeforeClearCollectionChanged;
-                    CharacterObject.MartialArts.CollectionChangedAsync +=
-                        MartialArtCollectionChanged;
-                    await RefreshMartialArts(treMartialArts, cmsMartialArts, cmsTechnique,
-                        token: GenericToken).ConfigureAwait(false);
-                    Log.Debug("Martial Arts form RealLoad returned");
-                    IsFinishedInitializing = true;
-                    Log.Debug("Martial Arts form Load exit");
-                }
-                catch (OperationCanceledException)
-                {
-                    //swallow this
-                }
-                return;
-            }
-            if (GetType() == typeof(CharacterCreateMagicianForm))
-            {
-                try
-                {
-                    Log.Debug("Magician form Load enter");
-                    MainWindow._magicianWindowPumping.TrySetResult(true);
-                    Log.Debug("Magician window pumping set");
-                    await MainWindow.LoadFinished.ConfigureAwait(false);
-                    Log.Debug("Magician form LoadFinished returned");
-                    BeginInvoke((Action)(() => 
-                    {
-                        Size size = Size.Empty;
-                        MainWindow.Invoke((Action)(() => 
-                        {
-                            size = MainWindow.TabCharacterTabs.Size;
-                        }));
-                        this.Size = size;
-                    }));
-                    this.Location = MainWindow.TabCharacterTabs.PointToScreen(Point.Empty);
-                    CharacterObject.Spells.CollectionChangedAsync += SpellCollectionChanged;
-                    CharacterObject.Spirits.BeforeClearCollectionChangedAsync +=
-                        SpiritBeforeClearCollectionChanged;
-                    CharacterObject.Spirits.CollectionChangedAsync += SpiritCollectionChanged;
-                    await RefreshSpirits(treSpirits, treSprites, cmsSpirit, cmsSprite, token: GenericToken)
-                        .ConfigureAwait(false);
-                    await RefreshSpells(treSpells, treMetamagic, cmsSpell, cmsInitiationNotes,
-                        token: GenericToken).ConfigureAwait(false);
-                    Log.Debug("Magician form RealLoad returned");
-                    IsFinishedInitializing = true;
-                    Log.Debug("Magician form Load exit");
-                }
-                catch (OperationCanceledException)
-                {
-                    //swallow this
-                }
-                return;
-            }
-            if (GetType() == typeof(CharacterCreateAdeptForm)
-                || GetType() == typeof(CharacterCreateTechnomancerForm)
-                || GetType() == typeof(CharacterCreateAdvancedProgramsForm)
-                || GetType() == typeof(CharacterCreateCritterForm)
-                || GetType() == typeof(CharacterCreateInitiationForm)
-                || GetType() == typeof(CharacterCreateCyberwareForm)
-                || GetType() == typeof(CharacterCreateStreetGearForm)
-                || GetType() == typeof(CharacterCreateVehiclesForm)
-                || GetType() == typeof(CharacterCreateCharacterInfoForm)
-                || GetType() == typeof(CharacterCreateRelationshipsForm))
-            {
-                try
-                {
-                    Log.Debug(GetType().Name + " Load enter");
-                    if (GetType() == typeof(CharacterCreateAdeptForm))
-                        MainWindow._adeptWindowPumping.TrySetResult(true);
-                    else if (GetType() == typeof(CharacterCreateTechnomancerForm))
-                        MainWindow._technomancerWindowPumping.TrySetResult(true);
-                    else if (GetType() == typeof(CharacterCreateAdvancedProgramsForm))
-                        MainWindow._advancedProgramsWindowPumping.TrySetResult(true);
-                    else if (GetType() == typeof(CharacterCreateCritterForm))
-                        MainWindow._critterWindowPumping.TrySetResult(true);
-                    else if (GetType() == typeof(CharacterCreateInitiationForm))
-                        MainWindow._initiationWindowPumping.TrySetResult(true);
-                    else if (GetType() == typeof(CharacterCreateCyberwareForm))
-                        MainWindow._cyberwareWindowPumping.TrySetResult(true);
-                    else if (GetType() == typeof(CharacterCreateStreetGearForm))
-                        MainWindow._streetGearWindowPumping.TrySetResult(true);
-                    else if (GetType() == typeof(CharacterCreateVehiclesForm))
-                        MainWindow._vehiclesWindowPumping.TrySetResult(true);
-                    else if (GetType() == typeof(CharacterCreateCharacterInfoForm))
-                        MainWindow._characterInfoWindowPumping.TrySetResult(true);
-                    else if (GetType() == typeof(CharacterCreateRelationshipsForm))
-                        MainWindow._relationshipsWindowPumping.TrySetResult(true);
-                    Log.Debug(GetType().Name + " pumping set");
-                    await MainWindow.LoadFinished.ConfigureAwait(false);
-                    Log.Debug(GetType().Name + " LoadFinished returned");
-                    BeginInvoke((Action)(() =>
-                    {
-                        Size size = Size.Empty;
-                        MainWindow.Invoke((Action)(() =>
-                        {
-                            size = MainWindow.TabCharacterTabs.Size;
-                        }));
-                        this.Size = size;
-                    }));
-                    this.Location = MainWindow.TabCharacterTabs.PointToScreen(Point.Empty);
-                    if (GetType() == typeof(CharacterCreateAdeptForm))
-                    {
-                        if (tabPowerUc != null)
-                            await tabPowerUc.RealLoad(GenericToken, GenericToken).ConfigureAwait(false);
-                    }
-                    else if (GetType() == typeof(CharacterCreateTechnomancerForm))
-                    {
-                        CharacterObject.Spirits.BeforeClearCollectionChangedAsync +=
-                            SpiritBeforeClearCollectionChanged;
-                        CharacterObject.Spirits.CollectionChangedAsync += SpiritCollectionChanged;
-                        CharacterObject.ComplexForms.CollectionChangedAsync += ComplexFormCollectionChanged;
-                        await RefreshSpirits(treSpirits, treSprites, cmsSpirit, cmsSprite, token: GenericToken)
-                            .ConfigureAwait(false);
-                        await RefreshComplexForms(treComplexForms, treMetamagic, cmsComplexForm,
-                            cmsInitiationNotes, token: GenericToken).ConfigureAwait(false);
-                    }
-                    else if (GetType() == typeof(CharacterCreateAdvancedProgramsForm))
-                    {
-                        CharacterObject.AIPrograms.CollectionChangedAsync += AIProgramCollectionChanged;
-                        await RefreshAIPrograms(treAIPrograms, cmsAdvancedProgram, token: GenericToken)
-                            .ConfigureAwait(false);
-                    }
-                    else if (GetType() == typeof(CharacterCreateCritterForm))
-                    {
-                        CharacterObject.CritterPowers.CollectionChangedAsync += CritterPowerCollectionChanged;
-                        await RefreshCritterPowers(treCritterPowers, cmsCritterPowers, token: GenericToken)
-                            .ConfigureAwait(false);
-                    }
-                    else if (GetType() == typeof(CharacterCreateInitiationForm))
-                    {
-                        CharacterObject.Metamagics.CollectionChangedAsync += MetamagicCollectionChanged;
-                        CharacterObject.InitiationGrades.CollectionChangedAsync += InitiationGradeCollectionChanged;
-                        await RefreshPowerCollectionListChanged(
-                            treMetamagic, cmsMetamagic, cmsInitiationNotes, token: GenericToken)
-                            .ConfigureAwait(false);
-                        await RefreshInitiationGrades(treMetamagic, cmsMetamagic, cmsInitiationNotes,
-                            token: GenericToken).ConfigureAwait(false);
-                    }
-                    else if (GetType() == typeof(CharacterCreateCyberwareForm))
-                    {
-                        CharacterObject.Cyberware.BeforeClearCollectionChangedAsync +=
-                            CyberwareBeforeClearCollectionChanged;
-                        CharacterObject.Cyberware.CollectionChangedAsync += CyberwareCollectionChanged;
-                        await RefreshCyberware(treCyberware, cmsCyberware, cmsCyberwareGear, token: GenericToken)
-                            .ConfigureAwait(false);
-                    }
-                    else if (GetType() == typeof(CharacterCreateStreetGearForm))
-                    {
-                        CharacterObject.Armor.BeforeClearCollectionChangedAsync += ArmorBeforeClearCollectionChanged;
-                        CharacterObject.Armor.CollectionChangedAsync += ArmorCollectionChanged;
-                        CharacterObject.ArmorLocations.CollectionChangedAsync += ArmorLocationCollectionChanged;
-                        CharacterObject.Weapons.BeforeClearCollectionChangedAsync += WeaponBeforeClearCollectionChanged;
-                        CharacterObject.Weapons.CollectionChangedAsync += WeaponCollectionChanged;
-                        CharacterObject.WeaponLocations.CollectionChangedAsync += WeaponLocationCollectionChanged;
-                        CharacterObject.Gear.BeforeClearCollectionChangedAsync += GearBeforeClearCollectionChanged;
-                        CharacterObject.Gear.CollectionChangedAsync += GearCollectionChanged;
-                        CharacterObject.GearLocations.CollectionChangedAsync += GearLocationCollectionChanged;
-                        CharacterObject.Drugs.CollectionChangedAsync += DrugCollectionChanged;
-                        CharacterObject.Lifestyles.CollectionChangedAsync += LifestylesCollectionChanged;
-                        await RefreshArmor(treArmor, cmsArmorLocation, cmsArmor, cmsArmorMod, cmsArmorGear,
-                            token: GenericToken).ConfigureAwait(false);
-                        await RefreshGears(treGear, cmsGearLocation, cmsGear, cmsGearAllowRename,
-                            chkCommlinks != null && await DoThreadSafeOnFormFuncAsync(chkCommlinks, x => x.Checked, GenericToken)
-                                .ConfigureAwait(false), false,
-                            token: GenericToken).ConfigureAwait(false);
-                        await RefreshFociFromGear(treFoci, null, token: GenericToken).ConfigureAwait(false);
-                        await RefreshWeapons(treWeapons, cmsWeaponLocation, cmsWeapon, cmsWeaponAccessory,
-                            cmsWeaponAccessoryGear, token: GenericToken).ConfigureAwait(false);
-                        await RefreshDrugs(treCustomDrugs, token: GenericToken).ConfigureAwait(false);
-                        await RefreshLifestyles(treLifestyles, cmsLifestyleNotes, cmsAdvancedLifestyle,
-                            token: GenericToken).ConfigureAwait(false);
-                    }
-                    else if (GetType() == typeof(CharacterCreateVehiclesForm))
-                    {
-                        CharacterObject.Vehicles.BeforeClearCollectionChangedAsync +=
-                            VehicleBeforeClearCollectionChanged;
-                        CharacterObject.Vehicles.CollectionChangedAsync += VehicleCollectionChanged;
-                        CharacterObject.VehicleLocations.CollectionChangedAsync += VehicleLocationCollectionChanged;
-                        await RefreshVehicles(treVehicles, cmsVehicleLocation, cmsVehicle, cmsVehicleWeapon,
-                            cmsVehicleWeaponAccessory, cmsVehicleWeaponAccessoryGear, cmsVehicleGear, cmsWeaponMount,
-                            cmsVehicleCyberware, cmsVehicleCyberwareGear, token: GenericToken).ConfigureAwait(false);
-                    }
-                    else if (GetType() == typeof(CharacterCreateCharacterInfoForm))
-                    {
-                        await txtCharacterName.RegisterAsyncDataBindingWithDelayAsync(x => x.Text, (x, y) => x.Text = y,
-                            CharacterObject, nameof(Character.Name), (x, y) => x.TextChanged += y,
-                            x => x.GetNameAsync(GenericToken), (x, y) => x.SetNameAsync(y, GenericToken),
-                            1000, GenericToken, GenericToken).ConfigureAwait(false);
-                        await txtGender.RegisterAsyncDataBindingWithDelayAsync(x => x.Text, (x, y) => x.Text = y,
-                            CharacterObject, nameof(Character.Gender), (x, y) => x.TextChanged += y,
-                            x => x.GetGenderAsync(GenericToken), (x, y) => x.SetGenderAsync(y, GenericToken),
-                            1000, GenericToken, GenericToken).ConfigureAwait(false);
-                        await txtAge.RegisterAsyncDataBindingWithDelayAsync(x => x.Text, (x, y) => x.Text = y,
-                            CharacterObject, nameof(Character.Age), (x, y) => x.TextChanged += y,
-                            x => x.GetAgeAsync(GenericToken), (x, y) => x.SetAgeAsync(y, GenericToken),
-                            1000, GenericToken, GenericToken).ConfigureAwait(false);
-                        await txtEyes.RegisterAsyncDataBindingWithDelayAsync(x => x.Text, (x, y) => x.Text = y,
-                            CharacterObject, nameof(Character.Eyes), (x, y) => x.TextChanged += y,
-                            x => x.GetEyesAsync(GenericToken), (x, y) => x.SetEyesAsync(y, GenericToken),
-                            1000, GenericToken, GenericToken).ConfigureAwait(false);
-                        await txtHeight.RegisterAsyncDataBindingWithDelayAsync(x => x.Text, (x, y) => x.Text = y,
-                            CharacterObject, nameof(Character.Height), (x, y) => x.TextChanged += y,
-                            x => x.GetHeightAsync(GenericToken), (x, y) => x.SetHeightAsync(y, GenericToken),
-                            1000, GenericToken, GenericToken).ConfigureAwait(false);
-                        await txtWeight.RegisterAsyncDataBindingWithDelayAsync(x => x.Text, (x, y) => x.Text = y,
-                            CharacterObject, nameof(Character.Weight), (x, y) => x.TextChanged += y,
-                            x => x.GetWeightAsync(GenericToken), (x, y) => x.SetWeightAsync(y, GenericToken),
-                            1000, GenericToken, GenericToken).ConfigureAwait(false);
-                        await txtSkin.RegisterAsyncDataBindingWithDelayAsync(x => x.Text, (x, y) => x.Text = y,
-                            CharacterObject, nameof(Character.Skin), (x, y) => x.TextChanged += y,
-                            x => x.GetSkinAsync(GenericToken), (x, y) => x.SetSkinAsync(y, GenericToken),
-                            1000, GenericToken, GenericToken).ConfigureAwait(false);
-                        await txtHair.RegisterAsyncDataBindingWithDelayAsync(x => x.Text, (x, y) => x.Text = y,
-                            CharacterObject, nameof(Character.Hair), (x, y) => x.TextChanged += y,
-                            x => x.GetHairAsync(GenericToken), (x, y) => x.SetHairAsync(y, GenericToken),
-                            1000, GenericToken, GenericToken).ConfigureAwait(false);
-                        await rtfDescription.RegisterAsyncDataBindingWithDelayAsync(x => x.Rtf, (x, y) => x.Rtf = y,
-                            CharacterObject, nameof(Character.Description), (x, y) => x.RtfContentChanged += y,
-                            x => x.GetDescriptionAsync(GenericToken), (x, y) => x.SetDescriptionAsync(y, GenericToken),
-                            1000, GenericToken, GenericToken).ConfigureAwait(false);
-                        await rtfBackground.RegisterAsyncDataBindingWithDelayAsync(x => x.Rtf, (x, y) => x.Rtf = y,
-                            CharacterObject, nameof(Character.Background), (x, y) => x.RtfContentChanged += y,
-                            x => x.GetBackgroundAsync(GenericToken), (x, y) => x.SetBackgroundAsync(y, GenericToken),
-                            1000, GenericToken, GenericToken).ConfigureAwait(false);
-                        await rtfConcept.RegisterAsyncDataBindingWithDelayAsync(x => x.Rtf, (x, y) => x.Rtf = y,
-                            CharacterObject, nameof(Character.Concept), (x, y) => x.RtfContentChanged += y,
-                            x => x.GetConceptAsync(GenericToken), (x, y) => x.SetConceptAsync(y, GenericToken),
-                            1000, GenericToken, GenericToken).ConfigureAwait(false);
-                        await rtfNotes.RegisterAsyncDataBindingWithDelayAsync(x => x.Rtf, (x, y) => x.Rtf = y,
-                            CharacterObject, nameof(Character.Notes), (x, y) => x.RtfContentChanged += y,
-                            x => x.GetNotesAsync(GenericToken), (x, y) => x.SetNotesAsync(y, GenericToken),
-                            1000, GenericToken, GenericToken).ConfigureAwait(false);
-                        await txtAlias.RegisterAsyncDataBindingWithDelayAsync(x => x.Text, (x, y) => x.Text = y,
-                            CharacterObject, nameof(Character.Alias), (x, y) => x.TextChanged += y,
-                            x => x.GetAliasAsync(GenericToken), (x, y) => x.SetAliasAsync(y, GenericToken),
-                            1000, GenericToken, GenericToken).ConfigureAwait(false);
-                        await txtPlayerName.RegisterAsyncDataBindingWithDelayAsync(x => x.Text, (x, y) => x.Text = y,
-                            CharacterObject, nameof(Character.PlayerName), (x, y) => x.TextChanged += y,
-                            x => x.GetPlayerNameAsync(GenericToken), (x, y) => x.SetPlayerNameAsync(y, GenericToken),
-                            1000, GenericToken, GenericToken).ConfigureAwait(false);
-                        await ProcessMugshot(GenericToken).ConfigureAwait(false);
-                    }
-                    else if (GetType() == typeof(CharacterCreateRelationshipsForm))
-                    {
-                        CharacterObject.Contacts.BeforeClearCollectionChangedAsync +=
-                            ContactBeforeClearCollectionChanged;
-                        CharacterObject.Contacts.CollectionChangedAsync += ContactCollectionChanged;
-                        await cboContactRole.PopulateWithListItemsAsync(
-                            await CharacterObject.ContactArchetypesAsync(token: GenericToken).ConfigureAwait(false),
-                            token: GenericToken).ConfigureAwait(false);
-                        await PopulateContactComboBoxValues(
-                            cboContactMetatype, cboPetMetatype, cboContactGender, cboContactAge,
-                            cboContactPersonalLife, cboContactType, cboContactPreferredPayment,
-                            cboContactHobbiesVice, GenericToken).ConfigureAwait(false);
-                        await RefreshContacts(treContacts, cmsContact, token: GenericToken).ConfigureAwait(false);
-                    }
-                    Log.Debug(GetType().Name + " RealLoad returned");
-                    IsFinishedInitializing = true;
-                    Log.Debug(GetType().Name + " Load exit");
                 }
                 catch (OperationCanceledException)
                 {
@@ -3289,28 +1955,12 @@ namespace Chummer
                                         {
                                             // Run through all appropriate property changers
                                             Log.Debug("CharacterCreate waiting for skills window");
-                                            await _skillsWindowPumping.Task.ConfigureAwait(false);
+                                            // await _skillsWindowPumping.Task.ConfigureAwait(false);
                                             Log.Debug("Skills window pumping observed");
                                             // Temp
-                                            // Log.Debug("CharacterCreate waiting for limits window");
+                                            Log.Debug("CharacterCreate waiting for limits window");
                                             // await _limitsWindowPumping.Task.ConfigureAwait(false);
-                                            // Log.Debug("Limits window pumping observed");
-                                            // Log.Debug("CharacterCreate waiting for martial arts window");
-                                            // await _martialArtsWindowPumping.Task.ConfigureAwait(false);
-                                            // Log.Debug("Martial Arts window pumping observed");
-                                            // Log.Debug("CharacterCreate waiting for magician window");
-                                            // await _magicianWindowPumping.Task.ConfigureAwait(false);
-                                            // Log.Debug("Magician window pumping observed");
-                                            // await _adeptWindowPumping.Task.ConfigureAwait(false);
-                                            // await _technomancerWindowPumping.Task.ConfigureAwait(false);
-                                            // await _advancedProgramsWindowPumping.Task.ConfigureAwait(false);
-                                            // await _critterWindowPumping.Task.ConfigureAwait(false);
-                                            // await _initiationWindowPumping.Task.ConfigureAwait(false);
-                                            // await _cyberwareWindowPumping.Task.ConfigureAwait(false);
-                                            // await _streetGearWindowPumping.Task.ConfigureAwait(false);
-                                            // await _vehiclesWindowPumping.Task.ConfigureAwait(false);
-                                            // await _characterInfoWindowPumping.Task.ConfigureAwait(false);
-                                            // await _relationshipsWindowPumping.Task.ConfigureAwait(false);
+                                            Log.Debug("Limits window pumping observed");
                                             if (GetType() == typeof(CharacterCreate))
                                             {
                                                 await OnCharacterPropertyChanged(this,
@@ -3701,6 +2351,7 @@ namespace Chummer
                     {
                         Log.Debug("CharacterCreate_Load finished");
                         _loadFinished.TrySetResult(true);
+
                     }
                 }
             }
@@ -3712,7 +2363,7 @@ namespace Chummer
 
         private DebuggableSemaphoreSlim _objFormClosingSemaphore = new DebuggableSemaphoreSlim();
 
-        private async void CharacterCreate_FormClosing(object sender, FormClosingEventArgs e)
+        protected async void CharacterCreate_FormClosing(object sender, FormClosingEventArgs e)
         {
             if (GetType() != typeof(CharacterCreate))
                 return;
@@ -3869,18 +2520,6 @@ namespace Chummer
                         {
                             CloseSkillsWindow();
                             CloseLimitsWindow();
-                            CloseMartialArtsWindow();
-                            CloseMagicianWindow();
-                            CloseAdeptWindow();
-                            CloseTechnomancerWindow();
-                            CloseAdvancedProgramsWindow();
-                            CloseCritterWindow();
-                            CloseInitiationWindow();
-                            CloseCyberwareWindow();
-                            CloseStreetGearWindow();
-                            CloseVehiclesWindow();
-                            CloseCharacterInfoWindow();
-                            CloseRelationshipsWindow();
                         }
                         // Now we close the original caller (weird async FormClosing event issue workaround)
                         if (frmSender != null)
@@ -3920,7 +2559,7 @@ namespace Chummer
             }
         }
 
-        private void CharacterCreate_Activated(object _, EventArgs e)
+        protected void CharacterCreate_Activated(object _, EventArgs e)
         {
             if (GetType() == typeof(CharacterCreate))
             {
@@ -3928,7 +2567,7 @@ namespace Chummer
             }
         }
 
-        private void CharacterCreate_Deactivate(object _, EventArgs e)
+        protected void CharacterCreate_Deactivate(object _, EventArgs e)
         {
             if (GetType() == typeof(CharacterCreate))
             {
@@ -16701,7 +15340,7 @@ namespace Chummer
 
         #region Other Control Events
 
-        private async void OnTabsIndexChanged(object _, EventArgs e)
+        protected async void OnTabsIndexChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;

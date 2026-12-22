@@ -11,7 +11,7 @@ namespace Chummer
         /// <summary>
         /// Required designer variable.
         /// </summary>
-        private System.ComponentModel.IContainer components = null;
+        protected System.ComponentModel.IContainer components = null;
 
         /// <summary>
         /// Clean up any resources being used.
@@ -50,244 +50,8 @@ namespace Chummer
         /// Required method for Designer support - do not modify
         /// the contents of this method with the code editor.
         /// </summary>
-        private void InitializeComponent()
+        protected virtual void InitializeComponent()
         {
-            if (GetType() == typeof(CharacterCreateSkillsForm))
-            {
-                this.components = new System.ComponentModel.Container();
-                this.splitMain = new System.Windows.Forms.SplitContainer();
-                this.tabCharacterTabs = new System.Windows.Forms.TabControl();
-                this.tabCommon = new System.Windows.Forms.TabPage();
-                this.tabSkills = new System.Windows.Forms.TabPage();
-                this.tabSkillsUc = new Chummer.UI.Skills.SkillsTabUserControl();
-                this.tabLimits = new System.Windows.Forms.TabPage();
-                this.tabMartialArts = new System.Windows.Forms.TabPage();
-                this.tabMagician = new System.Windows.Forms.TabPage();
-                this.tabAdept = new System.Windows.Forms.TabPage();
-                this.tabTechnomancer = new System.Windows.Forms.TabPage();
-                this.tabAdvancedPrograms = new System.Windows.Forms.TabPage();
-                this.tabCritter = new System.Windows.Forms.TabPage();
-                this.tabInitiation = new System.Windows.Forms.TabPage();
-                this.tabCyberware = new System.Windows.Forms.TabPage();
-                this.tabStreetGear = new System.Windows.Forms.TabPage();
-                this.tabVehicles = new System.Windows.Forms.TabPage();
-                this.tabCharacterInfo = new System.Windows.Forms.TabPage();
-                this.tabRelationships = new System.Windows.Forms.TabPage();
-                ((System.ComponentModel.ISupportInitialize)(this.splitMain)).BeginInit();
-                this.splitMain.Panel1.SuspendLayout();
-                this.splitMain.SuspendLayout();
-                this.tabCharacterTabs.SuspendLayout();
-                this.tabSkills.SuspendLayout();
-                this.SuspendLayout();
-                this.splitMain.Dock = System.Windows.Forms.DockStyle.Fill;
-                this.splitMain.Name = "splitMain";
-                this.splitMain.Panel1.Controls.Add(this.tabCharacterTabs);
-                this.splitMain.Panel1MinSize = 849;
-                this.splitMain.Size = new System.Drawing.Size(1264, 657);
-                this.splitMain.SplitterDistance = 985;
-                this.tabCommon.Name = "tabCommon";
-                this.tabCommon.Tag = "Tab_Common";
-                this.tabCommon.Text = "Common";
-                this.tabSkills.Controls.Add(this.tabSkillsUc);
-                this.tabSkills.Name = "tabSkills";
-                this.tabSkills.Tag = "Tab_Skills";
-                this.tabSkills.Text = "Skills";
-                this.tabSkillsUc.Dock = System.Windows.Forms.DockStyle.Fill;
-                this.tabSkillsUc.Name = "tabSkillsUc";
-                this.tabLimits.Name = "tabLimits";
-                this.tabLimits.Tag = "Tab_Limits";
-                this.tabLimits.Text = "Limits";
-                this.tabMartialArts.Name = "tabMartialArts";
-                this.tabMartialArts.Tag = "Tab_MartialArts";
-                this.tabMartialArts.Text = "Martial Arts";
-                this.tabMagician.Name = "tabMagician";
-                this.tabMagician.Tag = "Tab_Magician";
-                this.tabMagician.Text = "Spells & Spirits";
-                this.tabAdept.Name = "tabAdept";
-                this.tabAdept.Tag = "Tab_Adept";
-                this.tabAdept.Text = "Adept Powers";
-                this.tabTechnomancer.Name = "tabTechnomancer";
-                this.tabTechnomancer.Tag = "Tab_Technomancer";
-                this.tabTechnomancer.Text = "Sprites & Complex Forms";
-                this.tabAdvancedPrograms.Name = "tabAdvancedPrograms";
-                this.tabAdvancedPrograms.Tag = "Tab_AdvancedPrograms";
-                this.tabAdvancedPrograms.Text = "Advanced Programs";
-                this.tabCritter.Name = "tabCritter";
-                this.tabCritter.Tag = "Tab_Critter";
-                this.tabCritter.Text = "Critter Powers";
-                this.tabInitiation.Name = "tabInitiation";
-                this.tabInitiation.Tag = "Tab_Initiation";
-                this.tabInitiation.Text = "Initiation & Submersion";
-                this.tabCyberware.Name = "tabCyberware";
-                this.tabCyberware.Tag = "Tab_Cyberware";
-                this.tabCyberware.Text = "Cyberware & Bioware";
-                this.tabStreetGear.Name = "tabStreetGear";
-                this.tabStreetGear.Tag = "Tab_StreetGear";
-                this.tabStreetGear.Text = "Street Gear";
-                this.tabVehicles.Name = "tabVehicles";
-                this.tabVehicles.Tag = "Tab_Vehicles";
-                this.tabVehicles.Text = "Vehicles & Drones";
-                this.tabCharacterInfo.Name = "tabCharacterInfo";
-                this.tabCharacterInfo.Tag = "Tab_CharacterInfo";
-                this.tabCharacterInfo.Text = "Character Info";
-                this.tabRelationships.Name = "tabRelationships";
-                this.tabRelationships.Tag = "String_Relationships";
-                this.tabRelationships.Text = "Relationships";
-                this.tabCharacterTabs.Controls.Add(this.tabCommon);
-                this.tabCharacterTabs.Controls.Add(this.tabSkills);
-                this.tabCharacterTabs.Controls.Add(this.tabLimits);
-                this.tabCharacterTabs.Controls.Add(this.tabMartialArts);
-                this.tabCharacterTabs.Controls.Add(this.tabMagician);
-                this.tabCharacterTabs.Controls.Add(this.tabAdept);
-                this.tabCharacterTabs.Controls.Add(this.tabTechnomancer);
-                this.tabCharacterTabs.Controls.Add(this.tabAdvancedPrograms);
-                this.tabCharacterTabs.Controls.Add(this.tabCritter);
-                this.tabCharacterTabs.Controls.Add(this.tabInitiation);
-                this.tabCharacterTabs.Controls.Add(this.tabCyberware);
-                this.tabCharacterTabs.Controls.Add(this.tabStreetGear);
-                this.tabCharacterTabs.Controls.Add(this.tabVehicles);
-                this.tabCharacterTabs.Controls.Add(this.tabCharacterInfo);
-                this.tabCharacterTabs.Controls.Add(this.tabRelationships);
-                this.tabCharacterTabs.Dock = System.Windows.Forms.DockStyle.Fill;
-                this.tabCharacterTabs.Name = "tabCharacterTabs";
-                this.tabCharacterTabs.SelectedTab = this.tabSkills;
-                this.tabCharacterTabs.SelectedIndexChanged += new System.EventHandler(this.OnTabsIndexChanged);
-                this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-                this.ClientSize = new System.Drawing.Size(1264, 681);
-                this.Controls.Add(this.splitMain);
-                this.Name = "CharacterCreate";
-                this.Text = "Chummer - Create New Character";
-                this.Activated += new System.EventHandler(this.CharacterCreate_Activated);
-                this.Deactivate += new System.EventHandler(this.CharacterCreate_Deactivate);
-                this.FormClosing += new System.Windows.Forms.FormClosingEventHandler(this.CharacterCreate_FormClosing);
-                this.Load += new System.EventHandler(this.CharacterCreate_Load);
-                this.splitMain.Panel1.ResumeLayout(false);
-                ((System.ComponentModel.ISupportInitialize)(this.splitMain)).EndInit();
-                this.splitMain.ResumeLayout(false);
-                this.tabSkills.ResumeLayout(false);
-                this.tabCharacterTabs.ResumeLayout(false);
-                this.ResumeLayout(false);
-                return;
-            }
-            if (GetType() == typeof(CharacterCreateLimitsForm))
-            {
-                this.components = new System.ComponentModel.Container();
-                this.splitMain = new System.Windows.Forms.SplitContainer();
-                this.tabCharacterTabs = new System.Windows.Forms.TabControl();
-                this.tabCommon = new System.Windows.Forms.TabPage();
-                this.tabSkills = new System.Windows.Forms.TabPage();
-                this.tabLimits = new System.Windows.Forms.TabPage();
-                this.lmtControl = new Chummer.UI.Shared.LimitTabUserControl();
-                this.tabMartialArts = new System.Windows.Forms.TabPage();
-                this.tabMagician = new System.Windows.Forms.TabPage();
-                this.tabAdept = new System.Windows.Forms.TabPage();
-                this.tabTechnomancer = new System.Windows.Forms.TabPage();
-                this.tabAdvancedPrograms = new System.Windows.Forms.TabPage();
-                this.tabCritter = new System.Windows.Forms.TabPage();
-                this.tabInitiation = new System.Windows.Forms.TabPage();
-                this.tabCyberware = new System.Windows.Forms.TabPage();
-                this.tabStreetGear = new System.Windows.Forms.TabPage();
-                this.tabVehicles = new System.Windows.Forms.TabPage();
-                this.tabCharacterInfo = new System.Windows.Forms.TabPage();
-                this.tabRelationships = new System.Windows.Forms.TabPage();
-                ((System.ComponentModel.ISupportInitialize)(this.splitMain)).BeginInit();
-                this.splitMain.Panel1.SuspendLayout();
-                this.splitMain.SuspendLayout();
-                this.tabCharacterTabs.SuspendLayout();
-                this.tabLimits.SuspendLayout();
-                this.SuspendLayout();
-                this.splitMain.Dock = System.Windows.Forms.DockStyle.Fill;
-                this.splitMain.Name = "splitMain";
-                this.splitMain.Panel1.Controls.Add(this.tabCharacterTabs);
-                this.splitMain.Panel1MinSize = 849;
-                this.splitMain.Size = new System.Drawing.Size(1264, 657);
-                this.splitMain.SplitterDistance = 985;
-                this.tabCommon.Name = "tabCommon";
-                this.tabCommon.Tag = "Tab_Common";
-                this.tabCommon.Text = "Common";
-                this.tabSkills.Name = "tabSkills";
-                this.tabSkills.Tag = "Tab_Skills";
-                this.tabSkills.Text = "Skills";
-                this.tabLimits.Controls.Add(this.lmtControl);
-                this.tabLimits.Name = "tabLimits";
-                this.tabLimits.Tag = "Tab_Limits";
-                this.tabLimits.Text = "Limits";
-                this.lmtControl.Dock = System.Windows.Forms.DockStyle.Fill;
-                this.lmtControl.Name = "lmtControl";
-                this.tabMartialArts.Name = "tabMartialArts";
-                this.tabMartialArts.Tag = "Tab_MartialArts";
-                this.tabMartialArts.Text = "Martial Arts";
-                this.tabMagician.Name = "tabMagician";
-                this.tabMagician.Tag = "Tab_Magician";
-                this.tabMagician.Text = "Spells & Spirits";
-                this.tabAdept.Name = "tabAdept";
-                this.tabAdept.Tag = "Tab_Adept";
-                this.tabAdept.Text = "Adept Powers";
-                this.tabTechnomancer.Name = "tabTechnomancer";
-                this.tabTechnomancer.Tag = "Tab_Technomancer";
-                this.tabTechnomancer.Text = "Sprites & Complex Forms";
-                this.tabAdvancedPrograms.Name = "tabAdvancedPrograms";
-                this.tabAdvancedPrograms.Tag = "Tab_AdvancedPrograms";
-                this.tabAdvancedPrograms.Text = "Advanced Programs";
-                this.tabCritter.Name = "tabCritter";
-                this.tabCritter.Tag = "Tab_Critter";
-                this.tabCritter.Text = "Critter Powers";
-                this.tabInitiation.Name = "tabInitiation";
-                this.tabInitiation.Tag = "Tab_Initiation";
-                this.tabInitiation.Text = "Initiation & Submersion";
-                this.tabCyberware.Name = "tabCyberware";
-                this.tabCyberware.Tag = "Tab_Cyberware";
-                this.tabCyberware.Text = "Cyberware & Bioware";
-                this.tabStreetGear.Name = "tabStreetGear";
-                this.tabStreetGear.Tag = "Tab_StreetGear";
-                this.tabStreetGear.Text = "Street Gear";
-                this.tabVehicles.Name = "tabVehicles";
-                this.tabVehicles.Tag = "Tab_Vehicles";
-                this.tabVehicles.Text = "Vehicles & Drones";
-                this.tabCharacterInfo.Name = "tabCharacterInfo";
-                this.tabCharacterInfo.Tag = "Tab_CharacterInfo";
-                this.tabCharacterInfo.Text = "Character Info";
-                this.tabRelationships.Name = "tabRelationships";
-                this.tabRelationships.Tag = "String_Relationships";
-                this.tabRelationships.Text = "Relationships";
-                this.tabCharacterTabs.Controls.Add(this.tabCommon);
-                this.tabCharacterTabs.Controls.Add(this.tabSkills);
-                this.tabCharacterTabs.Controls.Add(this.tabLimits);
-                this.tabCharacterTabs.Controls.Add(this.tabMartialArts);
-                this.tabCharacterTabs.Controls.Add(this.tabMagician);
-                this.tabCharacterTabs.Controls.Add(this.tabAdept);
-                this.tabCharacterTabs.Controls.Add(this.tabTechnomancer);
-                this.tabCharacterTabs.Controls.Add(this.tabAdvancedPrograms);
-                this.tabCharacterTabs.Controls.Add(this.tabCritter);
-                this.tabCharacterTabs.Controls.Add(this.tabInitiation);
-                this.tabCharacterTabs.Controls.Add(this.tabCyberware);
-                this.tabCharacterTabs.Controls.Add(this.tabStreetGear);
-                this.tabCharacterTabs.Controls.Add(this.tabVehicles);
-                this.tabCharacterTabs.Controls.Add(this.tabCharacterInfo);
-                this.tabCharacterTabs.Controls.Add(this.tabRelationships);
-                this.tabCharacterTabs.Dock = System.Windows.Forms.DockStyle.Fill;
-                this.tabCharacterTabs.Name = "tabCharacterTabs";
-                this.tabCharacterTabs.SelectedTab = this.tabLimits;
-                this.tabCharacterTabs.SelectedIndexChanged += new System.EventHandler(this.OnTabsIndexChanged);
-                this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-                this.ClientSize = new System.Drawing.Size(1264, 681);
-                this.Controls.Add(this.splitMain);
-                this.Name = "CharacterCreate";
-                this.Text = "Chummer - Create New Character";
-                this.Activated += new System.EventHandler(this.CharacterCreate_Activated);
-                this.Deactivate += new System.EventHandler(this.CharacterCreate_Deactivate);
-                this.FormClosing += new System.Windows.Forms.FormClosingEventHandler(this.CharacterCreate_FormClosing);
-                this.Load += new System.EventHandler(this.CharacterCreate_Load);
-                this.splitMain.Panel1.ResumeLayout(false);
-                ((System.ComponentModel.ISupportInitialize)(this.splitMain)).EndInit();
-                this.splitMain.ResumeLayout(false);
-                this.tabLimits.ResumeLayout(false);
-                this.tabCharacterTabs.ResumeLayout(false);
-                this.ResumeLayout(false);
-                return;
-            }
-            if (GetType() == typeof(CharacterCreate))
-            {
                 this.components = new System.ComponentModel.Container();
                 System.Windows.Forms.TreeNode treeNode1 = new System.Windows.Forms.TreeNode("Selected Positive Qualities");
                 System.Windows.Forms.TreeNode treeNode2 = new System.Windows.Forms.TreeNode("Selected Negative Qualities");
@@ -18271,7 +18035,6 @@ namespace Chummer
                 this.PerformLayout();
 
             }
-        }
         #endregion
 
         private System.Windows.Forms.StatusStrip StatusStrip;
@@ -18280,13 +18043,13 @@ namespace Chummer
         private System.Windows.Forms.ToolStripStatusLabel tslKarmaRemainingLabel;
         private System.Windows.Forms.ToolStripStatusLabel tslKarmaRemaining;
         private LabelWithToolTip lblAttributes;
-        private System.Windows.Forms.TabControl tabCharacterTabs;
-        private System.Windows.Forms.TabPage tabCommon;
-        private System.Windows.Forms.TabPage tabMagician;
-        private System.Windows.Forms.TabPage tabAdept;
-        private System.Windows.Forms.TabPage tabTechnomancer;
-        private System.Windows.Forms.TabPage tabCyberware;
-        private System.Windows.Forms.TabPage tabStreetGear;
+        protected System.Windows.Forms.TabControl tabCharacterTabs;
+        protected System.Windows.Forms.TabPage tabCommon;
+        protected System.Windows.Forms.TabPage tabMagician;
+        protected System.Windows.Forms.TabPage tabAdept;
+        protected System.Windows.Forms.TabPage tabTechnomancer;
+        protected System.Windows.Forms.TabPage tabCyberware;
+        protected System.Windows.Forms.TabPage tabStreetGear;
         private System.Windows.Forms.TreeView treQualities;
         private System.Windows.Forms.Button cmdAddSpirit;
         private System.Windows.Forms.Button cmdAddSprite;
@@ -18405,7 +18168,7 @@ namespace Chummer
         private Chummer.NumericUpDownEx nudGearRating;
         private System.Windows.Forms.Label lblGearRatingLabel;
         private System.Windows.Forms.ContextMenuStrip cmsWeapon;
-        private System.Windows.Forms.TabPage tabVehicles;
+        protected System.Windows.Forms.TabPage tabVehicles;
         private System.Windows.Forms.ContextMenuStrip cmsArmor;
         private System.Windows.Forms.ToolStrip tsMain;
         private System.Windows.Forms.ContextMenuStrip cmsGear;
@@ -18426,11 +18189,11 @@ namespace Chummer
         private System.Windows.Forms.ContextMenuStrip cmsVehicle;
         private System.Windows.Forms.ContextMenuStrip cmsVehicleWeapon;
         private ColorableCheckBox chkArmorEquipped;
-        private System.Windows.Forms.TabPage tabMartialArts;
+        protected System.Windows.Forms.TabPage tabMartialArts;
         private System.Windows.Forms.TreeView treMartialArts;
         private System.Windows.Forms.Button cmdDeleteMartialArt;
         private System.Windows.Forms.ContextMenuStrip cmsMartialArts;
-        private System.Windows.Forms.TabPage tabCharacterInfo;
+        protected System.Windows.Forms.TabPage tabCharacterInfo;
         private System.Windows.Forms.TextBox txtSkin;
         private System.Windows.Forms.Label lblSkin;
         private System.Windows.Forms.TextBox txtWeight;
@@ -18474,7 +18237,7 @@ namespace Chummer
         private LabelWithToolTip lblAttributesBase;
         private LabelWithToolTip lblAttributesMetatype;
         private Chummer.ColorableToolStripSeparator tssFileMenu1;
-        private System.Windows.Forms.TabPage tabInitiation;
+        protected System.Windows.Forms.TabPage tabInitiation;
         private SplitButton cmdAddMetamagic;
         private System.Windows.Forms.Button cmdDeleteMetamagic;
         private System.Windows.Forms.Label lblInitiationBP;
@@ -18507,7 +18270,7 @@ namespace Chummer
         private System.Windows.Forms.Label lblWeaponRangeMediumLabel;
         private System.Windows.Forms.Label lblWeaponRangeShortLabel;
         private System.Windows.Forms.Label lblWeaponRangeLabel;
-        private System.Windows.Forms.TabPage tabCritter;
+        protected System.Windows.Forms.TabPage tabCritter;
         private LabelWithToolTip lblCritterPowerSource;
         private System.Windows.Forms.Label lblCritterPowerSourceLabel;
         private System.Windows.Forms.Label lblCritterPowerDuration;
@@ -18568,7 +18331,7 @@ namespace Chummer
         private System.Windows.Forms.Label lblSwim;
         private LabelWithToolTip lblSwimLabel;
         private System.Windows.Forms.Button cmdAddLocation;
-        private System.Windows.Forms.SplitContainer splitMain;
+        protected System.Windows.Forms.SplitContainer splitMain;
         private System.Windows.Forms.Label lblAlias;
         private System.Windows.Forms.Label lblCharacterName;
         private System.Windows.Forms.TextBox txtCharacterName;
@@ -18621,7 +18384,7 @@ namespace Chummer
         private LabelWithToolTip lblMatrixINICold;
         private System.Windows.Forms.Label lblMatrixINIColdLabel;
         private SplitButton cmdAddLifestyle;
-        private System.Windows.Forms.TabPage tabLimits;
+        protected System.Windows.Forms.TabPage tabLimits;
         private System.Windows.Forms.Label lblWeaponAccuracy;
         private System.Windows.Forms.Label lblWeaponAccuracyLabel;
         private SplitButton cmdAddMartialArt;
@@ -18749,15 +18512,15 @@ namespace Chummer
         private System.Windows.Forms.Label lblCyberlimbAGI;
         private System.Windows.Forms.Label lblCyberlimbSTRLabel;
         private System.Windows.Forms.Label lblCyberlimbAGILabel;
-        private System.Windows.Forms.TabPage tabSkills;
-        private UI.Skills.SkillsTabUserControl tabSkillsUc;
+        protected System.Windows.Forms.TabPage tabSkills;
+        protected UI.Skills.SkillsTabUserControl tabSkillsUc;
         private System.Windows.Forms.Button cmdCreateStackedFocus;
         private System.Windows.Forms.TreeView treFoci;
         private System.Windows.Forms.Label lblAINormalProgramsBP;
         private System.Windows.Forms.Label lblBuildAINormalPrograms;
         private System.Windows.Forms.Label lblAIAdvancedProgramsBP;
         private System.Windows.Forms.Label lblBuildAIAdvancedPrograms;
-        private System.Windows.Forms.TabPage tabAdvancedPrograms;
+        protected System.Windows.Forms.TabPage tabAdvancedPrograms;
         private System.Windows.Forms.Button cmdAddAIProgram;
         private System.Windows.Forms.Label lblAIProgramsRequires;
         private System.Windows.Forms.Label lblAIProgramsRequiresLabel;
@@ -18790,7 +18553,7 @@ namespace Chummer
         private System.Windows.Forms.Label lblWeaponAlternateRangeShort;
         private System.Windows.Forms.Button cmdCyberwareChangeMount;
         private System.Windows.Forms.ContextMenuStrip cmsGearAllowRename;
-        private System.Windows.Forms.TabPage tabRelationships;
+        protected System.Windows.Forms.TabPage tabRelationships;
         private System.Windows.Forms.Button cmdDeleteRelationship;
         private System.Windows.Forms.Label lblPrototypeTranshumanESSLabel;
         private System.Windows.Forms.Label lblPrototypeTranshumanESS;
@@ -18843,7 +18606,7 @@ namespace Chummer
         private System.Windows.Forms.TableLayoutPanel tlpCommon;
         private System.Windows.Forms.TableLayoutPanel tlpCommonLeftSide;
         private System.Windows.Forms.TextBox txtAlias;
-        private UI.Shared.LimitTabUserControl lmtControl;
+        protected UI.Shared.LimitTabUserControl lmtControl;
         private System.Windows.Forms.TableLayoutPanel tlpMartialArts;
         private System.Windows.Forms.TableLayoutPanel tlpInitiation;
         private System.Windows.Forms.TableLayoutPanel tlpCritter;
