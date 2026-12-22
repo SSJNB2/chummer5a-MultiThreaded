@@ -92,11 +92,6 @@ namespace Chummer
         {
             return;
         }
-        
-        // private Thread AdditionalWindows["Skills"].Thread;
-        // private Thread AdditionalWindows["Limits"].Thread;
-        // private CharacterCreateSkillsForm _skillsWindow = null;
-        // private CharacterCreateLimitsForm _limitsWindow = null;
 
         private readonly TaskCompletionSource<bool> _loadFinished = new TaskCompletionSource<bool>();
         private readonly TaskCompletionSource<bool> _skillsWindowPumping = new TaskCompletionSource<bool>();
@@ -153,6 +148,7 @@ namespace Chummer
                 tabPowerUc.MyToken = GenericToken;
             tabCharacterTabs.Selecting += (s, e) =>
             {
+                string name = e.TabPage.Name;
                 switch (e.TabPage.Text)
                 {
 
@@ -160,7 +156,7 @@ namespace Chummer
                         if (GetType() != typeof(CharacterCreate))
                         {
                             e.Cancel = true;
-                            ToggleVisibility(MainWindow);
+                            ToggleVisibility(MainWindow, "tabCommon");
                         }
                         break;
                     case ("Skills"):
@@ -172,15 +168,7 @@ namespace Chummer
                                 : (CharacterCreateSkillsForm)(MainWindow.AdditionalWindows["Skills"].Form);
                             if (skillsWindow != null && !skillsWindow.IsDisposed)
                             {
-                                if (MainWindow != null)
-                                {
-                                    MainWindow.AdditionalWindows["Skills"].Form.AllowVisible();
-                                }
-                                else
-                                {
-                                    AdditionalWindows["Skills"].Form.AllowVisible();
-                                }
-                                ToggleVisibility(skillsWindow);
+                                ToggleVisibility(skillsWindow, name);
                             }
                             else if (GetType() == typeof(CharacterCreate))
                             {
@@ -197,15 +185,7 @@ namespace Chummer
                                 : (CharacterCreateLimitsForm)(MainWindow.AdditionalWindows["Limits"].Form);
                             if (limitsWindow != null && !limitsWindow.IsDisposed)
                             {
-                                if (MainWindow != null)
-                                {
-                                    MainWindow.AdditionalWindows["Limits"].Form.AllowVisible();
-                                }
-                                else
-                                {
-                                    AdditionalWindows["Limits"].Form.AllowVisible();
-                                }
-                                ToggleVisibility(limitsWindow);
+                                ToggleVisibility(limitsWindow, name);
                             }
                             else if (GetType() == typeof(CharacterCreate))
                             {
@@ -217,15 +197,17 @@ namespace Chummer
             };
         }
 
-        private void ToggleVisibility(CharacterCreate form)
+        private void ToggleVisibility(CharacterCreate form, string name)
         {
             BeginInvoke ((Action)(() =>
             {
                 form.BeginInvoke((Action)(() => 
                 {
+                    form.AllowVisible();
                     form.Show();
                     form.Activate();
                     form.BringToFront();
+                    form.TabCharacterTabs.SelectedTab = form.TabCharacterTabs.TabPages[name];
                     if (form.MdiParent != null)
                     {
                         form.MdiParent.Show();
@@ -235,7 +217,7 @@ namespace Chummer
                 }));
             }));
         }
-        // attempt at creating a separate windows for the skills tab
+
         private void InitSkillsWindow()
         {
             if (AdditionalWindows["Skills"].Thread != null && AdditionalWindows["Skills"].Thread.IsAlive || GetType() != typeof(CharacterCreate))
@@ -245,20 +227,9 @@ namespace Chummer
             CharacterCreateSkillsForm skillsWindow = null;
             AdditionalWindows["Skills"].Thread = new Thread(() =>
             {
-                // skillsWindow = new CharacterCreateSkillsForm(CharacterObject);
-                // Log.Debug("Skills thread constructor returned");
                 AdditionalWindows["Skills"].Form = new CharacterCreateSkillsForm(CharacterObject);
                 AdditionalWindows["Skills"].Form.MainWindow = this;
                 Log.Debug("Skills thread MainWindow set");
-                // AdditionalWindows["Skills"].Form.Shown += (s, e) => 
-                // {
-                //     skillsWindow.TabCharacterTabs.SelectedTab = skillsWindow.TabCharacterTabs.TabPages["tabSkills"];
-                //     if (!SkillsWindowShown)
-                //     {
-                //         SkillsWindowShown = true;
-                //         skillsWindow.SendToBack();
-                //     }
-                // };
                 Log.Debug("Skills thread Application.Run enter");
                 Application.Run(AdditionalWindows["Skills"].Form);
                 Log.Debug("Skills thread Application.Run exit");
@@ -276,24 +247,11 @@ namespace Chummer
             CharacterCreateLimitsForm limitsWindow = null;
             AdditionalWindows["Limits"].Thread = new Thread(() =>
             {
-                // limitsWindow = new CharacterCreateLimitsForm(CharacterObject);
-                // Log.Debug("Limits thread constructor returned");
-                // limitsWindow.MainWindow = this;
                 AdditionalWindows["Limits"].Form = new CharacterCreateLimitsForm(CharacterObject);
                 AdditionalWindows["Limits"].Form.MainWindow = this;
                 Log.Debug("Limits thread MainWindow set");
-                // limitsWindow.Shown += (s, e) => 
-                // {
-                //     limitsWindow.TabCharacterTabs.SelectedTab = limitsWindow.TabCharacterTabs.TabPages["tabLimits"];
-                //     if (!LimitsWindowShown)
-                //     {
-                //         LimitsWindowShown = true;
-                //         limitsWindow.SendToBack();
-                //     }
-                // };
                 Log.Debug("Limits thread Application.Run enter");
                 Application.Run(AdditionalWindows["Limits"].Form);
-                // this.BringToFront();
                 Log.Debug("Limits thread Application.Run exit");
             });
             AdditionalWindows["Limits"].Thread.SetApartmentState(ApartmentState.STA);
@@ -405,13 +363,8 @@ namespace Chummer
             ConstructorCommon();
             if (GetType() == typeof(CharacterCreate))
             {
-                void InitAdditionalWindows() 
-                {
-                    InitSkillsWindow();
-                    InitLimitsWindow();
-                }
-                Task InitAdditionalWindowsTask = new Task(InitAdditionalWindows);
-                InitAdditionalWindowsTask.Start();
+                InitSkillsWindow();
+                InitLimitsWindow();
             }
             Font fntSource = treQualities != null ? treQualities.Font : Font;
             _fntNormal = new Font(fntSource, FontStyle.Regular);
@@ -652,9 +605,45 @@ namespace Chummer
             });
             SubscribeToResize.Start();
             Log.Debug("CharacterCreate constructor finished for nonempty character");
+            Task ToggleSkillsVisibilityTask = new Task(async () =>
+            {
+                while (true)
+                {
+                    await Task.Delay(50);
+                    if (AdditionalWindows["Skills"].Form != null && AdditionalWindows["Skills"].Form.IsHandleCreated)
+                    {
+                        AdditionalWindows["Skills"].Form.Invoke((Action)(() => 
+                        {
+                            ToggleVisibility(AdditionalWindows["Skills"].Form, AdditionalWindows["Skills"].Form.TabCharacterTabs.SelectedTab.Name);
+                            AdditionalWindows["Skills"].Form.SendToBack();
+                        }));
+                        this.BeginInvoke((Action)(() => BringToFront()));
+                        break;
+                    }
+                }
+            });
+            Task ToggleLimitsVisibilityTask = new Task(async () =>
+            {
+                while (true)
+                {
+                    await Task.Delay(50);
+                    if (AdditionalWindows["Limits"].Form != null && AdditionalWindows["Limits"].Form.IsHandleCreated)
+                    {
+                        AdditionalWindows["Limits"].Form.Invoke((Action)(() => 
+                        {
+                            ToggleVisibility(AdditionalWindows["Limits"].Form, AdditionalWindows["Limits"].Form.TabCharacterTabs.SelectedTab.Name);
+                            AdditionalWindows["Limits"].Form.SendToBack();
+                        }));
+                        this.BeginInvoke((Action)(() => BringToFront()));
+                        break;
+                    }
+                }
+            });
+            ToggleSkillsVisibilityTask.Start();
+            ToggleLimitsVisibilityTask.Start();
         }
 
-        private async void TreeView_KeyDown(object sender, KeyEventArgs e)
+        protected async void TreeView_KeyDown(object sender, KeyEventArgs e)
         {
             if (sender is TreeView treView && e.KeyCode == Keys.Delete)
             {
@@ -670,7 +659,7 @@ namespace Chummer
             }
         }
 
-        private void TreeView_ItemDrag(object sender, ItemDragEventArgs e)
+        protected void TreeView_ItemDrag(object sender, ItemDragEventArgs e)
         {
             if (!(sender is TreeView treView))
                 return;
@@ -706,7 +695,7 @@ namespace Chummer
             DoDragDrop(e.Item, DragDropEffects.Move);
         }
 
-        private async void TreeView_DragDrop(object sender, DragEventArgs e)
+        protected async void TreeView_DragDrop(object sender, DragEventArgs e)
         {
             if (!(sender is TreeView treView))
                 return;
@@ -729,7 +718,7 @@ namespace Chummer
             }
         }
 
-        private void TreeView_MouseDown(object sender, MouseEventArgs e)
+        protected void TreeView_MouseDown(object sender, MouseEventArgs e)
         {
             // Generic event for all TreeViews to allow right-clicking to select a TreeNode so the proper ContextMenu is shown.
             //if (e.Button == System.Windows.Forms.MouseButtons.Right)
@@ -759,12 +748,12 @@ namespace Chummer
             }
         }
 
-        private void TreeView_DragEnter(object _, DragEventArgs e)
+        protected void TreeView_DragEnter(object _, DragEventArgs e)
         {
             e.Effect = DragDropEffects.Move;
         }
 
-        private void TreeView_DragOver(object sender, DragEventArgs e)
+        protected void TreeView_DragOver(object sender, DragEventArgs e)
         {
             if (!(sender is TreeView treView))
                 return;
@@ -3574,7 +3563,7 @@ namespace Chummer
 
         #region Menu Events
 
-        private async void mnuFileSave_Click(object _, EventArgs e)
+        protected async void mnuFileSave_Click(object _, EventArgs e)
         {
             try
             {
@@ -3587,7 +3576,7 @@ namespace Chummer
             }
         }
 
-        private async void mnuFileSaveAs_Click(object _, EventArgs e)
+        protected async void mnuFileSaveAs_Click(object _, EventArgs e)
         {
             try
             {
@@ -3600,7 +3589,7 @@ namespace Chummer
             }
         }
 
-        private async void mnuFileSaveAsCreated_Click(object _, EventArgs e)
+        protected async void mnuFileSaveAsCreated_Click(object _, EventArgs e)
         {
             try
             {
@@ -3613,7 +3602,7 @@ namespace Chummer
             }
         }
 
-        private async void mnuFilePrint_Click(object _, EventArgs e)
+        protected async void mnuFilePrint_Click(object _, EventArgs e)
         {
             try
             {
@@ -3625,12 +3614,12 @@ namespace Chummer
             }
         }
 
-        private void mnuFileClose_Click(object _, EventArgs e)
+        protected void mnuFileClose_Click(object _, EventArgs e)
         {
             Close();
         }
 
-        private async void mnuSpecialAddPACKSKit_Click(object _, EventArgs e)
+        protected async void mnuSpecialAddPACKSKit_Click(object _, EventArgs e)
         {
             try
             {
@@ -3646,7 +3635,7 @@ namespace Chummer
             }
         }
 
-        private async void mnuSpecialCreatePACKSKit_Click(object _, EventArgs e)
+        protected async void mnuSpecialCreatePACKSKit_Click(object _, EventArgs e)
         {
             try
             {
@@ -3658,7 +3647,7 @@ namespace Chummer
             }
         }
 
-        private async void mnuSpecialChangeMetatype_Click(object _, EventArgs e)
+        protected async void mnuSpecialChangeMetatype_Click(object _, EventArgs e)
         {
             try
             {
@@ -3670,7 +3659,7 @@ namespace Chummer
             }
         }
 
-        private async void mnuSpecialChangeOptions_Click(object _, EventArgs e)
+        protected async void mnuSpecialChangeOptions_Click(object _, EventArgs e)
         {
             try
             {
@@ -3695,7 +3684,7 @@ namespace Chummer
             }
         }
 
-        private async void mnuSpecialCyberzombie_Click(object _, EventArgs e)
+        protected async void mnuSpecialCyberzombie_Click(object _, EventArgs e)
         {
             try
             {
@@ -3707,7 +3696,7 @@ namespace Chummer
             }
         }
 
-        private async void mnuSpecialAddCyberwareSuite_Click(object _, EventArgs e)
+        protected async void mnuSpecialAddCyberwareSuite_Click(object _, EventArgs e)
         {
             try
             {
@@ -3719,7 +3708,7 @@ namespace Chummer
             }
         }
 
-        private async void mnuSpecialAddBiowareSuite_Click(object _, EventArgs e)
+        protected async void mnuSpecialAddBiowareSuite_Click(object _, EventArgs e)
         {
             try
             {
@@ -3731,7 +3720,7 @@ namespace Chummer
             }
         }
 
-        private async void mnuSpecialCreateCyberwareSuite_Click(object _, EventArgs e)
+        protected async void mnuSpecialCreateCyberwareSuite_Click(object _, EventArgs e)
         {
             try
             {
@@ -3743,7 +3732,7 @@ namespace Chummer
             }
         }
 
-        private async void mnuSpecialCreateBiowareSuite_Click(object _, EventArgs e)
+        protected async void mnuSpecialCreateBiowareSuite_Click(object _, EventArgs e)
         {
             try
             {
@@ -3755,7 +3744,7 @@ namespace Chummer
             }
         }
 
-        private async void mnuSpecialReapplyImprovements_Click(object _, EventArgs e)
+        protected async void mnuSpecialReapplyImprovements_Click(object _, EventArgs e)
         {
             try
             {
@@ -3778,7 +3767,7 @@ namespace Chummer
             }
         }
 
-        private async void tsQualityReapplyImprovements_Click(object _, EventArgs e)
+        protected async void tsQualityReapplyImprovements_Click(object _, EventArgs e)
         {
             try
             {
@@ -3797,7 +3786,7 @@ namespace Chummer
             }
         }
 
-        private async void tsCyberwareReapplyImprovements_Click(object _, EventArgs e)
+        protected async void tsCyberwareReapplyImprovements_Click(object _, EventArgs e)
         {
             try
             {
@@ -3816,7 +3805,7 @@ namespace Chummer
             }
         }
 
-        private async void tsArmorReapplyImprovements_Click(object _, EventArgs e)
+        protected async void tsArmorReapplyImprovements_Click(object _, EventArgs e)
         {
             try
             {
@@ -3835,7 +3824,7 @@ namespace Chummer
             }
         }
 
-        private async void tsWeaponReapplyImprovements_Click(object _, EventArgs e)
+        protected async void tsWeaponReapplyImprovements_Click(object _, EventArgs e)
         {
             try
             {
@@ -3854,7 +3843,7 @@ namespace Chummer
             }
         }
 
-        private async void tsGearReapplyImprovements_Click(object _, EventArgs e)
+        protected async void tsGearReapplyImprovements_Click(object _, EventArgs e)
         {
             try
             {
@@ -3873,7 +3862,7 @@ namespace Chummer
             }
         }
 
-        private async void tsMartialArtsReapplyImprovements_Click(object _, EventArgs e)
+        protected async void tsMartialArtsReapplyImprovements_Click(object _, EventArgs e)
         {
             try
             {
@@ -3892,7 +3881,7 @@ namespace Chummer
             }
         }
 
-        private async void tsSpellReapplyImprovements_Click(object _, EventArgs e)
+        protected async void tsSpellReapplyImprovements_Click(object _, EventArgs e)
         {
             try
             {
@@ -3911,7 +3900,7 @@ namespace Chummer
             }
         }
 
-        private async void tsComplexFormReapplyImprovements_Click(object _, EventArgs e)
+        protected async void tsComplexFormReapplyImprovements_Click(object _, EventArgs e)
         {
             try
             {
@@ -3930,7 +3919,7 @@ namespace Chummer
             }
         }
 
-        private async void tsAIProgramReapplyImprovements_Click(object _, EventArgs e)
+        protected async void tsAIProgramReapplyImprovements_Click(object _, EventArgs e)
         {
             try
             {
@@ -3949,7 +3938,7 @@ namespace Chummer
             }
         }
 
-        private async void tsCritterPowersReapplyImprovements_Click(object _, EventArgs e)
+        protected async void tsCritterPowersReapplyImprovements_Click(object _, EventArgs e)
         {
             try
             {
@@ -3968,7 +3957,7 @@ namespace Chummer
             }
         }
 
-        private async void tsMetamagicReapplyImprovements_Click(object _, EventArgs e)
+        protected async void tsMetamagicReapplyImprovements_Click(object _, EventArgs e)
         {
             try
             {
@@ -4853,7 +4842,7 @@ namespace Chummer
             await SetDirty(true, token).ConfigureAwait(false);
         }
 
-        private async void mnuEditCopy_Click(object _, EventArgs e)
+        protected async void mnuEditCopy_Click(object _, EventArgs e)
         {
             try
             {
@@ -4911,7 +4900,7 @@ namespace Chummer
             }
         }
 
-        private async void mnuEditPaste_Click(object _, EventArgs e)
+        protected async void mnuEditPaste_Click(object _, EventArgs e)
         {
             object objSelectedObject = null;
             try
@@ -5299,7 +5288,7 @@ namespace Chummer
             }
         }
 
-        private async void mnuSpecialConvertToFreeSprite_Click(object _, EventArgs e)
+        protected async void mnuSpecialConvertToFreeSprite_Click(object _, EventArgs e)
         {
             try
             {
@@ -5327,7 +5316,7 @@ namespace Chummer
 
         #region Martial Tab Control Events
 
-        private async void treMartialArts_AfterSelect(object sender, TreeViewEventArgs e)
+        protected async void treMartialArts_AfterSelect(object sender, TreeViewEventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -5391,7 +5380,7 @@ namespace Chummer
 
         #region Button Events
 
-        private async void cmdAddSpell_Click(object _, EventArgs e)
+        protected async void cmdAddSpell_Click(object _, EventArgs e)
         {
             try
             {
@@ -5464,7 +5453,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdDeleteSpell_Click(object _, EventArgs e)
+        protected async void cmdDeleteSpell_Click(object _, EventArgs e)
         {
             try
             {
@@ -5478,7 +5467,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdAddSpirit_Click(object _, EventArgs e)
+        protected async void cmdAddSpirit_Click(object _, EventArgs e)
         {
             try
             {
@@ -5490,7 +5479,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdAddSprite_Click(object _, EventArgs e)
+        protected async void cmdAddSprite_Click(object _, EventArgs e)
         {
             try
             {
@@ -5502,7 +5491,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdAddContact_Click(object _, EventArgs e)
+        protected async void cmdAddContact_Click(object _, EventArgs e)
         {
             try
             {
@@ -5514,7 +5503,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdAddEnemy_Click(object _, EventArgs e)
+        protected async void cmdAddEnemy_Click(object _, EventArgs e)
         {
             try
             {
@@ -5526,7 +5515,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdAddPet_Click(object _, EventArgs e)
+        protected async void cmdAddPet_Click(object _, EventArgs e)
         {
             try
             {
@@ -5538,7 +5527,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdAddCyberware_Click(object _, EventArgs e)
+        protected async void cmdAddCyberware_Click(object _, EventArgs e)
         {
             try
             {
@@ -5555,7 +5544,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdDeleteCyberware_Click(object _, EventArgs e)
+        protected async void cmdDeleteCyberware_Click(object _, EventArgs e)
         {
             try
             {
@@ -5569,7 +5558,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdAddComplexForm_Click(object _, EventArgs e)
+        protected async void cmdAddComplexForm_Click(object _, EventArgs e)
         {
             try
             {
@@ -5650,7 +5639,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdAddAIProgram_Click(object _, EventArgs e)
+        protected async void cmdAddAIProgram_Click(object _, EventArgs e)
         {
             try
             {
@@ -5727,7 +5716,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdDeleteArmor_Click(object _, EventArgs e)
+        protected async void cmdDeleteArmor_Click(object _, EventArgs e)
         {
             try
             {
@@ -5741,7 +5730,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdAddBioware_Click(object _, EventArgs e)
+        protected async void cmdAddBioware_Click(object _, EventArgs e)
         {
             try
             {
@@ -5758,7 +5747,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdAddWeapon_Click(object _, EventArgs e)
+        protected async void cmdAddWeapon_Click(object _, EventArgs e)
         {
             try
             {
@@ -5840,7 +5829,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdDeleteWeapon_Click(object _, EventArgs e)
+        protected async void cmdDeleteWeapon_Click(object _, EventArgs e)
         {
             try
             {
@@ -5854,7 +5843,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdAddLifestyle_Click(object _, EventArgs e)
+        protected async void cmdAddLifestyle_Click(object _, EventArgs e)
         {
             try
             {
@@ -5910,7 +5899,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdDeleteLifestyle_Click(object _, EventArgs e)
+        protected async void cmdDeleteLifestyle_Click(object _, EventArgs e)
         {
             try
             {
@@ -5924,7 +5913,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdAddGear_Click(object _, EventArgs e)
+        protected async void cmdAddGear_Click(object _, EventArgs e)
         {
             try
             {
@@ -5947,7 +5936,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdDeleteGear_Click(object _, EventArgs e)
+        protected async void cmdDeleteGear_Click(object _, EventArgs e)
         {
             try
             {
@@ -6020,7 +6009,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdAddVehicle_Click(object _, EventArgs e)
+        protected async void cmdAddVehicle_Click(object _, EventArgs e)
         {
             try
             {
@@ -6038,7 +6027,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdDeleteVehicle_Click(object _, EventArgs e)
+        protected async void cmdDeleteVehicle_Click(object _, EventArgs e)
         {
             try
             {
@@ -6052,7 +6041,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdAddMartialArt_Click(object _, EventArgs e)
+        protected async void cmdAddMartialArt_Click(object _, EventArgs e)
         {
             try
             {
@@ -6072,7 +6061,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdDeleteMartialArt_Click(object _, EventArgs e)
+        protected async void cmdDeleteMartialArt_Click(object _, EventArgs e)
         {
             try
             {
@@ -6086,7 +6075,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdAddMugshot_Click(object _, EventArgs e)
+        protected async void cmdAddMugshot_Click(object _, EventArgs e)
         {
             try
             {
@@ -6110,7 +6099,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdDeleteMugshot_Click(object _, EventArgs e)
+        protected async void cmdDeleteMugshot_Click(object _, EventArgs e)
         {
             try
             {
@@ -6155,7 +6144,7 @@ namespace Chummer
             }
         }
 
-        private async void nudMugshotIndex_ValueChanged(object _, EventArgs e)
+        protected async void nudMugshotIndex_ValueChanged(object _, EventArgs e)
         {
             try
             {
@@ -6202,7 +6191,7 @@ namespace Chummer
             }
         }
 
-        private async void chkIsMainMugshot_CheckedChanged(object _, EventArgs e)
+        protected async void chkIsMainMugshot_CheckedChanged(object _, EventArgs e)
         {
             try
             {
@@ -6234,7 +6223,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdAddMetamagic_Click(object _, EventArgs e)
+        protected async void cmdAddMetamagic_Click(object _, EventArgs e)
         {
             try
             {
@@ -6354,7 +6343,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdDeleteMetamagic_Click(object _, EventArgs e)
+        protected async void cmdDeleteMetamagic_Click(object _, EventArgs e)
         {
             try
             {
@@ -6368,7 +6357,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdAddCritterPower_Click(object _, EventArgs e)
+        protected async void cmdAddCritterPower_Click(object _, EventArgs e)
         {
             try
             {
@@ -6415,7 +6404,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdDeleteCritterPower_Click(object _, EventArgs e)
+        protected async void cmdDeleteCritterPower_Click(object _, EventArgs e)
         {
             try
             {
@@ -6429,7 +6418,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdDeleteComplexForm_Click(object _, EventArgs e)
+        protected async void cmdDeleteComplexForm_Click(object _, EventArgs e)
         {
             try
             {
@@ -6443,7 +6432,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdDeleteAIProgram_Click(object _, EventArgs e)
+        protected async void cmdDeleteAIProgram_Click(object _, EventArgs e)
         {
             try
             {
@@ -6457,7 +6446,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdLifeModule_Click(object _, EventArgs e)
+        protected async void cmdLifeModule_Click(object _, EventArgs e)
         {
             try
             {
@@ -6558,7 +6547,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdAddQuality_Click(object _, EventArgs e)
+        protected async void cmdAddQuality_Click(object _, EventArgs e)
         {
             try
             {
@@ -6961,7 +6950,7 @@ namespace Chummer
             return true;
         }
 
-        private async void cmdDeleteQuality_Click(object _, EventArgs e)
+        protected async void cmdDeleteQuality_Click(object _, EventArgs e)
         {
             try
             {
@@ -7018,7 +7007,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdAddLocation_Click(object _, EventArgs e)
+        protected async void cmdAddLocation_Click(object _, EventArgs e)
         {
             try
             {
@@ -7046,7 +7035,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdAddWeaponLocation_Click(object _, EventArgs e)
+        protected async void cmdAddWeaponLocation_Click(object _, EventArgs e)
         {
             try
             {
@@ -7074,7 +7063,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdCreateStackedFocus_Click(object _, EventArgs e)
+        protected async void cmdCreateStackedFocus_Click(object _, EventArgs e)
         {
             try
             {
@@ -7190,7 +7179,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdAddArmor_Click(object _, EventArgs e)
+        protected async void cmdAddArmor_Click(object _, EventArgs e)
         {
             try
             {
@@ -7279,7 +7268,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdAddArmorBundle_Click(object _, EventArgs e)
+        protected async void cmdAddArmorBundle_Click(object _, EventArgs e)
         {
             try
             {
@@ -7307,7 +7296,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdArmorEquipAll_Click(object _, EventArgs e)
+        protected async void cmdArmorEquipAll_Click(object _, EventArgs e)
         {
             try
             {
@@ -7353,7 +7342,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdArmorUnEquipAll_Click(object _, EventArgs e)
+        protected async void cmdArmorUnEquipAll_Click(object _, EventArgs e)
         {
             try
             {
@@ -7399,7 +7388,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdAddVehicleLocation_Click(object _, EventArgs e)
+        protected async void cmdAddVehicleLocation_Click(object _, EventArgs e)
         {
             try
             {
@@ -7455,7 +7444,7 @@ namespace Chummer
 
         #region ContextMenu Events
 
-        private async void InitiationContextMenu_Opening(object sender, CancelEventArgs e)
+        protected async void InitiationContextMenu_Opening(object sender, CancelEventArgs e)
         {
             try
             {
@@ -7484,7 +7473,7 @@ namespace Chummer
             }
         }
 
-        private async void tsCyberwareAddAsPlugin_Click(object _, EventArgs e)
+        protected async void tsCyberwareAddAsPlugin_Click(object _, EventArgs e)
         {
             try
             {
@@ -7506,7 +7495,7 @@ namespace Chummer
             }
         }
 
-        private async void tsVehicleCyberwareAddAsPlugin_Click(object _, EventArgs e)
+        protected async void tsVehicleCyberwareAddAsPlugin_Click(object _, EventArgs e)
         {
             try
             {
@@ -7528,7 +7517,7 @@ namespace Chummer
             }
         }
 
-        private async void tsWeaponAddAccessory_Click(object _, EventArgs e)
+        protected async void tsWeaponAddAccessory_Click(object _, EventArgs e)
         {
             try
             {
@@ -7586,7 +7575,7 @@ namespace Chummer
             }
         }
 
-        private async void tsAddArmorMod_Click(object _, EventArgs e)
+        protected async void tsAddArmorMod_Click(object _, EventArgs e)
         {
             try
             {
@@ -7709,7 +7698,7 @@ namespace Chummer
             }
         }
 
-        private async void tsGearAddAsPlugin_Click(object _, EventArgs e)
+        protected async void tsGearAddAsPlugin_Click(object _, EventArgs e)
         {
             try
             {
@@ -7739,7 +7728,7 @@ namespace Chummer
             }
         }
 
-        private async void tsVehicleAddWeaponMount_Click(object _, EventArgs e)
+        protected async void tsVehicleAddWeaponMount_Click(object _, EventArgs e)
         {
             try
             {
@@ -7772,7 +7761,7 @@ namespace Chummer
             }
         }
 
-        private async void tsVehicleAddMod_Click(object _, EventArgs e)
+        protected async void tsVehicleAddMod_Click(object _, EventArgs e)
         {
             try
             {
@@ -7808,7 +7797,7 @@ namespace Chummer
             }
         }
 
-        private async void tsVehicleAddWeaponWeapon_Click(object _, EventArgs e)
+        protected async void tsVehicleAddWeaponWeapon_Click(object _, EventArgs e)
         {
             try
             {
@@ -7868,7 +7857,7 @@ namespace Chummer
             }
         }
 
-        private async void tsVehicleAddWeaponAccessory_Click(object _, EventArgs e)
+        protected async void tsVehicleAddWeaponAccessory_Click(object _, EventArgs e)
         {
             try
             {
@@ -7915,7 +7904,7 @@ namespace Chummer
             }
         }
 
-        private async void tsVehicleAddUnderbarrelWeapon_Click(object _, EventArgs e)
+        protected async void tsVehicleAddUnderbarrelWeapon_Click(object _, EventArgs e)
         {
             try
             {
@@ -7939,7 +7928,7 @@ namespace Chummer
             }
         }
 
-        private async void tsMartialArtsAddTechnique_Click(object _, EventArgs e)
+        protected async void tsMartialArtsAddTechnique_Click(object _, EventArgs e)
         {
             try
             {
@@ -8018,7 +8007,7 @@ namespace Chummer
             }
         }
 
-        private async void tsVehicleAddGear_Click(object _, EventArgs e)
+        protected async void tsVehicleAddGear_Click(object _, EventArgs e)
         {
             try
             {
@@ -8055,7 +8044,7 @@ namespace Chummer
             }
         }
 
-        private async void tsVehicleSensorAddAsPlugin_Click(object _, EventArgs e)
+        protected async void tsVehicleSensorAddAsPlugin_Click(object _, EventArgs e)
         {
             try
             {
@@ -8197,7 +8186,7 @@ namespace Chummer
             }
         }
 
-        private async void tsVehicleGearNotes_Click(object _, EventArgs e)
+        protected async void tsVehicleGearNotes_Click(object _, EventArgs e)
         {
             try
             {
@@ -8240,7 +8229,7 @@ namespace Chummer
             }
         }
 
-        private async void tsAdvancedLifestyle_Click(object _, EventArgs e)
+        protected async void tsAdvancedLifestyle_Click(object _, EventArgs e)
         {
             try
             {
@@ -8296,7 +8285,7 @@ namespace Chummer
             }
         }
 
-        private async void tsWeaponName_Click(object _, EventArgs e)
+        protected async void tsWeaponName_Click(object _, EventArgs e)
         {
             try
             {
@@ -8355,7 +8344,7 @@ namespace Chummer
             }
         }
 
-        private async void tsGearName_Click(object _, EventArgs e)
+        protected async void tsGearName_Click(object _, EventArgs e)
         {
             try
             {
@@ -8407,7 +8396,7 @@ namespace Chummer
             }
         }
 
-        private async void tsWeaponAddUnderbarrel_Click(object _, EventArgs e)
+        protected async void tsWeaponAddUnderbarrel_Click(object _, EventArgs e)
         {
             try
             {
@@ -8440,7 +8429,7 @@ namespace Chummer
             }
         }
 
-        private async void tsGearRename_Click(object _, EventArgs e)
+        protected async void tsGearRename_Click(object _, EventArgs e)
         {
             try
             {
@@ -8472,7 +8461,7 @@ namespace Chummer
             }
         }
 
-        private async void tsArmorLocationAddArmor_Click(object _, EventArgs e)
+        protected async void tsArmorLocationAddArmor_Click(object _, EventArgs e)
         {
             try
             {
@@ -8484,7 +8473,7 @@ namespace Chummer
             }
         }
 
-        private async void tsAddArmorGear_Click(object _, EventArgs e)
+        protected async void tsAddArmorGear_Click(object _, EventArgs e)
         {
             try
             {
@@ -8513,7 +8502,7 @@ namespace Chummer
             }
         }
 
-        private async void tsArmorGearAddAsPlugin_Click(object _, EventArgs e)
+        protected async void tsArmorGearAddAsPlugin_Click(object _, EventArgs e)
         {
             try
             {
@@ -8561,7 +8550,7 @@ namespace Chummer
             }
         }
 
-        private async void tsArmorNotes_Click(object _, EventArgs e)
+        protected async void tsArmorNotes_Click(object _, EventArgs e)
         {
             try
             {
@@ -8575,7 +8564,7 @@ namespace Chummer
             }
         }
 
-        private async void tsWeaponNotes_Click(object _, EventArgs e)
+        protected async void tsWeaponNotes_Click(object _, EventArgs e)
         {
             try
             {
@@ -8589,7 +8578,7 @@ namespace Chummer
             }
         }
 
-        private async void tsCyberwareNotes_Click(object _, EventArgs e)
+        protected async void tsCyberwareNotes_Click(object _, EventArgs e)
         {
             try
             {
@@ -8603,7 +8592,7 @@ namespace Chummer
             }
         }
 
-        private async void tsVehicleNotes_Click(object _, EventArgs e)
+        protected async void tsVehicleNotes_Click(object _, EventArgs e)
         {
             try
             {
@@ -8617,7 +8606,7 @@ namespace Chummer
             }
         }
 
-        private async void tsQualityNotes_Click(object _, EventArgs e)
+        protected async void tsQualityNotes_Click(object _, EventArgs e)
         {
             try
             {
@@ -8631,7 +8620,7 @@ namespace Chummer
             }
         }
 
-        private async void tsMartialArtsNotes_Click(object _, EventArgs e)
+        protected async void tsMartialArtsNotes_Click(object _, EventArgs e)
         {
             try
             {
@@ -8645,7 +8634,7 @@ namespace Chummer
             }
         }
 
-        private async void tsSpellNotes_Click(object _, EventArgs e)
+        protected async void tsSpellNotes_Click(object _, EventArgs e)
         {
             try
             {
@@ -8659,7 +8648,7 @@ namespace Chummer
             }
         }
 
-        private async void tsComplexFormNotes_Click(object _, EventArgs e)
+        protected async void tsComplexFormNotes_Click(object _, EventArgs e)
         {
             try
             {
@@ -8673,7 +8662,7 @@ namespace Chummer
             }
         }
 
-        private async void tsAIProgramNotes_Click(object _, EventArgs e)
+        protected async void tsAIProgramNotes_Click(object _, EventArgs e)
         {
             try
             {
@@ -8687,7 +8676,7 @@ namespace Chummer
             }
         }
 
-        private async void tsCritterPowersNotes_Click(object _, EventArgs e)
+        protected async void tsCritterPowersNotes_Click(object _, EventArgs e)
         {
             try
             {
@@ -8701,7 +8690,7 @@ namespace Chummer
             }
         }
 
-        private async void tsMetamagicNotes_Click(object _, EventArgs e)
+        protected async void tsMetamagicNotes_Click(object _, EventArgs e)
         {
             try
             {
@@ -8715,7 +8704,7 @@ namespace Chummer
             }
         }
 
-        private async void tsGearNotes_Click(object _, EventArgs e)
+        protected async void tsGearNotes_Click(object _, EventArgs e)
         {
             try
             {
@@ -8729,7 +8718,7 @@ namespace Chummer
             }
         }
 
-        private async void tsLifestyleNotes_Click(object _, EventArgs e)
+        protected async void tsLifestyleNotes_Click(object _, EventArgs e)
         {
             try
             {
@@ -8743,7 +8732,7 @@ namespace Chummer
             }
         }
 
-        private async void tsWeaponMountLocation_Click(object _, EventArgs e)
+        protected async void tsWeaponMountLocation_Click(object _, EventArgs e)
         {
             try
             {
@@ -8777,7 +8766,7 @@ namespace Chummer
             }
         }
 
-        private async void tsVehicleName_Click(object _, EventArgs e)
+        protected async void tsVehicleName_Click(object _, EventArgs e)
         {
             try
             {
@@ -8835,7 +8824,7 @@ namespace Chummer
             }
         }
 
-        private async void tsVehicleAddCyberware_Click(object _, EventArgs e)
+        protected async void tsVehicleAddCyberware_Click(object _, EventArgs e)
         {
             try
             {
@@ -8847,7 +8836,7 @@ namespace Chummer
             }
         }
 
-        private async void tsArmorName_Click(object _, EventArgs e)
+        protected async void tsArmorName_Click(object _, EventArgs e)
         {
             try
             {
@@ -8906,7 +8895,7 @@ namespace Chummer
             }
         }
 
-        private async void tsLifestyleName_Click(object _, EventArgs e)
+        protected async void tsLifestyleName_Click(object _, EventArgs e)
         {
             try
             {
@@ -8951,7 +8940,7 @@ namespace Chummer
             }
         }
 
-        private async void tsGearRenameLocation_Click(object _, EventArgs e)
+        protected async void tsGearRenameLocation_Click(object _, EventArgs e)
         {
             try
             {
@@ -8987,7 +8976,7 @@ namespace Chummer
             }
         }
 
-        private async void tsWeaponRenameLocation_Click(object _, EventArgs e)
+        protected async void tsWeaponRenameLocation_Click(object _, EventArgs e)
         {
             try
             {
@@ -9022,7 +9011,7 @@ namespace Chummer
             }
         }
 
-        private async void tsCreateSpell_Click(object _, EventArgs e)
+        protected async void tsCreateSpell_Click(object _, EventArgs e)
         {
             try
             {
@@ -9065,7 +9054,7 @@ namespace Chummer
             }
         }
 
-        private async void tsArmorRenameLocation_Click(object _, EventArgs e)
+        protected async void tsArmorRenameLocation_Click(object _, EventArgs e)
         {
             try
             {
@@ -9101,7 +9090,7 @@ namespace Chummer
         }
 
         // Needs to be here to make WinForms Designer work properly
-        private async void btnAddDrug_Click(object _, EventArgs e)
+        protected async void btnAddDrug_Click(object _, EventArgs e)
         {
             try
             {
@@ -9113,7 +9102,7 @@ namespace Chummer
             }
         }
 
-        private async void tsCyberwareAddGear_Click(object _, EventArgs e)
+        protected async void tsCyberwareAddGear_Click(object _, EventArgs e)
         {
             try
             {
@@ -9156,7 +9145,7 @@ namespace Chummer
             }
         }
 
-        private async void tsCyberwareAddDrug_Click(object _, EventArgs e)
+        protected async void tsCyberwareAddDrug_Click(object _, EventArgs e)
         {
             try
             {
@@ -9195,7 +9184,7 @@ namespace Chummer
             }
         }
 
-        private async void tsVehicleCyberwareAddGear_Click(object _, EventArgs e)
+        protected async void tsVehicleCyberwareAddGear_Click(object _, EventArgs e)
         {
             try
             {
@@ -9238,7 +9227,7 @@ namespace Chummer
             }
         }
 
-        private async void tsVehicleCyberwareAddDrug_Click(object _, EventArgs e)
+        protected async void tsVehicleCyberwareAddDrug_Click(object _, EventArgs e)
         {
             try
             {
@@ -9277,7 +9266,7 @@ namespace Chummer
             }
         }
 
-        private async void tsCyberwareGearMenuAddAsPlugin_Click(object _, EventArgs e)
+        protected async void tsCyberwareGearMenuAddAsPlugin_Click(object _, EventArgs e)
         {
             try
             {
@@ -9406,7 +9395,7 @@ namespace Chummer
             }
         }
 
-        private async void tsVehicleCyberwareGearMenuAddAsPlugin_Click(object _, EventArgs e)
+        protected async void tsVehicleCyberwareGearMenuAddAsPlugin_Click(object _, EventArgs e)
         {
             try
             {
@@ -9530,7 +9519,7 @@ namespace Chummer
             }
         }
 
-        private async void tsWeaponAccessoryAddGear_Click(object _, EventArgs e)
+        protected async void tsWeaponAccessoryAddGear_Click(object _, EventArgs e)
         {
             try
             {
@@ -9636,7 +9625,7 @@ namespace Chummer
             }
         }
 
-        private async void tsWeaponAccessoryGearMenuAddAsPlugin_Click(object _, EventArgs e)
+        protected async void tsWeaponAccessoryGearMenuAddAsPlugin_Click(object _, EventArgs e)
         {
             try
             {
@@ -9756,7 +9745,7 @@ namespace Chummer
             }
         }
 
-        private async void tsVehicleRenameLocation_Click(object _, EventArgs e)
+        protected async void tsVehicleRenameLocation_Click(object _, EventArgs e)
         {
             try
             {
@@ -9792,7 +9781,7 @@ namespace Chummer
             }
         }
 
-        private async void tsCreateNaturalWeapon_Click(object _, EventArgs e)
+        protected async void tsCreateNaturalWeapon_Click(object _, EventArgs e)
         {
             try
             {
@@ -9832,7 +9821,7 @@ namespace Chummer
             }
         }
 
-        private async void tsVehicleWeaponAccessoryGearMenuAddAsPlugin_Click(object _, EventArgs e)
+        protected async void tsVehicleWeaponAccessoryGearMenuAddAsPlugin_Click(object _, EventArgs e)
         {
             try
             {
@@ -9953,7 +9942,7 @@ namespace Chummer
             }
         }
 
-        private async void tsVehicleWeaponAccessoryAddGear_Click(object _, EventArgs e)
+        protected async void tsVehicleWeaponAccessoryAddGear_Click(object _, EventArgs e)
         {
             try
             {
@@ -10053,7 +10042,7 @@ namespace Chummer
 
         #region Additional Common Tab Control Events
 
-        private async void treQualities_AfterSelect(object sender, TreeViewEventArgs e)
+        protected async void treQualities_AfterSelect(object sender, TreeViewEventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -10225,7 +10214,7 @@ namespace Chummer
 
         private int _intSkipQualityLevelChanged;
 
-        private async void nudQualityLevel_ValueChanged(object _, EventArgs e)
+        protected async void nudQualityLevel_ValueChanged(object _, EventArgs e)
         {
             if (_intSkipQualityLevelChanged > 0)
                 return;
@@ -10448,7 +10437,7 @@ namespace Chummer
 
         #region Additional Cyberware Tab Control Events
 
-        private async void treCyberware_AfterSelect(object sender, TreeViewEventArgs e)
+        protected async void treCyberware_AfterSelect(object sender, TreeViewEventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -10463,7 +10452,7 @@ namespace Chummer
             }
         }
 
-        private async void cboCyberwareGrade_SelectedIndexChanged(object _, EventArgs e)
+        protected async void cboCyberwareGrade_SelectedIndexChanged(object _, EventArgs e)
         {
             if (IsRefreshing || IsLoading)
                 return;
@@ -10489,7 +10478,7 @@ namespace Chummer
             }
         }
 
-        private async void chkPrototypeTranshuman_CheckedChanged(object _, EventArgs e)
+        protected async void chkPrototypeTranshuman_CheckedChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -10509,7 +10498,7 @@ namespace Chummer
             }
         }
 
-        private async void nudCyberwareRating_ValueChanged(object _, EventArgs e)
+        protected async void nudCyberwareRating_ValueChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -10717,7 +10706,7 @@ namespace Chummer
 
         #region Additional Street Gear Tab Control Events
 
-        private async void treWeapons_AfterSelect(object sender, TreeViewEventArgs e)
+        protected async void treWeapons_AfterSelect(object sender, TreeViewEventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -10732,7 +10721,7 @@ namespace Chummer
             }
         }
 
-        private async void treArmor_AfterSelect(object sender, TreeViewEventArgs e)
+        protected async void treArmor_AfterSelect(object sender, TreeViewEventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -10747,7 +10736,7 @@ namespace Chummer
             }
         }
 
-        private async void treLifestyles_AfterSelect(object sender, TreeViewEventArgs e)
+        protected async void treLifestyles_AfterSelect(object sender, TreeViewEventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -10762,7 +10751,7 @@ namespace Chummer
             }
         }
 
-        private async void treLifestyles_DoubleClick(object _, EventArgs e)
+        protected async void treLifestyles_DoubleClick(object _, EventArgs e)
         {
             try
             {
@@ -10834,7 +10823,7 @@ namespace Chummer
             }
         }
 
-        private async void nudLifestyleMonths_ValueChanged(object _, EventArgs e)
+        protected async void nudLifestyleMonths_ValueChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -10865,7 +10854,7 @@ namespace Chummer
             }
         }
 
-        private async void treGear_AfterSelect(object sender, TreeViewEventArgs e)
+        protected async void treGear_AfterSelect(object sender, TreeViewEventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -10880,7 +10869,7 @@ namespace Chummer
             }
         }
 
-        private async void nudGearRating_ValueChanged(object _, EventArgs e)
+        protected async void nudGearRating_ValueChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -10962,7 +10951,7 @@ namespace Chummer
             }
         }
 
-        private async void nudGearQty_ValueChanged(object _, EventArgs e)
+        protected async void nudGearQty_ValueChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -10983,7 +10972,7 @@ namespace Chummer
             }
         }
 
-        private async void nudDrugQty_ValueChanged(object _, EventArgs e)
+        protected async void nudDrugQty_ValueChanged(object _, EventArgs e)
         {
             // Don't attempt to do anything while the data is still being populated.
             if (IsLoading || IsRefreshing)
@@ -11006,7 +10995,7 @@ namespace Chummer
             }
         }
 
-        private async void chkArmorEquipped_CheckedChanged(object sender, EventArgs e)
+        protected async void chkArmorEquipped_CheckedChanged(object sender, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -11063,7 +11052,7 @@ namespace Chummer
             }
         }
 
-        private async void nudWeaponRating_ValueChanged(object _, EventArgs e)
+        protected async void nudWeaponRating_ValueChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -11139,7 +11128,7 @@ namespace Chummer
             }
         }
 
-        private async void chkWeaponEquipped_CheckedChanged(object _, EventArgs e)
+        protected async void chkWeaponEquipped_CheckedChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -11183,7 +11172,7 @@ namespace Chummer
             }
         }
 
-        private async void chkIncludedInWeapon_CheckedChanged(object _, EventArgs e)
+        protected async void chkIncludedInWeapon_CheckedChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -11204,7 +11193,7 @@ namespace Chummer
             }
         }
 
-        private async void chkGearEquipped_CheckedChanged(object _, EventArgs e)
+        protected async void chkGearEquipped_CheckedChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -11227,7 +11216,7 @@ namespace Chummer
             }
         }
 
-        private async void chkGearHomeNode_CheckedChanged(object _, EventArgs e)
+        protected async void chkGearHomeNode_CheckedChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -11248,7 +11237,7 @@ namespace Chummer
             }
         }
 
-        private async void chkArmorHomeNode_CheckedChanged(object _, EventArgs e)
+        protected async void chkArmorHomeNode_CheckedChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -11269,7 +11258,7 @@ namespace Chummer
             }
         }
 
-        private async void chkWeaponHomeNode_CheckedChanged(object _, EventArgs e)
+        protected async void chkWeaponHomeNode_CheckedChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -11290,7 +11279,7 @@ namespace Chummer
             }
         }
 
-        private async void chkCyberwareHomeNode_CheckedChanged(object _, EventArgs e)
+        protected async void chkCyberwareHomeNode_CheckedChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -11311,7 +11300,7 @@ namespace Chummer
             }
         }
 
-        private async void chkVehicleHomeNode_CheckedChanged(object _, EventArgs e)
+        protected async void chkVehicleHomeNode_CheckedChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -11332,7 +11321,7 @@ namespace Chummer
             }
         }
 
-        private async void chkCommlinks_CheckedChanged(object _, EventArgs e)
+        protected async void chkCommlinks_CheckedChanged(object _, EventArgs e)
         {
             try
             {
@@ -11346,7 +11335,7 @@ namespace Chummer
             }
         }
 
-        private async void chkGearActiveCommlink_CheckedChanged(object _, EventArgs e)
+        protected async void chkGearActiveCommlink_CheckedChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -11369,7 +11358,7 @@ namespace Chummer
             }
         }
 
-        private async void chkArmorActiveCommlink_CheckedChanged(object _, EventArgs e)
+        protected async void chkArmorActiveCommlink_CheckedChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -11392,7 +11381,7 @@ namespace Chummer
             }
         }
 
-        private async void chkWeaponActiveCommlink_CheckedChanged(object _, EventArgs e)
+        protected async void chkWeaponActiveCommlink_CheckedChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -11415,7 +11404,7 @@ namespace Chummer
             }
         }
 
-        private async void chkCyberwareActiveCommlink_CheckedChanged(object _, EventArgs e)
+        protected async void chkCyberwareActiveCommlink_CheckedChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -11438,7 +11427,7 @@ namespace Chummer
             }
         }
 
-        private async void chkVehicleActiveCommlink_CheckedChanged(object _, EventArgs e)
+        protected async void chkVehicleActiveCommlink_CheckedChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -11461,7 +11450,7 @@ namespace Chummer
             }
         }
 
-        private async void cboGearAttack_SelectedIndexChanged(object _, EventArgs e)
+        protected async void cboGearAttack_SelectedIndexChanged(object _, EventArgs e)
         {
             try
             {
@@ -11495,7 +11484,7 @@ namespace Chummer
             }
         }
 
-        private async void cboGearSleaze_SelectedIndexChanged(object _, EventArgs e)
+        protected async void cboGearSleaze_SelectedIndexChanged(object _, EventArgs e)
         {
             try
             {
@@ -11529,7 +11518,7 @@ namespace Chummer
             }
         }
 
-        private async void cboGearDataProcessing_SelectedIndexChanged(object _, EventArgs e)
+        protected async void cboGearDataProcessing_SelectedIndexChanged(object _, EventArgs e)
         {
             try
             {
@@ -11563,7 +11552,7 @@ namespace Chummer
             }
         }
 
-        private async void cboGearFirewall_SelectedIndexChanged(object _, EventArgs e)
+        protected async void cboGearFirewall_SelectedIndexChanged(object _, EventArgs e)
         {
             try
             {
@@ -11597,7 +11586,7 @@ namespace Chummer
             }
         }
 
-        private async void cboVehicleAttack_SelectedIndexChanged(object _, EventArgs e)
+        protected async void cboVehicleAttack_SelectedIndexChanged(object _, EventArgs e)
         {
             try
             {
@@ -11632,7 +11621,7 @@ namespace Chummer
             }
         }
 
-        private async void cboVehicleSleaze_SelectedIndexChanged(object _, EventArgs e)
+        protected async void cboVehicleSleaze_SelectedIndexChanged(object _, EventArgs e)
         {
             try
             {
@@ -11667,7 +11656,7 @@ namespace Chummer
             }
         }
 
-        private async void cboVehicleFirewall_SelectedIndexChanged(object _, EventArgs e)
+        protected async void cboVehicleFirewall_SelectedIndexChanged(object _, EventArgs e)
         {
             try
             {
@@ -11702,7 +11691,7 @@ namespace Chummer
             }
         }
 
-        private async void cboVehicleDataProcessing_SelectedIndexChanged(object _, EventArgs e)
+        protected async void cboVehicleDataProcessing_SelectedIndexChanged(object _, EventArgs e)
         {
             try
             {
@@ -11737,7 +11726,7 @@ namespace Chummer
             }
         }
 
-        private async void cboCyberwareAttack_SelectedIndexChanged(object _, EventArgs e)
+        protected async void cboCyberwareAttack_SelectedIndexChanged(object _, EventArgs e)
         {
             try
             {
@@ -11773,7 +11762,7 @@ namespace Chummer
             }
         }
 
-        private async void cboCyberwareSleaze_SelectedIndexChanged(object _, EventArgs e)
+        protected async void cboCyberwareSleaze_SelectedIndexChanged(object _, EventArgs e)
         {
             try
             {
@@ -11809,7 +11798,7 @@ namespace Chummer
             }
         }
 
-        private async void cboCyberwareDataProcessing_SelectedIndexChanged(object _, EventArgs e)
+        protected async void cboCyberwareDataProcessing_SelectedIndexChanged(object _, EventArgs e)
         {
             try
             {
@@ -11846,7 +11835,7 @@ namespace Chummer
             }
         }
 
-        private async void cboCyberwareFirewall_SelectedIndexChanged(object _, EventArgs e)
+        protected async void cboCyberwareFirewall_SelectedIndexChanged(object _, EventArgs e)
         {
             try
             {
@@ -11886,7 +11875,7 @@ namespace Chummer
 
         #region Additional Drug Tab Control Events
 
-        private async void treCustomDrugs_AfterSelect(object sender, TreeViewEventArgs e)
+        protected async void treCustomDrugs_AfterSelect(object sender, TreeViewEventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -11905,7 +11894,7 @@ namespace Chummer
 
         #region Additional Vehicle Tab Control Events
 
-        private async void treVehicles_AfterSelect(object sender, TreeViewEventArgs e)
+        protected async void treVehicles_AfterSelect(object sender, TreeViewEventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -11920,7 +11909,7 @@ namespace Chummer
             }
         }
 
-        private async void nudVehicleRating_ValueChanged(object _, EventArgs e)
+        protected async void nudVehicleRating_ValueChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -12005,7 +11994,7 @@ namespace Chummer
             }
         }
 
-        private async void chkVehicleWeaponAccessoryInstalled_CheckedChanged(object _, EventArgs e)
+        protected async void chkVehicleWeaponAccessoryInstalled_CheckedChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -12026,7 +12015,7 @@ namespace Chummer
             }
         }
 
-        private async void nudVehicleGearQty_ValueChanged(object _, EventArgs e)
+        protected async void nudVehicleGearQty_ValueChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -12054,7 +12043,7 @@ namespace Chummer
 
         #region Additional Spells and Spirits Tab Control Events
 
-        private async void treSpells_AfterSelect(object sender, TreeViewEventArgs e)
+        protected async void treSpells_AfterSelect(object sender, TreeViewEventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -12068,7 +12057,7 @@ namespace Chummer
             }
         }
 
-        private async void treSpirits_AfterSelect(object sender, TreeViewEventArgs e)
+        protected async void treSpirits_AfterSelect(object sender, TreeViewEventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -12082,7 +12071,7 @@ namespace Chummer
             }
         }
 
-        private async void tsSpiritNotes_Click(object _, EventArgs e)
+        protected async void tsSpiritNotes_Click(object _, EventArgs e)
         {
             try
             {
@@ -12096,7 +12085,7 @@ namespace Chummer
             }
         }
 
-        private async void cboSpiritType_SelectedIndexChanged(object _, EventArgs e)
+        protected async void cboSpiritType_SelectedIndexChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -12128,7 +12117,7 @@ namespace Chummer
             }
         }
 
-        private async void nudSpiritForce_ValueChanged(object _, EventArgs e)
+        protected async void nudSpiritForce_ValueChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -12160,7 +12149,7 @@ namespace Chummer
             }
         }
 
-        private async void chkSpiritBound_CheckedChanged(object _, EventArgs e)
+        protected async void chkSpiritBound_CheckedChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -12192,7 +12181,7 @@ namespace Chummer
             }
         }
 
-        private async void chkSpiritFettered_CheckedChanged(object _, EventArgs e)
+        protected async void chkSpiritFettered_CheckedChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -12224,7 +12213,7 @@ namespace Chummer
             }
         }
 
-        private void txtSpiritName_TextChanged(object _, EventArgs e)
+        protected void txtSpiritName_TextChanged(object _, EventArgs e)
         {
             if (_tmrSpiritName.Enabled)
                 _tmrSpiritName.Stop();
@@ -12266,7 +12255,7 @@ namespace Chummer
             }
         }
 
-        private async void nudSpiritServicesOwed_ValueChanged(object _, EventArgs e)
+        protected async void nudSpiritServicesOwed_ValueChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -12298,7 +12287,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdSpiritLinkToFile_Click(object _, EventArgs e)
+        protected async void cmdSpiritLinkToFile_Click(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -12329,7 +12318,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdSpiritOpenLinkedFile_Click(object _, EventArgs e)
+        protected async void cmdSpiritOpenLinkedFile_Click(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -12360,7 +12349,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdSpiritRemoveLinkedFile_Click(object _, EventArgs e)
+        protected async void cmdSpiritRemoveLinkedFile_Click(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -12391,7 +12380,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdDeleteSpirit_Click(object _, EventArgs e)
+        protected async void cmdDeleteSpirit_Click(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -12422,7 +12411,7 @@ namespace Chummer
             }
         }
 
-        private async void treFoci_AfterCheck(object sender, TreeViewEventArgs e)
+        protected async void treFoci_AfterCheck(object sender, TreeViewEventArgs e)
         {
             if (e.Node.Checked)
                 return;
@@ -12472,7 +12461,7 @@ namespace Chummer
             }
         }
 
-        private async void treFoci_BeforeCheck(object sender, TreeViewCancelEventArgs e)
+        protected async void treFoci_BeforeCheck(object sender, TreeViewCancelEventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -12765,7 +12754,7 @@ namespace Chummer
             }
         }
 
-        private async void nudArmorRating_ValueChanged(object _, EventArgs e)
+        protected async void nudArmorRating_ValueChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -13210,7 +13199,7 @@ namespace Chummer
             }
         }
 
-        private async void cboTradition_SelectedIndexChanged(object _, EventArgs e)
+        protected async void cboTradition_SelectedIndexChanged(object _, EventArgs e)
         {
             if (IsLoading || IsRefreshing || IsDisposed)
                 return;
@@ -13406,7 +13395,7 @@ namespace Chummer
 
         #region Additional Sprites and Complex Forms Tab Control Events
 
-        private async void treComplexForms_AfterSelect(object sender, TreeViewEventArgs e)
+        protected async void treComplexForms_AfterSelect(object sender, TreeViewEventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -13420,7 +13409,7 @@ namespace Chummer
             }
         }
 
-        private async void treSprites_AfterSelect(object sender, TreeViewEventArgs e)
+        protected async void treSprites_AfterSelect(object sender, TreeViewEventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -13434,7 +13423,7 @@ namespace Chummer
             }
         }
 
-        private async void tsSpriteNotes_Click(object _, EventArgs e)
+        protected async void tsSpriteNotes_Click(object _, EventArgs e)
         {
             try
             {
@@ -13448,7 +13437,7 @@ namespace Chummer
             }
         }
 
-        private async void cboSpriteType_SelectedIndexChanged(object _, EventArgs e)
+        protected async void cboSpriteType_SelectedIndexChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -13480,7 +13469,7 @@ namespace Chummer
             }
         }
 
-        private async void nudSpriteLevel_ValueChanged(object _, EventArgs e)
+        protected async void nudSpriteLevel_ValueChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -13512,7 +13501,7 @@ namespace Chummer
             }
         }
 
-        private async void chkSpriteRegistered_CheckedChanged(object _, EventArgs e)
+        protected async void chkSpriteRegistered_CheckedChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -13544,7 +13533,7 @@ namespace Chummer
             }
         }
 
-        private async void chkSpritePet_CheckedChanged(object _, EventArgs e)
+        protected async void chkSpritePet_CheckedChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -13576,7 +13565,7 @@ namespace Chummer
             }
         }
 
-        private void txtSpriteName_TextChanged(object _, EventArgs e)
+        protected void txtSpriteName_TextChanged(object _, EventArgs e)
         {
             if (_tmrSpriteName.Enabled)
                 _tmrSpriteName.Stop();
@@ -13618,7 +13607,7 @@ namespace Chummer
             }
         }
 
-        private async void nudSpriteTasksOwed_ValueChanged(object _, EventArgs e)
+        protected async void nudSpriteTasksOwed_ValueChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -13650,7 +13639,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdSpriteLinkToFile_Click(object _, EventArgs e)
+        protected async void cmdSpriteLinkToFile_Click(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -13681,7 +13670,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdSpriteOpenLinkedFile_Click(object _, EventArgs e)
+        protected async void cmdSpriteOpenLinkedFile_Click(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -13712,7 +13701,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdSpriteRemoveLinkedFile_Click(object _, EventArgs e)
+        protected async void cmdSpriteRemoveLinkedFile_Click(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -13743,7 +13732,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdDeleteSprite_Click(object _, EventArgs e)
+        protected async void cmdDeleteSprite_Click(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -13778,7 +13767,7 @@ namespace Chummer
 
         #region Additional AI Advanced Programs Tab Control Events
 
-        private async void treAIPrograms_AfterSelect(object sender, TreeViewEventArgs e)
+        protected async void treAIPrograms_AfterSelect(object sender, TreeViewEventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -13824,7 +13813,7 @@ namespace Chummer
 
         #region Additional Initiation Tab Control Events
 
-        private void chkInitiationGroup_EnabledChanged(object _, EventArgs e)
+        protected void chkInitiationGroup_EnabledChanged(object _, EventArgs e)
         {
             if (!chkInitiationGroup.Enabled)
             {
@@ -13832,7 +13821,7 @@ namespace Chummer
             }
         }
 
-        private async void chkInitiationSchooling_CheckedChanged(object _, EventArgs e)
+        protected async void chkInitiationSchooling_CheckedChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -13847,7 +13836,7 @@ namespace Chummer
             }
         }
 
-        private void chkInitiationSchooling_EnabledChanged(object _, EventArgs e)
+        protected void chkInitiationSchooling_EnabledChanged(object _, EventArgs e)
         {
             if (!chkInitiationSchooling.Enabled)
             {
@@ -13855,7 +13844,7 @@ namespace Chummer
             }
         }
 
-        private async void treMetamagic_AfterSelect(object sender, TreeViewEventArgs e)
+        protected async void treMetamagic_AfterSelect(object sender, TreeViewEventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -13990,7 +13979,7 @@ namespace Chummer
             }
         }
 
-        private void txtGroupNotes_KeyDown(object sender, KeyEventArgs e)
+        protected void txtGroupNotes_KeyDown(object sender, KeyEventArgs e)
         {
             if (!e.Control || e.KeyCode != Keys.A)
                 return;
@@ -14002,7 +13991,7 @@ namespace Chummer
 
         #region Additional Critter Powers Tab Control Events
 
-        private async void treCritterPowers_AfterSelect(object sender, TreeViewEventArgs e)
+        protected async void treCritterPowers_AfterSelect(object sender, TreeViewEventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -14098,7 +14087,7 @@ namespace Chummer
             }
         }
 
-        private async void chkCritterPowerCount_CheckedChanged(object _, EventArgs e)
+        protected async void chkCritterPowerCount_CheckedChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -14124,7 +14113,7 @@ namespace Chummer
 
         #region Additional Relationships Tab Control Events
 
-        private async void treContacts_AfterSelect(object sender, TreeViewEventArgs e)
+        protected async void treContacts_AfterSelect(object sender, TreeViewEventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -14392,7 +14381,7 @@ namespace Chummer
             }
         }
 
-        private async void tsContactNotes_Click(object _, EventArgs e)
+        protected async void tsContactNotes_Click(object _, EventArgs e)
         {
             try
             {
@@ -14406,7 +14395,7 @@ namespace Chummer
             }
         }
 
-        private async void tsAddContactFromFile_Click(object _, EventArgs e)
+        protected async void tsAddContactFromFile_Click(object _, EventArgs e)
         {
             try
             {
@@ -14418,7 +14407,7 @@ namespace Chummer
             }
         }
 
-        private async void tsAddEnemyFromFile_Click(object _, EventArgs e)
+        protected async void tsAddEnemyFromFile_Click(object _, EventArgs e)
         {
             try
             {
@@ -14430,7 +14419,7 @@ namespace Chummer
             }
         }
 
-        private async void tsAddPetFromFile_Click(object _, EventArgs e)
+        protected async void tsAddPetFromFile_Click(object _, EventArgs e)
         {
             try
             {
@@ -14442,7 +14431,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdDeleteRelationship_Click(object _, EventArgs e)
+        protected async void cmdDeleteRelationship_Click(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -14473,7 +14462,7 @@ namespace Chummer
             }
         }
 
-        private async void nudContactConnection_ValueChanged(object _, EventArgs e)
+        protected async void nudContactConnection_ValueChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -14504,7 +14493,7 @@ namespace Chummer
             }
         }
 
-        private async void nudContactLoyalty_ValueChanged(object _, EventArgs e)
+        protected async void nudContactLoyalty_ValueChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -14535,7 +14524,7 @@ namespace Chummer
             }
         }
 
-        private async void chkContactFree_CheckedChanged(object _, EventArgs e)
+        protected async void chkContactFree_CheckedChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -14566,7 +14555,7 @@ namespace Chummer
             }
         }
 
-        private async void chkContactGroup_CheckedChanged(object _, EventArgs e)
+        protected async void chkContactGroup_CheckedChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -14597,7 +14586,7 @@ namespace Chummer
             }
         }
 
-        private async void chkContactBlackmail_CheckedChanged(object _, EventArgs e)
+        protected async void chkContactBlackmail_CheckedChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -14628,7 +14617,7 @@ namespace Chummer
             }
         }
 
-        private async void chkContactFamily_CheckedChanged(object _, EventArgs e)
+        protected async void chkContactFamily_CheckedChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -14659,7 +14648,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdContactLinkToFile_Click(object _, EventArgs e)
+        protected async void cmdContactLinkToFile_Click(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -14690,7 +14679,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdContactOpenLinkedFile_Click(object _, EventArgs e)
+        protected async void cmdContactOpenLinkedFile_Click(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -14721,7 +14710,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdContactRemoveLinkedFile_Click(object _, EventArgs e)
+        protected async void cmdContactRemoveLinkedFile_Click(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -14752,7 +14741,7 @@ namespace Chummer
             }
         }
 
-        private void txtContactName_TextChanged(object _, EventArgs e)
+        protected void txtContactName_TextChanged(object _, EventArgs e)
         {
             if (_tmrContactName.Enabled)
                 _tmrContactName.Stop();
@@ -14794,7 +14783,7 @@ namespace Chummer
             }
         }
 
-        private void txtContactLocation_TextChanged(object _, EventArgs e)
+        protected void txtContactLocation_TextChanged(object _, EventArgs e)
         {
             if (_tmrContactLocation.Enabled)
                 _tmrContactLocation.Stop();
@@ -14836,7 +14825,7 @@ namespace Chummer
             }
         }
 
-        private void cboContactMetatype_TextChanged(object _, EventArgs e)
+        protected void cboContactMetatype_TextChanged(object _, EventArgs e)
         {
             if (_tmrContactMetatype.Enabled)
                 _tmrContactMetatype.Stop();
@@ -14899,7 +14888,7 @@ namespace Chummer
             }
         }
 
-        private void cboContactGender_TextChanged(object _, EventArgs e)
+        protected void cboContactGender_TextChanged(object _, EventArgs e)
         {
             if (_tmrContactGender.Enabled)
                 _tmrContactGender.Stop();
@@ -14959,7 +14948,7 @@ namespace Chummer
             }
         }
 
-        private void cboContactAge_TextChanged(object _, EventArgs e)
+        protected void cboContactAge_TextChanged(object _, EventArgs e)
         {
             if (_tmrContactAge.Enabled)
                 _tmrContactAge.Stop();
@@ -15018,7 +15007,7 @@ namespace Chummer
             }
         }
 
-        private void cboContactPersonalLife_TextChanged(object _, EventArgs e)
+        protected void cboContactPersonalLife_TextChanged(object _, EventArgs e)
         {
             if (_tmrContactPersonalLife.Enabled)
                 _tmrContactPersonalLife.Stop();
@@ -15078,7 +15067,7 @@ namespace Chummer
             }
         }
 
-        private void cboContactType_TextChanged(object _, EventArgs e)
+        protected void cboContactType_TextChanged(object _, EventArgs e)
         {
             if (_tmrContactType.Enabled)
                 _tmrContactType.Stop();
@@ -15137,7 +15126,7 @@ namespace Chummer
             }
         }
 
-        private void cboContactPreferredPayment_TextChanged(object _, EventArgs e)
+        protected void cboContactPreferredPayment_TextChanged(object _, EventArgs e)
         {
             if (_tmrContactPreferredPayment.Enabled)
                 _tmrContactPreferredPayment.Stop();
@@ -15197,7 +15186,7 @@ namespace Chummer
             }
         }
 
-        private void cboContactHobbiesVice_TextChanged(object _, EventArgs e)
+        protected void cboContactHobbiesVice_TextChanged(object _, EventArgs e)
         {
             if (_tmrContactHobbiesVice.Enabled)
                 _tmrContactHobbiesVice.Stop();
@@ -15257,7 +15246,7 @@ namespace Chummer
             }
         }
 
-        private void cboContactRole_TextChanged(object _, EventArgs e)
+        protected void cboContactRole_TextChanged(object _, EventArgs e)
         {
             if (_tmrContactRole.Enabled)
                 _tmrContactRole.Stop();
@@ -15321,7 +15310,7 @@ namespace Chummer
 
         #region Tree KeyDown Events
 
-        private async void treQualities_KeyDown(object sender, KeyEventArgs e)
+        protected async void treQualities_KeyDown(object sender, KeyEventArgs e)
         {
             if (e.KeyCode == Keys.Delete)
             {
@@ -26175,7 +26164,7 @@ namespace Chummer
 
         #endregion Custom Methods
 
-        private async void tsMetamagicAddMetamagic_Click(object _, EventArgs e)
+        protected async void tsMetamagicAddMetamagic_Click(object _, EventArgs e)
         {
             try
             {
@@ -26229,7 +26218,7 @@ namespace Chummer
             }
         }
 
-        private async void tsMetamagicAddArt_Click(object _, EventArgs e)
+        protected async void tsMetamagicAddArt_Click(object _, EventArgs e)
         {
             try
             {
@@ -26269,7 +26258,7 @@ namespace Chummer
             }
         }
 
-        private async void tsMetamagicAddEnchantment_Click(object _, EventArgs e)
+        protected async void tsMetamagicAddEnchantment_Click(object _, EventArgs e)
         {
             try
             {
@@ -26320,7 +26309,7 @@ namespace Chummer
             }
         }
 
-        private async void tsMetamagicAddRitual_Click(object _, EventArgs e)
+        protected async void tsMetamagicAddRitual_Click(object _, EventArgs e)
         {
             try
             {
@@ -26370,7 +26359,7 @@ namespace Chummer
             }
         }
 
-        private async void tsInitiationNotes_Click(object _, EventArgs e)
+        protected async void tsInitiationNotes_Click(object _, EventArgs e)
         {
             try
             {
@@ -26384,7 +26373,7 @@ namespace Chummer
             }
         }
 
-        private async void tsMetamagicAddEnhancement_Click(object _, EventArgs e)
+        protected async void tsMetamagicAddEnhancement_Click(object _, EventArgs e)
         {
             try
             {
@@ -26441,7 +26430,7 @@ namespace Chummer
             }
         }
 
-        private async void tsAddTechniqueNotes_Click(object _, EventArgs e)
+        protected async void tsAddTechniqueNotes_Click(object _, EventArgs e)
         {
             try
             {
@@ -26455,7 +26444,7 @@ namespace Chummer
             }
         }
 
-        private async void btnCreateBackstory_Click(object _, EventArgs e)
+        protected async void btnCreateBackstory_Click(object _, EventArgs e)
         {
             try
             {
@@ -26487,7 +26476,7 @@ namespace Chummer
             }
         }
 
-        private async void mnuSpecialConfirmValidity_Click(object _, EventArgs e)
+        protected async void mnuSpecialConfirmValidity_Click(object _, EventArgs e)
         {
             try
             {
@@ -26505,7 +26494,7 @@ namespace Chummer
             }
         }
 
-        private async void cboPrimaryArm_SelectedIndexChanged(object _, EventArgs e)
+        protected async void cboPrimaryArm_SelectedIndexChanged(object _, EventArgs e)
         {
             if (IsLoading || IsRefreshing)
                 return;
@@ -26975,7 +26964,7 @@ namespace Chummer
             }
         }
 
-        private async void picMugshot_SizeChanged(object _, EventArgs e)
+        protected async void picMugshot_SizeChanged(object _, EventArgs e)
         {
             try
             {
@@ -27011,7 +27000,7 @@ namespace Chummer
             }, token).ConfigureAwait(false);
         }
 
-        private async void mnuSpecialKarmaValue_Click(object _, EventArgs e)
+        protected async void mnuSpecialKarmaValue_Click(object _, EventArgs e)
         {
             try
             {
@@ -27039,7 +27028,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdCyberwareChangeMount_Click(object _, EventArgs e)
+        protected async void cmdCyberwareChangeMount_Click(object _, EventArgs e)
         {
             try
             {
@@ -27054,7 +27043,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdVehicleCyberwareChangeMount_Click(object _, EventArgs e)
+        protected async void cmdVehicleCyberwareChangeMount_Click(object _, EventArgs e)
         {
             try
             {
@@ -27069,7 +27058,7 @@ namespace Chummer
             }
         }
 
-        private async void tsWeaponLocationAddWeapon_Click(object _, EventArgs e)
+        protected async void tsWeaponLocationAddWeapon_Click(object _, EventArgs e)
         {
             try
             {
@@ -27119,7 +27108,7 @@ namespace Chummer
             } while (blnAddAgain);
         }
 
-        private async void tsVehicleLocationAddVehicle_Click(object _, EventArgs e)
+        protected async void tsVehicleLocationAddVehicle_Click(object _, EventArgs e)
         {
             try
             {
@@ -27137,7 +27126,7 @@ namespace Chummer
             }
         }
 
-        private async void tsEditWeaponMount_Click(object _, EventArgs e)
+        protected async void tsEditWeaponMount_Click(object _, EventArgs e)
         {
             try
             {
@@ -27163,7 +27152,7 @@ namespace Chummer
             }
         }
 
-        private async void btnCreateCustomDrug_Click_1(object _, EventArgs e)
+        protected async void btnCreateCustomDrug_Click_1(object _, EventArgs e)
         {
             try
             {
@@ -27185,7 +27174,7 @@ namespace Chummer
             }
         }
 
-        private async void OpenSourceFromLabel(object sender, EventArgs _)
+        protected async void OpenSourceFromLabel(object sender, EventArgs _)
         {
             try
             {
@@ -27197,7 +27186,7 @@ namespace Chummer
             }
         }
 
-        private void pnlAttributes_Layout(object sender, LayoutEventArgs e)
+        protected void pnlAttributes_Layout(object sender, LayoutEventArgs e)
         {
             pnlAttributes.SuspendLayout();
             try
@@ -27223,7 +27212,7 @@ namespace Chummer
 
         #region Stolen Property Changes
 
-        private async void chkDrugStolen_CheckedChanged(object _, EventArgs e)
+        protected async void chkDrugStolen_CheckedChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -27242,7 +27231,7 @@ namespace Chummer
             }
         }
 
-        private async void chkCyberwareStolen_CheckedChanged(object _, EventArgs e)
+        protected async void chkCyberwareStolen_CheckedChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -27262,7 +27251,7 @@ namespace Chummer
             }
         }
 
-        private async void chkGearStolen_CheckedChanged(object _, EventArgs e)
+        protected async void chkGearStolen_CheckedChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -27281,7 +27270,7 @@ namespace Chummer
             }
         }
 
-        private async void chkArmorStolen_CheckedChanged(object _, EventArgs e)
+        protected async void chkArmorStolen_CheckedChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -27301,7 +27290,7 @@ namespace Chummer
             }
         }
 
-        private async void chkWeaponStolen_CheckedChanged(object _, EventArgs e)
+        protected async void chkWeaponStolen_CheckedChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -27321,7 +27310,7 @@ namespace Chummer
             }
         }
 
-        private async void chkVehicleStolen_CheckedChanged(object _, EventArgs e)
+        protected async void chkVehicleStolen_CheckedChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -27350,7 +27339,7 @@ namespace Chummer
 
         #endregion Stolen Property Changes
 
-        private async void btnDeleteCustomDrug_Click(object _, EventArgs e)
+        protected async void btnDeleteCustomDrug_Click(object _, EventArgs e)
         {
             try
             {
@@ -27364,7 +27353,7 @@ namespace Chummer
             }
         }
 
-        private async void cboVehicleWeaponFiringMode_SelectedIndexChanged(object _, EventArgs e)
+        protected async void cboVehicleWeaponFiringMode_SelectedIndexChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -27388,7 +27377,7 @@ namespace Chummer
             }
         }
 
-        private async void chkCyberwareBlackMarketDiscount_CheckedChanged(object _, EventArgs e)
+        protected async void chkCyberwareBlackMarketDiscount_CheckedChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -27407,7 +27396,7 @@ namespace Chummer
             }
         }
 
-        private async void chkGearBlackMarketDiscount_CheckedChanged(object _, EventArgs e)
+        protected async void chkGearBlackMarketDiscount_CheckedChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -27428,7 +27417,7 @@ namespace Chummer
             }
         }
 
-        private async void chkArmorBlackMarketDiscount_CheckedChanged(object _, EventArgs e)
+        protected async void chkArmorBlackMarketDiscount_CheckedChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -27449,7 +27438,7 @@ namespace Chummer
             }
         }
 
-        private async void chkWeaponBlackMarketDiscount_CheckedChanged(object _, EventArgs e)
+        protected async void chkWeaponBlackMarketDiscount_CheckedChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -27470,7 +27459,7 @@ namespace Chummer
             }
         }
 
-        private async void chkVehicleBlackMarketDiscount_CheckedChanged(object _, EventArgs e)
+        protected async void chkVehicleBlackMarketDiscount_CheckedChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -27491,7 +27480,7 @@ namespace Chummer
             }
         }
 
-        private async void mnuFileExport_Click(object _, EventArgs e)
+        protected async void mnuFileExport_Click(object _, EventArgs e)
         {
             try
             {

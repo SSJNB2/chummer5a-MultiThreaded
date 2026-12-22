@@ -50,7 +50,7 @@ namespace Chummer
 
         public CharacterCreateLimitsForm(Character objCharacter) : base(objCharacter)
         {
-            InitializeComponent();
+            // InitializeComponent();
             ShowInTaskbar = false;
             FormBorderStyle = FormBorderStyle.None;
             TabCharacterTabs.ControlAdded += OnCharacterTabAdded;
