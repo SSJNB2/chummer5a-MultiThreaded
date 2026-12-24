@@ -60,9 +60,9 @@ namespace Chummer
         private readonly Font _fntNormal;
         private readonly Font _fntStrikeout;
 
+        private Timer _tmrUnified;
         private Timer _tmrSpiritName;
         private Timer _tmrSpriteName;
-
         private Timer _tmrContactName;
         private Timer _tmrContactLocation;
         private Timer _tmrContactRole;
@@ -203,10 +203,15 @@ namespace Chummer
             {
                 form.BeginInvoke((Action)(() => 
                 {
+                    Log.Debug("ToggleVisibility: AllowVisible " + name);
                     form.AllowVisible();
+                    Log.Debug("ToggleVisibility: Show");
                     form.Show();
+                    Log.Debug("ToggleVisibility: Activate");
                     form.Activate();
+                    Log.Debug("ToggleVisibility: BringToFront");
                     form.BringToFront();
+                    Log.Debug("ToggleVisibility: SelectedTab");
                     form.TabCharacterTabs.SelectedTab = form.TabCharacterTabs.TabPages[name];
                     if (form.MdiParent != null)
                     {
@@ -214,6 +219,7 @@ namespace Chummer
                         form.MdiParent.Activate();
                         form.MdiParent.BringToFront();
                     }
+                    Log.Debug("ToggleVisibility: End");
                 }));
             }));
         }
@@ -224,7 +230,6 @@ namespace Chummer
             {
                 return;
             }
-            CharacterCreateSkillsForm skillsWindow = null;
             AdditionalWindows["Skills"].Thread = new Thread(() =>
             {
                 Log.Debug("Skills thread started");
@@ -245,7 +250,6 @@ namespace Chummer
             {
                 return;
             }
-            CharacterCreateLimitsForm limitsWindow = null;
             AdditionalWindows["Limits"].Thread = new Thread(() =>
             {
                 Log.Debug("Limits thread started");
@@ -423,77 +427,89 @@ namespace Chummer
             //     tabSkillsUc.CachedCharacter = objCharacter;
             // if (tabPowerUc != null)
             //     tabPowerUc.CachedCharacter = objCharacter;
-            _tmrAdditionalWindowPosition = new Timer(components)
+            if (GetType() == typeof(CharacterCreate))
             {
-                Interval = 100
-            };
-            _tmrAdditionalWindowPosition.Start();
+                _tmrAdditionalWindowPosition = new Timer(components)
+                {
+                    Interval = 100
+                };
+                _tmrAdditionalWindowPosition.Start();
+            }
+            if (GetType() == typeof(CharacterCreateLimitsForm))
+            {
+                _tmrUnified = new Timer(components)
+                {
+                    Interval = 1000
+                };
+            }
 
             if (tlpLifestyleCommon != null)
                 EnsureLifestyleRatingRow(tlpLifestyleCommon, lblLifestyleComfortsLabel, lblBaseLifestyle);
             this.UpdateLightDarkMode();
             this.TranslateWinForm();
             this.UpdateParentForToolTipControls();
-
-            ContextMenuStrip[] lstCMSToTranslate =
+            if (GetType() == typeof(CharacterCreate))
             {
-                cmsAdvancedLifestyle,
-                cmsAdvancedProgram,
-                cmsArmor,
-                cmsArmorGear,
-                cmsArmorLocation,
-                cmsArmorMod,
-                cmsBioware,
-                cmsComplexForm,
-                cmsCritterPowers,
-                cmsCyberware,
-                cmsCyberwareGear,
-                cmsVehicleCyberware,
-                cmsVehicleCyberwareGear,
-                cmsGear,
-                cmsGearAllowRename,
-                cmsGearButton,
-                cmsGearLocation,
-                cmsInitiationNotes,
-                cmsLifestyle,
-                cmsLifestyleNotes,
-                cmsMartialArts,
-                cmsMetamagic,
-                cmsQuality,
-                cmsSpell,
-                cmsSpellButton,
-                cmsTechnique,
-                cmsVehicle,
-                cmsVehicleGear,
-                cmsVehicleLocation,
-                cmsVehicleWeapon,
-                cmsVehicleWeaponAccessory,
-                cmsVehicleWeaponAccessoryGear,
-                cmsWeapon,
-                cmsWeaponAccessory,
-                cmsWeaponAccessoryGear,
-                cmsWeaponLocation,
-                cmsWeaponMount
-            };
-
-            // Update the text in the Menus so they can be merged with frmMain properly.
-            if (mnuCreateMenu != null)
-            {
-                foreach (ToolStripMenuItem tssItem in mnuCreateMenu.Items.OfType<ToolStripMenuItem>())
+                ContextMenuStrip[] lstCMSToTranslate =
                 {
-                    tssItem.UpdateLightDarkMode();
-                    tssItem.TranslateToolStripItemsRecursively();
-                }
-            }
+                    cmsAdvancedLifestyle,
+                    cmsAdvancedProgram,
+                    cmsArmor,
+                    cmsArmorGear,
+                    cmsArmorLocation,
+                    cmsArmorMod,
+                    cmsBioware,
+                    cmsComplexForm,
+                    cmsCritterPowers,
+                    cmsCyberware,
+                    cmsCyberwareGear,
+                    cmsVehicleCyberware,
+                    cmsVehicleCyberwareGear,
+                    cmsGear,
+                    cmsGearAllowRename,
+                    cmsGearButton,
+                    cmsGearLocation,
+                    cmsInitiationNotes,
+                    cmsLifestyle,
+                    cmsLifestyleNotes,
+                    cmsMartialArts,
+                    cmsMetamagic,
+                    cmsQuality,
+                    cmsSpell,
+                    cmsSpellButton,
+                    cmsTechnique,
+                    cmsVehicle,
+                    cmsVehicleGear,
+                    cmsVehicleLocation,
+                    cmsVehicleWeapon,
+                    cmsVehicleWeaponAccessory,
+                    cmsVehicleWeaponAccessoryGear,
+                    cmsWeapon,
+                    cmsWeaponAccessory,
+                    cmsWeaponAccessoryGear,
+                    cmsWeaponLocation,
+                    cmsWeaponMount
+                };
 
-            foreach (ContextMenuStrip objCMS in lstCMSToTranslate)
-            {
-                if (objCMS != null)
+                // Update the text in the Menus so they can be merged with frmMain properly.
+                if (mnuCreateMenu != null)
                 {
-                    foreach (ToolStripMenuItem tssItem in objCMS.Items.OfType<ToolStripMenuItem>())
+                    foreach (ToolStripMenuItem tssItem in mnuCreateMenu.Items.OfType<ToolStripMenuItem>())
                     {
                         tssItem.UpdateLightDarkMode();
                         tssItem.TranslateToolStripItemsRecursively();
+                    }
+                }
+
+                foreach (ContextMenuStrip objCMS in lstCMSToTranslate)
+                {
+                    if (objCMS != null)
+                    {
+                        foreach (ToolStripMenuItem tssItem in objCMS.Items.OfType<ToolStripMenuItem>())
+                        {
+                            tssItem.UpdateLightDarkMode();
+                            tssItem.TranslateToolStripItemsRecursively();
+                        }
                     }
                 }
             }
@@ -531,6 +547,29 @@ namespace Chummer
                     };
                 }
             }
+            if (GetType() == typeof(CharacterCreateLimitsForm))
+            {
+                _tmrUnified.Tick += (s, e) =>
+                {
+                    UpdateUnified(s, e);
+                };
+                _tmrUnified.Start();
+            }
+            void UpdateUnified(Object s, EventArgs e)
+            {
+                Task.Run(async () => UpdateSpiritName(s, e));
+                Task.Run(async () => UpdateSpriteName(s, e));
+                Task.Run(async () => UpdateContactName(s, e));
+                Task.Run(async () => UpdateContactLocation(s, e));
+                Task.Run(async () => UpdateContactRole(s, e));
+                Task.Run(async () => UpdateContactMetatype(s, e));
+                Task.Run(async () => UpdateContactGender(s, e));
+                Task.Run(async () => UpdateContactAge(s, e));
+                Task.Run(async () => UpdateContactType(s, e));
+                Task.Run(async () => UpdateContactPersonalLife(s, e));
+                Task.Run(async () => UpdateContactPreferredPayment(s, e));
+                Task.Run(async () => UpdateContactHobbiesVice(s, e));
+            }
             // _tmrSpiritName.Tick += UpdateSpiritName;
             // _tmrSpriteName.Tick += UpdateSpriteName;
             // _tmrContactName.Tick += UpdateContactName;
@@ -543,106 +582,105 @@ namespace Chummer
             // _tmrContactPersonalLife.Tick += UpdateContactPersonalLife;
             // _tmrContactPreferredPayment.Tick += UpdateContactPreferredPayment;
             // _tmrContactHobbiesVice.Tick += UpdateContactHobbiesVice;
-            _tmrAdditionalWindowPosition.Tick += (s, e) =>
+            // Connect the timer to the resizing tasks
+            bool boundSkills = false;
+            bool boundLimits = false;
+            if (GetType() == typeof(CharacterCreate))
             {
-                foreach (string windowName in AdditionalWindows.Keys)
+                _tmrAdditionalWindowPosition.Tick += (s, e) =>
                 {
-                    if (AdditionalWindows[windowName].Form != null && AdditionalWindows[windowName].Form.IsHandleCreated && !AdditionalWindows[windowName].Form.IsDisposed)
+                    foreach (string windowName in AdditionalWindows.Keys)
                     {
-                        Point point = this.TabCharacterTabs.PointToScreen(Point.Empty);
-                        AdditionalWindows[windowName].Form.BeginInvoke((Action)(() => 
+                        if (AdditionalWindows[windowName].Form != null && AdditionalWindows[windowName].Form.IsHandleCreated && !AdditionalWindows[windowName].Form.IsDisposed)
                         {
-                            if (AdditionalWindows[windowName].Form.Location != point)
+                            if (windowName == "Skills" && !boundSkills || windowName == "Limits" && !boundLimits)
                             {
-                                AdditionalWindows[windowName].Form.Location = point;
+                                if (windowName == "Skills")
+                                {
+                                    boundSkills = true;
+                                }
+                                else if (windowName == "Limits")
+                                {
+                                    boundLimits = true;
+                                }
+                                this.MdiParent.ResizeBegin += (se, ev) => 
+                                {
+                                    BeginInvoke((Action)(() => 
+                                    {
+                                        AdditionalWindows[windowName].Form.SuspendLayout();
+                                    }));
+                                };
+                                this.MdiParent.ResizeEnd += (se, ev) => 
+                                {
+                                    Size size = this.TabCharacterTabs.Size;
+                                    AdditionalWindows[windowName].Form.BeginInvoke((Action)(() => 
+                                    {
+                                        AdditionalWindows[windowName].Form.Size = size;
+                                        AdditionalWindows[windowName].Form.ResumeLayout();
+                                    }));
+                                };
+                                this.MdiParent.Move += (se, ev) =>
+                                {
+                                    AdditionalWindows[windowName].Form.BeginInvoke((Action)(() => 
+                                    {
+                                        AdditionalWindows[windowName].Form.SuspendLayout();
+                                        AdditionalWindows[windowName].Form.Hide();
+                                    }));
+                                };
                             }
-                            // AdditionalWindows[windowName].Form.Show();
-                        }));
+                            Point point = this.TabCharacterTabs.PointToScreen(Point.Empty);
+                            AdditionalWindows[windowName].Form.BeginInvoke((Action)(() => 
+                            {
+                                if (AdditionalWindows[windowName].Form.Location != point)
+                                {
+                                    AdditionalWindows[windowName].Form.Location = point;
+                                }
+                            }));
+                        }
                     }
-                }
-            };
+                };
+            }
             Log.Debug("CharacterCreate constructed " + GetType().Name);
-
-            Task SubscribeToResize = new Task(async () =>
+            Log.Debug("CharacterCreate constructor finished for nonempty character");
+            if (GetType() == typeof(CharacterCreate))
             {
-                foreach (string windowName in AdditionalWindows.Keys)
+                Task ToggleSkillsVisibilityTask = new Task(async () =>
                 {
                     while (true)
                     {
-                        if (AdditionalWindows[windowName].Form != null && this.MdiParent != null)
+                        await Task.Delay(100);
+                        if (AdditionalWindows["Skills"].Form != null && AdditionalWindows["Skills"].Form.IsHandleCreated)
                         {
-                            this.MdiParent.ResizeBegin += (s, e) => 
+                            AdditionalWindows["Skills"].Form.Invoke((Action)(() => 
                             {
-                                BeginInvoke((Action)(() => 
-                                {
-                                    AdditionalWindows[windowName].Form.SuspendLayout();
-                                }));
-                            };
-                            this.MdiParent.ResizeEnd += (s, e) => 
-                            {
-                                Size size = this.TabCharacterTabs.Size;
-                                AdditionalWindows[windowName].Form.BeginInvoke((Action)(() => 
-                                {
-                                    AdditionalWindows[windowName].Form.Size = size;
-                                    AdditionalWindows[windowName].Form.ResumeLayout();
-                                }));
-                            };
-
-                            // Change by overriding WndProc on the MdiParent to prevent the form from being moved while the MdiParent is being moved.
-                            // But only on move end
-                            // Alternatively, tick every 50ms and check position
-                            this.MdiParent.Move += (s, e) =>
-                            {
-                                AdditionalWindows[windowName].Form.BeginInvoke((Action)(() => 
-                                {
-                                    AdditionalWindows[windowName].Form.SuspendLayout();
-                                    AdditionalWindows[windowName].Form.Hide();
-                                }));
-                            };
+                                ToggleVisibility(AdditionalWindows["Skills"].Form, AdditionalWindows["Skills"].Form.TabCharacterTabs.SelectedTab.Name);
+                                AdditionalWindows["Skills"].Form.SendToBack();
+                            }));
+                            this.BeginInvoke((Action)(() => BringToFront()));
                             break;
                         }
-                        await Task.Delay(200);
                     }
-                }
-            });
-            SubscribeToResize.Start();
-            Log.Debug("CharacterCreate constructor finished for nonempty character");
-            Task ToggleSkillsVisibilityTask = new Task(async () =>
-            {
-                while (true)
+                });
+                Task ToggleLimitsVisibilityTask = new Task(async () =>
                 {
-                    await Task.Delay(100);
-                    if (AdditionalWindows["Skills"].Form != null && AdditionalWindows["Skills"].Form.IsHandleCreated)
+                    while (true)
                     {
-                        AdditionalWindows["Skills"].Form.Invoke((Action)(() => 
+                        await Task.Delay(100);
+                        if (AdditionalWindows["Limits"].Form != null && AdditionalWindows["Limits"].Form.IsHandleCreated)
                         {
-                            ToggleVisibility(AdditionalWindows["Skills"].Form, AdditionalWindows["Skills"].Form.TabCharacterTabs.SelectedTab.Name);
-                            AdditionalWindows["Skills"].Form.SendToBack();
-                        }));
-                        this.BeginInvoke((Action)(() => BringToFront()));
-                        break;
+                            AdditionalWindows["Limits"].Form.Invoke((Action)(() => 
+                            {
+                                ToggleVisibility(AdditionalWindows["Limits"].Form, AdditionalWindows["Limits"].Form.TabCharacterTabs.SelectedTab.Name);
+                                AdditionalWindows["Limits"].Form.SendToBack();
+                            }));
+                            this.BeginInvoke((Action)(() => BringToFront()));
+                            break;
+                        }
                     }
-                }
-            });
-            Task ToggleLimitsVisibilityTask = new Task(async () =>
-            {
-                while (true)
-                {
-                    await Task.Delay(100);
-                    if (AdditionalWindows["Limits"].Form != null && AdditionalWindows["Limits"].Form.IsHandleCreated)
-                    {
-                        AdditionalWindows["Limits"].Form.Invoke((Action)(() => 
-                        {
-                            ToggleVisibility(AdditionalWindows["Limits"].Form, AdditionalWindows["Limits"].Form.TabCharacterTabs.SelectedTab.Name);
-                            AdditionalWindows["Limits"].Form.SendToBack();
-                        }));
-                        this.BeginInvoke((Action)(() => BringToFront()));
-                        break;
-                    }
-                }
-            });
-            ToggleSkillsVisibilityTask.Start();
-            ToggleLimitsVisibilityTask.Start();
+                });
+                ToggleSkillsVisibilityTask.Start();
+                ToggleLimitsVisibilityTask.Start();
+            }
         }
 
         protected async void TreeView_KeyDown(object sender, KeyEventArgs e)
@@ -825,7 +863,7 @@ namespace Chummer
                     }));
                     // These two have to run on this window's own thread, so they stay above the first await
                     UpdateControlHandles();
-                    BindNameTimers();
+                    // BindNameTimers();
 
                     await lmtControl.RealLoad(GenericToken).ConfigureAwait(false);
                     Log.Debug("Limits form RealLoad returned");
@@ -12851,18 +12889,18 @@ namespace Chummer
 
         protected void txtSpiritName_TextChanged(object _, EventArgs e)
         {
-            if (_tmrSpiritName.Enabled)
-                _tmrSpiritName.Stop();
+            if (_tmrUnified.Enabled)
+                _tmrUnified.Stop();
             if (IsRefreshing || SkipUpdate)
                 return;
-            _tmrSpiritName.Start();
+            _tmrUnified.Start();
         }
 
         private async void UpdateSpiritName(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
-            _tmrSpiritName.Stop();
+            _tmrUnified.Stop();
             try
             {
                 object objSelectedNodeTag = null;
@@ -14206,18 +14244,18 @@ namespace Chummer
 
         protected void txtSpriteName_TextChanged(object _, EventArgs e)
         {
-            if (_tmrSpriteName.Enabled)
-                _tmrSpriteName.Stop();
+            if (_tmrUnified.Enabled)
+                _tmrUnified.Stop();
             if (IsRefreshing || SkipUpdate)
                 return;
-            _tmrSpriteName.Start();
+            _tmrUnified.Start();
         }
 
         private async void UpdateSpriteName(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
-            _tmrSpriteName.Stop();
+            _tmrUnified.Stop();
             try
             {
                 object objSelectedNodeTag = null;
@@ -15382,18 +15420,18 @@ namespace Chummer
 
         protected void txtContactName_TextChanged(object _, EventArgs e)
         {
-            if (_tmrContactName.Enabled)
-                _tmrContactName.Stop();
+            if (_tmrUnified.Enabled)
+                _tmrUnified.Stop();
             if (IsRefreshing || SkipUpdate)
                 return;
-            _tmrContactName.Start();
+            _tmrUnified.Start();
         }
 
         private async void UpdateContactName(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
-            _tmrContactName.Stop();
+            _tmrUnified.Stop();
             try
             {
                 object objSelectedNodeTag = null;
@@ -15424,18 +15462,18 @@ namespace Chummer
 
         protected void txtContactLocation_TextChanged(object _, EventArgs e)
         {
-            if (_tmrContactLocation.Enabled)
-                _tmrContactLocation.Stop();
+            if (_tmrUnified.Enabled)
+                _tmrUnified.Stop();
             if (IsRefreshing || SkipUpdate)
                 return;
-            _tmrContactLocation.Start();
+            _tmrUnified.Start();
         }
 
         private async void UpdateContactLocation(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
-            _tmrContactLocation.Stop();
+            _tmrUnified.Stop();
             try
             {
                 object objSelectedNodeTag = null;
@@ -15466,18 +15504,18 @@ namespace Chummer
 
         protected void cboContactMetatype_TextChanged(object _, EventArgs e)
         {
-            if (_tmrContactMetatype.Enabled)
-                _tmrContactMetatype.Stop();
+            if (_tmrUnified.Enabled)
+                _tmrUnified.Stop();
             if (IsRefreshing || SkipUpdate)
                 return;
-            _tmrContactMetatype.Start();
+            _tmrUnified.Start();
         }
 
         private async void UpdateContactMetatype(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
-            _tmrContactMetatype.Stop();
+            _tmrUnified.Stop();
             try
             {
                 object objSelectedNodeTag = null;
@@ -15529,18 +15567,18 @@ namespace Chummer
 
         protected void cboContactGender_TextChanged(object _, EventArgs e)
         {
-            if (_tmrContactGender.Enabled)
-                _tmrContactGender.Stop();
+            if (_tmrUnified.Enabled)
+                _tmrUnified.Stop();
             if (IsRefreshing || SkipUpdate)
                 return;
-            _tmrContactGender.Start();
+            _tmrUnified.Start();
         }
 
         private async void UpdateContactGender(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
-            _tmrContactGender.Stop();
+            _tmrUnified.Stop();
             try
             {
                 object objSelectedNodeTag = null;
@@ -15589,18 +15627,18 @@ namespace Chummer
 
         protected void cboContactAge_TextChanged(object _, EventArgs e)
         {
-            if (_tmrContactAge.Enabled)
-                _tmrContactAge.Stop();
+            if (_tmrUnified.Enabled)
+                _tmrUnified.Stop();
             if (IsRefreshing || SkipUpdate)
                 return;
-            _tmrContactAge.Start();
+            _tmrUnified.Start();
         }
 
         private async void UpdateContactAge(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
-            _tmrContactAge.Stop();
+            _tmrUnified.Stop();
             try
             {
                 object objSelectedNodeTag = null;
@@ -15648,18 +15686,18 @@ namespace Chummer
 
         protected void cboContactPersonalLife_TextChanged(object _, EventArgs e)
         {
-            if (_tmrContactPersonalLife.Enabled)
-                _tmrContactPersonalLife.Stop();
+            if (_tmrUnified.Enabled)
+                _tmrUnified.Stop();
             if (IsRefreshing || SkipUpdate)
                 return;
-            _tmrContactPersonalLife.Start();
+            _tmrUnified.Start();
         }
 
         private async void UpdateContactPersonalLife(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
-            _tmrContactPersonalLife.Stop();
+            _tmrUnified.Stop();
             try
             {
                 object objSelectedNodeTag = null;
@@ -15708,18 +15746,18 @@ namespace Chummer
 
         protected void cboContactType_TextChanged(object _, EventArgs e)
         {
-            if (_tmrContactType.Enabled)
-                _tmrContactType.Stop();
+            if (_tmrUnified.Enabled)
+                _tmrUnified.Stop();
             if (IsRefreshing || SkipUpdate)
                 return;
-            _tmrContactType.Start();
+            _tmrUnified.Start();
         }
 
         private async void UpdateContactType(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
-            _tmrContactType.Stop();
+            _tmrUnified.Stop();
             try
             {
                 object objSelectedNodeTag = null;
@@ -15767,18 +15805,18 @@ namespace Chummer
 
         protected void cboContactPreferredPayment_TextChanged(object _, EventArgs e)
         {
-            if (_tmrContactPreferredPayment.Enabled)
-                _tmrContactPreferredPayment.Stop();
+            if (_tmrUnified.Enabled)
+                _tmrUnified.Stop();
             if (IsRefreshing || SkipUpdate)
                 return;
-            _tmrContactPreferredPayment.Start();
+            _tmrUnified.Start();
         }
 
         private async void UpdateContactPreferredPayment(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
-            _tmrContactPreferredPayment.Stop();
+            _tmrUnified.Stop();
             try
             {
                 object objSelectedNodeTag = null;
@@ -15827,18 +15865,18 @@ namespace Chummer
 
         protected void cboContactHobbiesVice_TextChanged(object _, EventArgs e)
         {
-            if (_tmrContactHobbiesVice.Enabled)
-                _tmrContactHobbiesVice.Stop();
+            if (_tmrUnified.Enabled)
+                _tmrUnified.Stop();
             if (IsRefreshing || SkipUpdate)
                 return;
-            _tmrContactHobbiesVice.Start();
+            _tmrUnified.Start();
         }
 
         private async void UpdateContactHobbiesVice(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
-            _tmrContactHobbiesVice.Stop();
+            _tmrUnified.Stop();
             try
             {
                 object objSelectedNodeTag = null;
@@ -15887,18 +15925,18 @@ namespace Chummer
 
         protected void cboContactRole_TextChanged(object _, EventArgs e)
         {
-            if (_tmrContactRole.Enabled)
-                _tmrContactRole.Stop();
+            if (_tmrUnified.Enabled)
+                _tmrUnified.Stop();
             if (IsRefreshing || SkipUpdate)
                 return;
-            _tmrContactRole.Start();
+            _tmrUnified.Start();
         }
 
         private async void UpdateContactRole(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
-            _tmrContactRole.Stop();
+            _tmrUnified.Stop();
             try
             {
                 object objSelectedNodeTag = null;

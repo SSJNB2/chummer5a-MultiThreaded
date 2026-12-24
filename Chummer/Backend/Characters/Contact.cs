@@ -4556,7 +4556,8 @@ namespace Chummer
                             objInnerNode.Text = strText;
                     }
                     else
-                        objNode.Nodes.Add("Location", strText);
+                    if (objNode.TreeView != null)
+                        objNode.TreeView.BeginInvoke((Action)(() => objNode.Nodes.Add("Location", strText)));
                 }
             }, token: token).ConfigureAwait(false);
         }

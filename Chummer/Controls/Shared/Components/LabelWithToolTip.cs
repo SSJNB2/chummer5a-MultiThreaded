@@ -104,7 +104,6 @@ namespace Chummer
                     _objToolTip?.SetToolTip(this, _strToolTipText.CleanForHtml());
             }
         }
-
         protected override void OnParentChanged(EventArgs e)
         {
             base.OnParentChanged(e);
