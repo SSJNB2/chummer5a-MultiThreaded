@@ -37,6 +37,24 @@ namespace Chummer
 {
     public class NumericUpDownEx : NumericUpDown
     {
+        // Testing
+        private bool _blnPreferredSizeCached;
+        private Size _objCachedPreferredSize;
+
+        private (Font, int, BorderStyle, Padding, Size, Size, decimal, decimal, int, bool, bool) _objPreferredSizeKey;
+
+        public override Size GetPreferredSize(Size proposedSize)
+        {
+            (Font, int, BorderStyle, Padding, Size, Size, decimal, decimal, int, bool, bool) objKey
+                = (Font, DeviceDpi, BorderStyle, Padding, MinimumSize, MaximumSize, base.Minimum, base.Maximum,
+                    DecimalPlaces, ThousandsSeparator, Hexadecimal);
+            if (_blnPreferredSizeCached && objKey.Equals(_objPreferredSizeKey))
+                return _objCachedPreferredSize;
+            _objCachedPreferredSize = base.GetPreferredSize(proposedSize);
+            _objPreferredSizeKey = objKey;
+            _blnPreferredSizeCached = true;
+            return _objCachedPreferredSize;
+        }
         // reference to the underlying TextBox control
         private readonly TextBox _textbox;
 

@@ -1036,6 +1036,10 @@ namespace Chummer
                 switch (e.Action)
                 {
                     case NotifyCollectionChangedAction.Add:
+                        // Extra windows share the main window's character, so its name is already refreshed
+                        if (e.NewItems.Cast<CharacterShared>().All(
+                                x => x is CharacterCreate && x.GetType() != typeof(CharacterCreate)))
+                            break;
                         using (new FetchSafelyFromSafeObjectPool<HashSet<string>>(Utils.StringHashSetPool,
                                                                         out HashSet<string> setToRefresh))
                         {

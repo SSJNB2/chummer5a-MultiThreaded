@@ -85,6 +85,7 @@ namespace Chummer
 
         protected CharacterShared(Character objCharacter)
         {
+            Log.Debug("CharacterShared constructor enter " + GetType().Name);
             _objGenericCancellationTokenSource = new CancellationTokenSource();
             GenericToken = _objGenericCancellationTokenSource.Token;
             _objCharacter = objCharacter;
@@ -94,7 +95,9 @@ namespace Chummer
                 DefaultExt = "chum5"
             };
             Load += OnLoad;
+            Log.Debug("CharacterShared before OpenCharacterEditorForms.Add " + GetType().Name);
             Program.MainForm.OpenCharacterEditorForms?.Add(this);
+            Log.Debug("CharacterShared after OpenCharacterEditorForms.Add " + GetType().Name);
             string name = "Show_Form_" + GetType();
             PageViewTelemetry pvt = new PageViewTelemetry(name)
             {
@@ -105,6 +108,7 @@ namespace Chummer
             pvt.Context.Operation.Name = "Operation CharacterShared.Constructor()";
             pvt.Properties.Add("Name", objCharacter?.Name);
             string strCharacterFileName = objCharacter?.FileName; // Store this in a local so that we avoid possible weird semaphore collisions in the Shown delegate
+            Log.Debug("CharacterShared after reading Name and FileName " + GetType().Name);
             pvt.Properties.Add("Path", strCharacterFileName);
             Shown += (o, args) =>
             {
@@ -12626,7 +12630,7 @@ namespace Chummer
             }
         }
 
-        public async Task SetDirty(bool blnValue, CancellationToken token = default)
+        public virtual async Task SetDirty(bool blnValue, CancellationToken token = default)
         {
             token.ThrowIfCancellationRequested();
             int intNewValue = blnValue.ToInt32();
@@ -12844,7 +12848,7 @@ namespace Chummer
         /// The delay to expect should usually be around 1 second.
         /// </summary>
         /// <param name="token"></param>
-        public void RequestCharacterUpdate(CancellationToken token = default)
+        public virtual void RequestCharacterUpdate(CancellationToken token = default)
         {
             token.ThrowIfCancellationRequested();
             GenericToken.ThrowIfCancellationRequested();

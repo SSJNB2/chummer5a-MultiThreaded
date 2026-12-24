@@ -2211,7 +2211,8 @@ namespace Chummer
             objDataSource.PropertyChangedAsync += OnPropertyChangedAsync;
             try
             {
-                await Utils.RunOnMainThreadAsync(() => objControl.Disposed += RemoveEvent, token: token).ConfigureAwait(false);
+                await objControl.DoThreadSafeAsync(x => x.Disposed += RemoveEvent, token).ConfigureAwait(false);
+                // await Utils.RunOnMainThreadAsync(() => objControl.Disposed += RemoveEvent, token: token).ConfigureAwait(false);
             }
             catch
             {
@@ -3248,7 +3249,8 @@ namespace Chummer
             objDataSource.PropertyChangedAsync += OnPropertyChangedAsync;
             try
             {
-                await Utils.RunOnMainThreadAsync(() => objControl.Disposed += RemoveEvent, token: token).ConfigureAwait(false);
+                await objControl.DoThreadSafeAsync(x => x.Disposed += RemoveEvent, token).ConfigureAwait(false);
+                // await Utils.RunOnMainThreadAsync(() => objControl.Disposed += RemoveEvent, token: token).ConfigureAwait(false);
             }
             catch
             {

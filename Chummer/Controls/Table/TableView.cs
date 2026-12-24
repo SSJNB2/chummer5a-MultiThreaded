@@ -435,10 +435,16 @@ namespace Chummer.UI.Table
         private async Task<TableCell> CreateCell(T item, TableColumn<T> column, CancellationToken token = default)
         {
             token.ThrowIfCancellationRequested();
-            TableCell cell = await this.DoThreadSafeFuncAsync(column.CreateCell, token: token).ConfigureAwait(false);
+            TableCell cell = await this.DoThreadSafeFuncAsync(() =>
+            {
+                Log.Debug("TableView CreateCell on UI thread " + typeof(T).Name);
+                return column.CreateCell();
+            }, token: token).ConfigureAwait(false);
+            Log.Debug("TableView CreateCell control created " + typeof(T).Name);
             try
             {
                 await cell.DoThreadSafeAsync(x => x.UpdateParentForToolTipControls(), token).ConfigureAwait(false);
+                Log.Debug("TableView CreateCell tooltips returned " + typeof(T).Name);
                 try
                 {
                     await UpdateCell(column, cell, item, token).ConfigureAwait(false);
@@ -653,7 +659,19 @@ namespace Chummer.UI.Table
 
         private async Task DoFilter(bool performLayout = true, CancellationToken token = default)
         {
-            if (Items == null)
+            ThreadSafeBindingList<T> lstItems;
+            // Items would block the window's thread here while SetItemsAsync holds the lock and waits for that thread
+            IAsyncDisposable objLocker = await _objItemsLocker.EnterReadLockAsync(token).ConfigureAwait(false);
+            try
+            {
+                token.ThrowIfCancellationRequested();
+                lstItems = _lstItems;
+            }
+            finally
+            {
+                await objLocker.DisposeAsync().ConfigureAwait(false);
+            }
+            if (lstItems == null)
                 return;
             CursorWait objCursorWait = await CursorWait.NewAsync(this, token: token).ConfigureAwait(false);
             try
@@ -662,7 +680,7 @@ namespace Chummer.UI.Table
                 try
                 {
                     int i = 0;
-                    await Items.ForEachAsync(async (objItem, t) =>
+                    await lstItems.ForEachAsync(async (objItem, t) =>
                     {
                         TableRow row = _lstRowCells[i++];
                         await row.DoThreadSafeAsync(x => x.SuspendLayout(), t).ConfigureAwait(false);

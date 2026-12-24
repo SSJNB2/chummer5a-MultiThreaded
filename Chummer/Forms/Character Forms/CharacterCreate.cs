@@ -60,19 +60,19 @@ namespace Chummer
         private readonly Font _fntNormal;
         private readonly Font _fntStrikeout;
 
-        private readonly Timer _tmrSpiritName;
-        private readonly Timer _tmrSpriteName;
+        private Timer _tmrSpiritName;
+        private Timer _tmrSpriteName;
 
-        private readonly Timer _tmrContactName;
-        private readonly Timer _tmrContactLocation;
-        private readonly Timer _tmrContactRole;
-        private readonly Timer _tmrContactMetatype;
-        private readonly Timer _tmrContactGender;
-        private readonly Timer _tmrContactAge;
-        private readonly Timer _tmrContactType;
-        private readonly Timer _tmrContactPersonalLife;
-        private readonly Timer _tmrContactPreferredPayment;
-        private readonly Timer _tmrContactHobbiesVice;
+        private Timer _tmrContactName;
+        private Timer _tmrContactLocation;
+        private Timer _tmrContactRole;
+        private Timer _tmrContactMetatype;
+        private Timer _tmrContactGender;
+        private Timer _tmrContactAge;
+        private Timer _tmrContactType;
+        private Timer _tmrContactPersonalLife;
+        private Timer _tmrContactPreferredPayment;
+        private Timer _tmrContactHobbiesVice;
         private readonly Timer _tmrAdditionalWindowPosition;
 
 
@@ -227,6 +227,7 @@ namespace Chummer
             CharacterCreateSkillsForm skillsWindow = null;
             AdditionalWindows["Skills"].Thread = new Thread(() =>
             {
+                Log.Debug("Skills thread started");
                 AdditionalWindows["Skills"].Form = new CharacterCreateSkillsForm(CharacterObject);
                 AdditionalWindows["Skills"].Form.MainWindow = this;
                 Log.Debug("Skills thread MainWindow set");
@@ -247,6 +248,7 @@ namespace Chummer
             CharacterCreateLimitsForm limitsWindow = null;
             AdditionalWindows["Limits"].Thread = new Thread(() =>
             {
+                Log.Debug("Limits thread started");
                 AdditionalWindows["Limits"].Form = new CharacterCreateLimitsForm(CharacterObject);
                 AdditionalWindows["Limits"].Form.MainWindow = this;
                 Log.Debug("Limits thread MainWindow set");
@@ -567,7 +569,7 @@ namespace Chummer
                 {
                     while (true)
                     {
-                        if (AdditionalWindows[windowName].Form != null)
+                        if (AdditionalWindows[windowName].Form != null && this.MdiParent != null)
                         {
                             this.MdiParent.ResizeBegin += (s, e) => 
                             {
@@ -599,7 +601,7 @@ namespace Chummer
                             };
                             break;
                         }
-                        await Task.Delay(100);
+                        await Task.Delay(200);
                     }
                 }
             });
@@ -609,7 +611,7 @@ namespace Chummer
             {
                 while (true)
                 {
-                    await Task.Delay(50);
+                    await Task.Delay(100);
                     if (AdditionalWindows["Skills"].Form != null && AdditionalWindows["Skills"].Form.IsHandleCreated)
                     {
                         AdditionalWindows["Skills"].Form.Invoke((Action)(() => 
@@ -626,7 +628,7 @@ namespace Chummer
             {
                 while (true)
                 {
-                    await Task.Delay(50);
+                    await Task.Delay(100);
                     if (AdditionalWindows["Limits"].Form != null && AdditionalWindows["Limits"].Form.IsHandleCreated)
                     {
                         AdditionalWindows["Limits"].Form.Invoke((Action)(() => 
@@ -783,15 +785,7 @@ namespace Chummer
                 try
                 {
                     Log.Debug("Skills form Load enter");
-                    // MainWindow._skillsWindowPumping.TrySetResult(true);
-                    // Log.Debug("Skills window pumping set");
-                    // Hide();
-                    // BeginInvoke((Action)(() => 
-                    // {
-                    //     this.SendToBack();
-                    // }));
                     this.Location = MainWindow.TabCharacterTabs.PointToScreen(Point.Empty);
-                    // await MainWindow.LoadFinished.ConfigureAwait(false);
                     BeginInvoke((Action)(() => 
                     {
                         Size size = Size.Empty;
@@ -818,15 +812,7 @@ namespace Chummer
                 try
                 {
                     Log.Debug("Limits form Load enter");
-                    // MainWindow._limitsWindowPumping.TrySetResult(true);
-                    // Log.Debug("Limits window pumping set");
-                    // await MainWindow.LoadFinished.ConfigureAwait(false);
-                    // Hide();
                     Log.Debug("Limits form LoadFinished returned");
-                    // BeginInvoke((Action)(() => 
-                    // {
-                    //     this.SendToBack();
-                    // }));
                     this.Location = MainWindow.TabCharacterTabs.PointToScreen(Point.Empty);
                     BeginInvoke((Action)(() => 
                     {
@@ -837,8 +823,63 @@ namespace Chummer
                         }));
                         this.Size = size;
                     }));
+                    // These two have to run on this window's own thread, so they stay above the first await
+                    UpdateControlHandles();
+                    BindNameTimers();
+
                     await lmtControl.RealLoad(GenericToken).ConfigureAwait(false);
                     Log.Debug("Limits form RealLoad returned");
+
+                    await UpdateCharacterInfoTab().ConfigureAwait(false);
+                    await BindCharacterInfoTab().ConfigureAwait(false);
+                    await UpdateTooltips().ConfigureAwait(false);
+                    await UpdateCharacterProperties().ConfigureAwait(false);
+                    BindCharacterProperties();
+                    Log.Debug("Limits form character info bound");
+
+                    await UpdatePowers().ConfigureAwait(false);
+                    await UpdateSpirits().ConfigureAwait(false);
+                    BindSpirits();
+                    await UpdateSpells().ConfigureAwait(false);
+                    BindSpells();
+                    await UpdateComplexForms().ConfigureAwait(false);
+                    BindComplexForms();
+                    await UpdateInitiation().ConfigureAwait(false);
+                    await BindInitiation().ConfigureAwait(false);
+                    await UpdateAIPrograms().ConfigureAwait(false);
+                    BindAIPrograms();
+                    await UpdateCritterPowers().ConfigureAwait(false);
+                    BindCritterPowers();
+                    Log.Debug("Limits form magic, programs and critter powers bound");
+
+                    await UpdateMartialArts().ConfigureAwait(false);
+                    BindMartialArts();
+                    await UpdateLifestyles().ConfigureAwait(false);
+                    BindLifestyles();
+                    await UpdateContacts().ConfigureAwait(false);
+                    BindContacts();
+                    Log.Debug("Limits form martial arts, lifestyles and contacts bound");
+
+                    await UpdateArmor().ConfigureAwait(false);
+                    BindArmor();
+                    await UpdateGear().ConfigureAwait(false);
+                    BindGear();
+                    Log.Debug("Limits form gear and martial arts bound");
+                    await UpdateCyberware().ConfigureAwait(false);
+                    await BindCyberware().ConfigureAwait(false);
+                    await UpdateWeapons().ConfigureAwait(false);
+                    BindWeapons();
+                    await UpdateVehicles().ConfigureAwait(false);
+                    BindVehicles();
+                    await UpdateDrugs().ConfigureAwait(false);
+                    BindDrugs();
+                    await BindBlackMarketDiscount().ConfigureAwait(false);
+                    Log.Debug("Limits form equipment bound");
+
+                    BindCharacterSettings();
+                    await UpdatePasteStatus().ConfigureAwait(false);
+                    BindPasteStatus();
+
                     IsFinishedInitializing = true;
                     Log.Debug("Limits form Load exit");
                 }
@@ -1150,11 +1191,12 @@ namespace Chummer
                                                 nameof(Character.BlackMarketDiscount),
                                                 x => x.GetBlackMarketDiscountAsync(GenericToken), GenericToken)
                                             .ConfigureAwait(false);
-                                        await chkVehicleBlackMarketDiscount.RegisterOneWayAsyncDataBindingAsync(
-                                                (x, y) => x.Visible = y, CharacterObject,
-                                                nameof(Character.BlackMarketDiscount),
-                                                x => x.GetBlackMarketDiscountAsync(GenericToken), GenericToken)
-                                            .ConfigureAwait(false);
+                                        // Removing Vehicles from main window load
+                                        // await chkVehicleBlackMarketDiscount.RegisterOneWayAsyncDataBindingAsync(
+                                        //         (x, y) => x.Visible = y, CharacterObject,
+                                        //         nameof(Character.BlackMarketDiscount),
+                                        //         x => x.GetBlackMarketDiscountAsync(GenericToken), GenericToken)
+                                        //     .ConfigureAwait(false);
 
                                         // If the character has a mugshot, decode it and put it in the PictureBox.
                                         int intMugshotCount =
@@ -1959,16 +2001,16 @@ namespace Chummer
                                             }
                                         }
 
-                                        using (Timekeeper.StartSyncron(
-                                                   "load_frm_create_tabPowerUc.RealLoad()",
-                                                   op_load_frm_create_longloads))
-                                        {
-                                            if (GetType() == typeof(CharacterCreate))
-                                            {
-                                                await tabPowerUc.RealLoad(GenericToken, GenericToken).ConfigureAwait(false);
-                                                Log.Debug("CharacterCreate powers RealLoad returned");
-                                            }
-                                        }
+                                        // using (Timekeeper.StartSyncron(
+                                        //            "load_frm_create_tabPowerUc.RealLoad()",
+                                        //            op_load_frm_create_longloads))
+                                        // {
+                                        //     if (GetType() == typeof(CharacterCreate))
+                                        //     {
+                                        //         await tabPowerUc.RealLoad(GenericToken, GenericToken).ConfigureAwait(false);
+                                        //         Log.Debug("CharacterCreate powers RealLoad returned");
+                                        //     }
+                                        // }
 
                                         using (Timekeeper.StartSyncron(
                                                    "load_frm_create_tabSkillsUc.RealLoad()",
@@ -2076,13 +2118,14 @@ namespace Chummer
                                                 cmsWeaponAccessory,
                                                 cmsWeaponAccessoryGear, token: GenericToken)
                                             .ConfigureAwait(false);
-                                        await RefreshVehicles(treVehicles, cmsVehicleLocation, cmsVehicle,
-                                            cmsVehicleWeapon,
-                                            cmsVehicleWeaponAccessory, cmsVehicleWeaponAccessoryGear,
-                                            cmsVehicleGear,
-                                            cmsWeaponMount,
-                                            cmsVehicleCyberware, cmsVehicleCyberwareGear,
-                                            token: GenericToken).ConfigureAwait(false);
+                                        // Removing Vehicles from main window load
+                                        // await RefreshVehicles(treVehicles, cmsVehicleLocation, cmsVehicle,
+                                        //     cmsVehicleWeapon,
+                                        //     cmsVehicleWeaponAccessory, cmsVehicleWeaponAccessoryGear,
+                                        //     cmsVehicleGear,
+                                        //     cmsWeaponMount,
+                                        //     cmsVehicleCyberware, cmsVehicleCyberwareGear,
+                                        //     token: GenericToken).ConfigureAwait(false);
                                         await RefreshDrugs(treCustomDrugs, token: GenericToken).ConfigureAwait(false);
                                     }
 
@@ -2101,8 +2144,9 @@ namespace Chummer
                                             .ConfigureAwait(false);
                                         await DoThreadSafeOnFormAsync(treCyberware, x => x.SortCustomOrder(true), GenericToken)
                                             .ConfigureAwait(false);
-                                        await DoThreadSafeOnFormAsync(treVehicles, x => x.SortCustomOrder(), GenericToken)
-                                            .ConfigureAwait(false);
+                                        // Removing Vehicles from main window load
+                                        // await DoThreadSafeOnFormAsync(treVehicles, x => x.SortCustomOrder(), GenericToken)
+                                        //     .ConfigureAwait(false);
                                         await DoThreadSafeOnFormAsync(treCritterPowers, x => x.SortCustomOrder(), GenericToken)
                                             .ConfigureAwait(false);
 
@@ -2157,8 +2201,9 @@ namespace Chummer
                                         CharacterObject.Cyberware.BeforeClearCollectionChangedAsync +=
                                             CyberwareBeforeClearCollectionChanged;
                                         CharacterObject.Cyberware.CollectionChangedAsync += CyberwareCollectionChanged;
-                                        CharacterObject.Vehicles.BeforeClearCollectionChangedAsync +=
-                                            VehicleBeforeClearCollectionChanged;
+                                        // Removing Vehicles from main window load
+                                        // CharacterObject.Vehicles.BeforeClearCollectionChangedAsync +=
+                                        //     VehicleBeforeClearCollectionChanged;
                                         CharacterObject.Vehicles.CollectionChangedAsync += VehicleCollectionChanged;
                                         CharacterObject.VehicleLocations.CollectionChangedAsync
                                             += VehicleLocationCollectionChanged;
@@ -2350,6 +2395,590 @@ namespace Chummer
             }
         }
 
+        protected async Task UpdateGear()
+        {
+            bool blnCommlinks = await DoThreadSafeOnFormFuncAsync(chkCommlinks, x => x.Checked, GenericToken).ConfigureAwait(false);
+            await RefreshGears(treGear, cmsGearLocation, cmsGear, cmsGearAllowRename,
+                blnCommlinks, false, token: GenericToken).ConfigureAwait(false);
+            await RefreshFociFromGear(treFoci, null, token: GenericToken).ConfigureAwait(false);
+            await DoThreadSafeOnFormAsync(treGear, x => x.SortCustomOrder(), GenericToken).ConfigureAwait(false);
+        }
+
+        protected void BindGear()
+        {
+            CharacterObject.Gear.BeforeClearCollectionChangedAsync += GearBeforeClearCollectionChanged;
+            CharacterObject.Gear.CollectionChangedAsync += GearCollectionChanged;
+            CharacterObject.GearLocations.CollectionChangedAsync += GearLocationCollectionChanged;
+        }
+
+        protected async Task UpdateMartialArts()
+        {
+            await RefreshMartialArts(treMartialArts, cmsMartialArts, cmsTechnique, token: GenericToken).ConfigureAwait(false);
+        }
+
+        protected void BindMartialArts()
+        {
+            CharacterObject.MartialArts.BeforeClearCollectionChangedAsync += MartialArtBeforeClearCollectionChanged;
+            CharacterObject.MartialArts.CollectionChangedAsync += MartialArtCollectionChanged;
+        }
+
+        protected async Task UpdateSpirits()
+        {
+            await DoThreadSafeOnFormAsync(splitMagician, x => x.SplitterDistance
+                = Math.Max(x.SplitterDistance, ((x.Height - x.SplitterWidth) * 2).DivAwayFromZero(3)), GenericToken).ConfigureAwait(false);
+            await DoThreadSafeOnFormAsync(splitTechnomancer, x => x.SplitterDistance
+                = Math.Max(x.SplitterDistance, ((x.Height - x.SplitterWidth) * 2).DivAwayFromZero(3)), GenericToken).ConfigureAwait(false);
+            await RefreshSpirits(treSpirits, treSprites, cmsSpirit, cmsSprite, token: GenericToken).ConfigureAwait(false);
+        }
+
+        protected void BindSpirits()
+        {
+            CharacterObject.Spirits.BeforeClearCollectionChangedAsync += SpiritBeforeClearCollectionChanged;
+            CharacterObject.Spirits.CollectionChangedAsync += SpiritCollectionChanged;
+        }
+
+        protected async Task UpdateSpells()
+        {
+            await RefreshSpells(treSpells, treMetamagic, cmsSpell, cmsInitiationNotes, token: GenericToken).ConfigureAwait(false);
+        }
+
+        protected void BindSpells()
+        {
+            CharacterObject.Spells.CollectionChangedAsync += SpellCollectionChanged;
+        }
+
+        protected async Task UpdateComplexForms()
+        {
+            await RefreshComplexForms(treComplexForms, treMetamagic, cmsComplexForm, cmsInitiationNotes,
+                token: GenericToken).ConfigureAwait(false);
+        }
+
+        protected void BindComplexForms()
+        {
+            CharacterObject.ComplexForms.CollectionChangedAsync += ComplexFormCollectionChanged;
+        }
+
+        protected async Task UpdateInitiation()
+        {
+            await RefreshPowerCollectionListChanged(treMetamagic, cmsMetamagic, cmsInitiationNotes,
+                token: GenericToken).ConfigureAwait(false);
+            await RefreshInitiationGrades(treMetamagic, cmsMetamagic, cmsInitiationNotes,
+                token: GenericToken).ConfigureAwait(false);
+        }
+
+        protected async Task BindInitiation()
+        {
+            CharacterObject.Arts.CollectionChangedAsync += ArtCollectionChanged;
+            CharacterObject.Enhancements.CollectionChangedAsync += EnhancementCollectionChanged;
+            CharacterObject.Metamagics.CollectionChangedAsync += MetamagicCollectionChanged;
+            CharacterObject.InitiationGrades.CollectionChangedAsync += InitiationGradeCollectionChanged;
+            CharacterObject.Powers.ListChangedAsync += PowersListChanged;
+            CharacterObject.Powers.BeforeRemoveAsync += PowersBeforeRemove;
+
+            await txtGroupName.RegisterAsyncDataBindingWithDelayAsync(x => x.Text, (x, y) => x.Text = y,
+                CharacterObject,
+                nameof(Character.GroupName),
+                (x, y) => x.TextChanged += y,
+                x => x.GetGroupNameAsync(GenericToken),
+                (x, y) => x.SetGroupNameAsync(y, GenericToken),
+                1000, GenericToken, GenericToken).ConfigureAwait(false);
+            await txtGroupNotes.RegisterAsyncDataBindingWithDelayAsync(x => x.Text, (x, y) => x.Text = y,
+                CharacterObject,
+                nameof(Character.GroupNotes),
+                (x, y) => x.TextChanged += y,
+                x => x.GetGroupNotesAsync(GenericToken),
+                (x, y) => x.SetGroupNotesAsync(y, GenericToken),
+                1000, GenericToken, GenericToken).ConfigureAwait(false);
+            await chkJoinGroup.RegisterAsyncDataBindingAsync(x => x.Checked, (x, y) => x.Checked = y,
+                CharacterObject,
+                nameof(Character.GroupMember),
+                (x, y) => x.CheckedChanged += y,
+                x => x.GetGroupMemberAsync(GenericToken),
+                (x, y) => x.SetGroupMemberAsync(y, GenericToken),
+                GenericToken, GenericToken).ConfigureAwait(false);
+            await chkInitiationGroup.RegisterOneWayAsyncDataBindingAsync(
+                (x, y) => x.Enabled = y, CharacterObject,
+                nameof(Character.GroupMember),
+                x => x.GetGroupMemberAsync(GenericToken), GenericToken).ConfigureAwait(false);
+            await cmdAddMetamagic.RegisterOneWayAsyncDataBindingAsync(
+                (x, y) => x.Enabled = y, CharacterObject,
+                nameof(Character.AddInitiationsAllowed),
+                x => x.GetAddInitiationsAllowedAsync(GenericToken), GenericToken).ConfigureAwait(false);
+        }
+
+        protected async Task UpdatePowers()
+        {
+            // The Adept page may be detached from the window, so the control cannot find the character by itself
+            tabPowerUc.CachedCharacter = CharacterObject;
+            await tabPowerUc.RealLoad(GenericToken, GenericToken).ConfigureAwait(false);
+        }
+
+        protected async Task UpdateAIPrograms()
+        {
+            await RefreshAIPrograms(treAIPrograms, cmsAdvancedProgram, token: GenericToken).ConfigureAwait(false);
+        }
+
+        protected void BindAIPrograms()
+        {
+            CharacterObject.AIPrograms.CollectionChangedAsync += AIProgramCollectionChanged;
+        }
+
+        protected async Task UpdateCritterPowers()
+        {
+            await RefreshCritterPowers(treCritterPowers, cmsCritterPowers, token: GenericToken).ConfigureAwait(false);
+            await DoThreadSafeOnFormAsync(treCritterPowers, x => x.SortCustomOrder(), GenericToken).ConfigureAwait(false);
+        }
+
+        protected void BindCritterPowers()
+        {
+            CharacterObject.CritterPowers.CollectionChangedAsync += CritterPowerCollectionChanged;
+        }
+
+        protected async Task UpdateLifestyles()
+        {
+            if (!await CharacterObjectSettings.BookEnabledAsync("RF", GenericToken).ConfigureAwait(false))
+                await DoThreadSafeOnFormAsync(cmdAddLifestyle, x => x.SplitMenuStrip = null, GenericToken).ConfigureAwait(false);
+            await RefreshLifestyles(treLifestyles, cmsLifestyleNotes, cmsAdvancedLifestyle, token: GenericToken).ConfigureAwait(false);
+            await DoThreadSafeOnFormAsync(treLifestyles, x => x.SortCustomOrder(), GenericToken).ConfigureAwait(false);
+        }
+
+        protected void BindLifestyles()
+        {
+            CharacterObject.Lifestyles.CollectionChangedAsync += LifestylesCollectionChanged;
+        }
+
+        protected async Task UpdateContacts()
+        {
+            await cboContactRole.PopulateWithListItemsAsync(
+                await CharacterObject.ContactArchetypesAsync(token: GenericToken).ConfigureAwait(false),
+                token: GenericToken).ConfigureAwait(false);
+            await PopulateContactComboBoxValues(
+                cboContactMetatype,
+                cboPetMetatype,
+                cboContactGender,
+                cboContactAge,
+                cboContactPersonalLife,
+                cboContactType,
+                cboContactPreferredPayment,
+                cboContactHobbiesVice,
+                GenericToken).ConfigureAwait(false);
+            if (!await CharacterObjectSettings.BookEnabledAsync("RF", GenericToken).ConfigureAwait(false))
+                await DoThreadSafeOnFormAsync(chkContactGroup, x => x.Enabled = false, GenericToken).ConfigureAwait(false);
+            if (!await CharacterObjectSettings.GetEnableEnemyTrackingAsync(GenericToken).ConfigureAwait(false))
+                await DoThreadSafeOnFormAsync(cmdAddEnemy, x => x.Visible = false, GenericToken).ConfigureAwait(false);
+            await RefreshContacts(treContacts, cmsContact, token: GenericToken).ConfigureAwait(false);
+        }
+
+        protected void BindContacts()
+        {
+            CharacterObject.Contacts.BeforeClearCollectionChangedAsync += ContactBeforeClearCollectionChanged;
+            CharacterObject.Contacts.CollectionChangedAsync += ContactCollectionChanged;
+        }
+
+        protected async Task UpdateArmor()
+        {
+            await RefreshArmor(treArmor, cmsArmorLocation, cmsArmor, cmsArmorMod, cmsArmorGear,
+                token: GenericToken).ConfigureAwait(false);
+            await DoThreadSafeOnFormAsync(treArmor, x => x.SortCustomOrder(), GenericToken).ConfigureAwait(false);
+        }
+
+        protected void BindArmor()
+        {
+            CharacterObject.Armor.BeforeClearCollectionChangedAsync += ArmorBeforeClearCollectionChanged;
+            CharacterObject.Armor.CollectionChangedAsync += ArmorCollectionChanged;
+            CharacterObject.ArmorLocations.CollectionChangedAsync += ArmorLocationCollectionChanged;
+        }
+
+        protected async Task UpdateCyberware()
+        {
+            await RefreshCyberware(treCyberware, cmsCyberware, cmsCyberwareGear, token: GenericToken).ConfigureAwait(false);
+            await DoThreadSafeOnFormAsync(treCyberware, x => x.SortCustomOrder(true), GenericToken).ConfigureAwait(false);
+        }
+
+        protected async Task BindCyberware()
+        {
+            CharacterObject.Cyberware.BeforeClearCollectionChangedAsync += CyberwareBeforeClearCollectionChanged;
+            CharacterObject.Cyberware.CollectionChangedAsync += CyberwareCollectionChanged;
+
+            await lblCyberwareESS.RegisterOneWayAsyncDataBindingAsync(
+                (x, y) => x.Text = y, CharacterObject,
+                nameof(Character.DisplayCyberwareEssence),
+                x => x.GetDisplayCyberwareEssenceAsync(GenericToken), GenericToken).ConfigureAwait(false);
+            await lblBiowareESS.RegisterOneWayAsyncDataBindingAsync(
+                (x, y) => x.Text = y, CharacterObject,
+                nameof(Character.DisplayBiowareEssence),
+                x => x.GetDisplayBiowareEssenceAsync(GenericToken), GenericToken).ConfigureAwait(false);
+            await lblEssenceHoleESS.RegisterOneWayAsyncDataBindingAsync(
+                (x, y) => x.Text = y, CharacterObject,
+                nameof(Character.DisplayEssenceHole),
+                x => x.GetDisplayEssenceHoleAsync(GenericToken), GenericToken).ConfigureAwait(false);
+            await lblPrototypeTranshumanESS.RegisterOneWayAsyncDataBindingAsync(
+                (x, y) => x.Text = y, CharacterObject,
+                nameof(Character.DisplayPrototypeTranshumanEssenceUsed),
+                x => x.GetDisplayPrototypeTranshumanEssenceUsedAsync(GenericToken), GenericToken).ConfigureAwait(false);
+        }
+
+        protected async Task UpdateWeapons()
+        {
+            await RefreshWeapons(treWeapons, cmsWeaponLocation, cmsWeapon, cmsWeaponAccessory, cmsWeaponAccessoryGear,
+                token: GenericToken).ConfigureAwait(false);
+            await DoThreadSafeOnFormAsync(treWeapons, x => x.SortCustomOrder(), GenericToken).ConfigureAwait(false);
+        }
+
+        protected void BindWeapons()
+        {
+            CharacterObject.Weapons.BeforeClearCollectionChangedAsync += WeaponBeforeClearCollectionChanged;
+            CharacterObject.Weapons.CollectionChangedAsync += WeaponCollectionChanged;
+            CharacterObject.WeaponLocations.CollectionChangedAsync += WeaponLocationCollectionChanged;
+        }
+
+        protected async Task UpdateVehicles()
+        {
+            using (new FetchSafelyFromSafeObjectPool<List<ListItem>>(Utils.ListItemListPool,
+                       out List<ListItem> lstFireModes))
+            {
+                foreach (FiringMode mode in Enum.GetValues(typeof(FiringMode)))
+                {
+                    if (mode == FiringMode.NumFiringModes)
+                        continue;
+                    lstFireModes.Add(new ListItem(mode,
+                        await LanguageManager.GetStringAsync("Enum_" + mode, token: GenericToken).ConfigureAwait(false)));
+                }
+
+                await cboVehicleWeaponFiringMode.PopulateWithListItemsAsync(lstFireModes, GenericToken).ConfigureAwait(false);
+            }
+
+            await RefreshVehicles(treVehicles, cmsVehicleLocation, cmsVehicle, cmsVehicleWeapon,
+                cmsVehicleWeaponAccessory, cmsVehicleWeaponAccessoryGear, cmsVehicleGear, cmsWeaponMount,
+                cmsVehicleCyberware, cmsVehicleCyberwareGear, token: GenericToken).ConfigureAwait(false);
+            await DoThreadSafeOnFormAsync(treVehicles, x => x.SortCustomOrder(), GenericToken).ConfigureAwait(false);
+        }
+
+        protected void BindVehicles()
+        {
+            CharacterObject.Vehicles.BeforeClearCollectionChangedAsync += VehicleBeforeClearCollectionChanged;
+            CharacterObject.Vehicles.CollectionChangedAsync += VehicleCollectionChanged;
+            CharacterObject.VehicleLocations.CollectionChangedAsync += VehicleLocationCollectionChanged;
+        }
+
+        protected async Task UpdateDrugs()
+        {
+            await RefreshDrugs(treCustomDrugs, token: GenericToken).ConfigureAwait(false);
+            await DoThreadSafeOnFormAsync(treCustomDrugs, x => x.SortCustomOrder(), GenericToken).ConfigureAwait(false);
+        }
+
+        protected void BindDrugs()
+        {
+            CharacterObject.Drugs.CollectionChangedAsync += DrugCollectionChanged;
+        }
+
+        protected async Task BindBlackMarketDiscount()
+        {
+            await chkCyberwareBlackMarketDiscount.RegisterOneWayAsyncDataBindingAsync(
+                (x, y) => x.Visible = y, CharacterObject,
+                nameof(Character.BlackMarketDiscount),
+                x => x.GetBlackMarketDiscountAsync(GenericToken), GenericToken).ConfigureAwait(false);
+            await chkGearBlackMarketDiscount.RegisterOneWayAsyncDataBindingAsync(
+                (x, y) => x.Visible = y, CharacterObject,
+                nameof(Character.BlackMarketDiscount),
+                x => x.GetBlackMarketDiscountAsync(GenericToken), GenericToken).ConfigureAwait(false);
+            await chkWeaponBlackMarketDiscount.RegisterOneWayAsyncDataBindingAsync(
+                (x, y) => x.Visible = y, CharacterObject,
+                nameof(Character.BlackMarketDiscount),
+                x => x.GetBlackMarketDiscountAsync(GenericToken), GenericToken).ConfigureAwait(false);
+            await chkArmorBlackMarketDiscount.RegisterOneWayAsyncDataBindingAsync(
+                (x, y) => x.Visible = y, CharacterObject,
+                nameof(Character.BlackMarketDiscount),
+                x => x.GetBlackMarketDiscountAsync(GenericToken), GenericToken).ConfigureAwait(false);
+            await chkVehicleBlackMarketDiscount.RegisterOneWayAsyncDataBindingAsync(
+                (x, y) => x.Visible = y, CharacterObject,
+                nameof(Character.BlackMarketDiscount),
+                x => x.GetBlackMarketDiscountAsync(GenericToken), GenericToken).ConfigureAwait(false);
+        }
+
+        protected async Task UpdateCharacterInfoTab()
+        {
+            // If the character has a mugshot, decode it and put it in the PictureBox.
+            int intMugshotCount = await (await CharacterObject.GetMugshotsAsync(GenericToken).ConfigureAwait(false))
+                .GetCountAsync(GenericToken).ConfigureAwait(false);
+            int intMainMugshotIndex = await CharacterObject.GetMainMugshotIndexAsync(GenericToken).ConfigureAwait(false);
+            await DoThreadSafeOnFormAsync(nudMugshotIndex, x =>
+            {
+                x.Minimum = intMugshotCount > 0 ? 1 : 0;
+                x.Maximum = intMugshotCount;
+                x.ValueAsInt = intMugshotCount > 0 ? Math.Max(intMainMugshotIndex, 0) + 1 : 0;
+            }, GenericToken).ConfigureAwait(false);
+            string strNumMugshots = await LanguageManager.GetStringAsync("String_Of", token: GenericToken).ConfigureAwait(false)
+                                    + intMugshotCount.ToString(GlobalSettings.CultureInfo);
+            await DoThreadSafeOnFormAsync(lblNumMugshots, x => x.Text = strNumMugshots, GenericToken).ConfigureAwait(false);
+            await ProcessMugshot(GenericToken).ConfigureAwait(false);
+
+            if (!await CharacterObjectSettings.BookEnabledAsync("FA", GenericToken).ConfigureAwait(false))
+            {
+                await DoThreadSafeOnFormAsync(lblWildReputation, x => x.Visible = false, GenericToken).ConfigureAwait(false);
+                await DoThreadSafeOnFormAsync(lblWildReputationTotal, x => x.Visible = false, GenericToken).ConfigureAwait(false);
+                if (!await CharacterObjectSettings.BookEnabledAsync("SG", GenericToken).ConfigureAwait(false))
+                {
+                    await DoThreadSafeOnFormAsync(lblAstralReputation, x => x.Visible = false, GenericToken).ConfigureAwait(false);
+                    await DoThreadSafeOnFormAsync(lblAstralReputationTotal, x => x.Visible = false, GenericToken).ConfigureAwait(false);
+                }
+            }
+        }
+
+        protected async Task BindCharacterInfoTab()
+        {
+            await txtCharacterName.RegisterAsyncDataBindingWithDelayAsync(x => x.Text, (x, y) => x.Text = y,
+                CharacterObject,
+                nameof(Character.Name),
+                (x, y) => x.TextChanged += y,
+                x => x.GetNameAsync(GenericToken),
+                (x, y) => x.SetNameAsync(y, GenericToken),
+                1000, GenericToken, GenericToken).ConfigureAwait(false);
+            await txtGender.RegisterAsyncDataBindingWithDelayAsync(x => x.Text, (x, y) => x.Text = y,
+                CharacterObject,
+                nameof(Character.Gender),
+                (x, y) => x.TextChanged += y,
+                x => x.GetGenderAsync(GenericToken),
+                (x, y) => x.SetGenderAsync(y, GenericToken),
+                1000, GenericToken, GenericToken).ConfigureAwait(false);
+            await txtAge.RegisterAsyncDataBindingWithDelayAsync(x => x.Text, (x, y) => x.Text = y,
+                CharacterObject,
+                nameof(Character.Age),
+                (x, y) => x.TextChanged += y,
+                x => x.GetAgeAsync(GenericToken),
+                (x, y) => x.SetAgeAsync(y, GenericToken),
+                1000, GenericToken, GenericToken).ConfigureAwait(false);
+            await txtEyes.RegisterAsyncDataBindingWithDelayAsync(x => x.Text, (x, y) => x.Text = y,
+                CharacterObject,
+                nameof(Character.Eyes),
+                (x, y) => x.TextChanged += y,
+                x => x.GetEyesAsync(GenericToken),
+                (x, y) => x.SetEyesAsync(y, GenericToken),
+                1000, GenericToken, GenericToken).ConfigureAwait(false);
+            await txtHeight.RegisterAsyncDataBindingWithDelayAsync(x => x.Text, (x, y) => x.Text = y,
+                CharacterObject,
+                nameof(Character.Height),
+                (x, y) => x.TextChanged += y,
+                x => x.GetHeightAsync(GenericToken),
+                (x, y) => x.SetHeightAsync(y, GenericToken),
+                1000, GenericToken, GenericToken).ConfigureAwait(false);
+            await txtWeight.RegisterAsyncDataBindingWithDelayAsync(x => x.Text, (x, y) => x.Text = y,
+                CharacterObject,
+                nameof(Character.Weight),
+                (x, y) => x.TextChanged += y,
+                x => x.GetWeightAsync(GenericToken),
+                (x, y) => x.SetWeightAsync(y, GenericToken),
+                1000, GenericToken, GenericToken).ConfigureAwait(false);
+            await txtSkin.RegisterAsyncDataBindingWithDelayAsync(x => x.Text, (x, y) => x.Text = y,
+                CharacterObject,
+                nameof(Character.Skin),
+                (x, y) => x.TextChanged += y,
+                x => x.GetSkinAsync(GenericToken),
+                (x, y) => x.SetSkinAsync(y, GenericToken),
+                1000, GenericToken, GenericToken).ConfigureAwait(false);
+            await txtHair.RegisterAsyncDataBindingWithDelayAsync(x => x.Text, (x, y) => x.Text = y,
+                CharacterObject,
+                nameof(Character.Hair),
+                (x, y) => x.TextChanged += y,
+                x => x.GetHairAsync(GenericToken),
+                (x, y) => x.SetHairAsync(y, GenericToken),
+                1000, GenericToken, GenericToken).ConfigureAwait(false);
+            await txtPlayerName.RegisterAsyncDataBindingWithDelayAsync(x => x.Text, (x, y) => x.Text = y,
+                CharacterObject,
+                nameof(Character.PlayerName),
+                (x, y) => x.TextChanged += y,
+                x => x.GetPlayerNameAsync(GenericToken),
+                (x, y) => x.SetPlayerNameAsync(y, GenericToken),
+                1000, GenericToken, GenericToken).ConfigureAwait(false);
+            await rtfDescription.RegisterAsyncDataBindingWithDelayAsync(x => x.Rtf, (x, y) => x.Rtf = y,
+                CharacterObject,
+                nameof(Character.Description),
+                (x, y) => x.RtfContentChanged += y,
+                x => x.GetDescriptionAsync(GenericToken),
+                (x, y) => x.SetDescriptionAsync(y, GenericToken),
+                1000, GenericToken, GenericToken).ConfigureAwait(false);
+            await rtfBackground.RegisterAsyncDataBindingWithDelayAsync(x => x.Rtf, (x, y) => x.Rtf = y,
+                CharacterObject,
+                nameof(Character.Background),
+                (x, y) => x.RtfContentChanged += y,
+                x => x.GetBackgroundAsync(GenericToken),
+                (x, y) => x.SetBackgroundAsync(y, GenericToken),
+                1000, GenericToken, GenericToken).ConfigureAwait(false);
+            await rtfConcept.RegisterAsyncDataBindingWithDelayAsync(x => x.Rtf, (x, y) => x.Rtf = y,
+                CharacterObject,
+                nameof(Character.Concept),
+                (x, y) => x.RtfContentChanged += y,
+                x => x.GetConceptAsync(GenericToken),
+                (x, y) => x.SetConceptAsync(y, GenericToken),
+                1000, GenericToken, GenericToken).ConfigureAwait(false);
+            await rtfNotes.RegisterAsyncDataBindingWithDelayAsync(x => x.Rtf, (x, y) => x.Rtf = y,
+                CharacterObject,
+                nameof(Character.Notes),
+                (x, y) => x.RtfContentChanged += y,
+                x => x.GetNotesAsync(GenericToken),
+                (x, y) => x.SetNotesAsync(y, GenericToken),
+                1000, GenericToken, GenericToken).ConfigureAwait(false);
+
+            await lblStreetCredTotal.RegisterOneWayAsyncDataBindingAsync(
+                (x, y) => x.Text = y.ToString(GlobalSettings.CultureInfo), CharacterObject,
+                nameof(Character.TotalStreetCred),
+                x => x.GetTotalStreetCredAsync(GenericToken), GenericToken).ConfigureAwait(false);
+            await lblStreetCredTotal.RegisterOneWayAsyncDataBindingAsync(
+                (x, y) => x.ToolTipText = y, CharacterObject,
+                nameof(Character.StreetCredTooltip),
+                x => x.GetStreetCredTooltipAsync(GenericToken), GenericToken).ConfigureAwait(false);
+            await lblNotorietyTotal.RegisterOneWayAsyncDataBindingAsync(
+                (x, y) => x.Text = y.ToString(GlobalSettings.CultureInfo), CharacterObject,
+                nameof(Character.TotalNotoriety),
+                x => x.GetTotalNotorietyAsync(GenericToken), GenericToken).ConfigureAwait(false);
+            await lblNotorietyTotal.RegisterOneWayAsyncDataBindingAsync(
+                (x, y) => x.ToolTipText = y, CharacterObject,
+                nameof(Character.NotorietyTooltip),
+                x => x.GetNotorietyTooltipAsync(GenericToken), GenericToken).ConfigureAwait(false);
+            await lblPublicAwareTotal.RegisterOneWayAsyncDataBindingAsync(
+                (x, y) => x.Text = y.ToString(GlobalSettings.CultureInfo), CharacterObject,
+                nameof(Character.TotalPublicAwareness),
+                x => x.GetTotalPublicAwarenessAsync(GenericToken), GenericToken).ConfigureAwait(false);
+            await lblPublicAwareTotal.RegisterOneWayAsyncDataBindingAsync(
+                (x, y) => x.ToolTipText = y, CharacterObject,
+                nameof(Character.PublicAwarenessTooltip),
+                x => x.GetPublicAwarenessTooltipAsync(GenericToken), GenericToken).ConfigureAwait(false);
+            await lblAstralReputationTotal.RegisterOneWayAsyncDataBindingAsync(
+                (x, y) => x.Text = y.ToString(GlobalSettings.CultureInfo), CharacterObject,
+                nameof(Character.TotalAstralReputation),
+                x => x.GetTotalAstralReputationAsync(GenericToken), GenericToken).ConfigureAwait(false);
+            await lblAstralReputationTotal.RegisterOneWayAsyncDataBindingAsync(
+                (x, y) => x.ToolTipText = y, CharacterObject,
+                nameof(Character.AstralReputationTooltip),
+                x => x.GetAstralReputationTooltipAsync(GenericToken), GenericToken).ConfigureAwait(false);
+            await lblWildReputationTotal.RegisterOneWayAsyncDataBindingAsync(
+                (x, y) => x.Text = y.ToString(GlobalSettings.CultureInfo), CharacterObject,
+                nameof(Character.TotalWildReputation),
+                x => x.GetTotalWildReputationAsync(GenericToken), GenericToken).ConfigureAwait(false);
+            await lblWildReputationTotal.RegisterOneWayAsyncDataBindingAsync(
+                (x, y) => x.ToolTipText = y, CharacterObject,
+                nameof(Character.WildReputationTooltip),
+                x => x.GetWildReputationTooltipAsync(GenericToken), GenericToken).ConfigureAwait(false);
+            await btnCreateBackstory.RegisterOneWayAsyncDataBindingAsync(
+                (x, y) => x.Visible = y, CharacterObject,
+                nameof(Character.EnableAutomaticStoryButton),
+                x => x.GetEnableAutomaticStoryButtonAsync(GenericToken), GenericToken).ConfigureAwait(false);
+        }
+
+        protected async Task UpdateTooltips()
+        {
+            await SetTooltips(GenericToken).ConfigureAwait(false);
+        }
+
+        protected async Task UpdatePasteStatus()
+        {
+            await RefreshPasteStatus(GenericToken).ConfigureAwait(false);
+        }
+
+        protected void BindPasteStatus()
+        {
+            GlobalSettings.ClipboardChangedAsync += DoRefreshPasteStatus;
+        }
+
+        protected void BindCharacterSettings()
+        {
+            CharacterObject.SettingsMultiplePropertiesChangedAsync += OnCharacterSettingsPropertyChanged;
+        }
+
+        /// <summary>
+        /// The character properties that change controls on the Limits window.
+        /// AddBiowareEnabled, AddCyberwareEnabled and ExCon are left to the main window, because
+        /// OnCharacterPropertyChanged answers them by deleting cyberware from the character.
+        /// </summary>
+        private static readonly string[] s_astrLimitsWindowProperties =
+        {
+            nameof(Character.MAGEnabled),
+            nameof(Character.RESEnabled),
+            nameof(Character.InitiationEnabled),
+            nameof(Character.MagicianEnabled),
+            nameof(Character.AdeptEnabled),
+            nameof(Character.TechnomancerEnabled),
+            nameof(Character.AdvancedProgramsEnabled),
+            nameof(Character.CritterEnabled),
+            nameof(Character.Ambidextrous),
+            nameof(Character.IsPrototypeTranshuman),
+            nameof(Character.MagicTradition),
+            nameof(Character.SpiritTypeListChanged),
+            nameof(Character.BlackMarketDiscount),
+            nameof(Character.Settings)
+        };
+
+        protected async Task UpdateCharacterProperties()
+        {
+            await OnCharacterPropertyChanged(this, new MultiplePropertiesChangedEventArgs(s_astrLimitsWindowProperties),
+                GenericToken).ConfigureAwait(false);
+        }
+
+        protected void BindCharacterProperties()
+        {
+            CharacterObject.MultiplePropertiesChangedAsync += OnLimitsWindowPropertyChanged;
+        }
+
+        protected async Task OnLimitsWindowPropertyChanged(object sender, MultiplePropertiesChangedEventArgs e, CancellationToken token = default)
+        {
+            string[] astrProperties = s_astrLimitsWindowProperties.Where(x => e.PropertyNames.Contains(x)).ToArray();
+            if (astrProperties.Length > 0)
+                await OnCharacterPropertyChanged(sender, new MultiplePropertiesChangedEventArgs(astrProperties), token).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Creates the window handles that later calls need, on the thread that calls this function.
+        /// Pages that are detached from the tab control need their own handle, or their controls cannot find this thread.
+        /// </summary>
+        protected void UpdateControlHandles()
+        {
+            foreach (TabPage objPage in tabCharacterTabs.TabPages)
+                _ = objPage.Handle;
+            foreach (Control objControl in new Control[]
+                     {
+                         tabMagician, tabAdept, tabTechnomancer, tabAdvancedPrograms, tabCritter, tabInitiation, tabPowerUc,
+                         txtGroupName, txtGroupNotes, chkJoinGroup,
+                         txtCharacterName, txtGender, txtAge, txtEyes, txtHeight, txtWeight, txtSkin, txtHair, txtPlayerName,
+                         rtfDescription, rtfBackground, rtfConcept, rtfNotes
+                     })
+                _ = objControl.Handle;
+        }
+
+        /// <summary>
+        /// Creates the timers that save contact, spirit and sprite text one second after typing stops.
+        /// </summary>
+        protected void BindNameTimers()
+        {
+            _tmrSpiritName = CreateNameTimer(UpdateSpiritName);
+            _tmrSpriteName = CreateNameTimer(UpdateSpriteName);
+            _tmrContactName = CreateNameTimer(UpdateContactName);
+            _tmrContactLocation = CreateNameTimer(UpdateContactLocation);
+            _tmrContactRole = CreateNameTimer(UpdateContactRole);
+            _tmrContactMetatype = CreateNameTimer(UpdateContactMetatype);
+            _tmrContactGender = CreateNameTimer(UpdateContactGender);
+            _tmrContactAge = CreateNameTimer(UpdateContactAge);
+            _tmrContactType = CreateNameTimer(UpdateContactType);
+            _tmrContactPersonalLife = CreateNameTimer(UpdateContactPersonalLife);
+            _tmrContactPreferredPayment = CreateNameTimer(UpdateContactPreferredPayment);
+            _tmrContactHobbiesVice = CreateNameTimer(UpdateContactHobbiesVice);
+        }
+
+        private Timer CreateNameTimer(EventHandler funcTick)
+        {
+            Timer tmrReturn = new Timer(components)
+            {
+                Interval = 1000
+            };
+            tmrReturn.Tick += funcTick;
+            return tmrReturn;
+        }
+
+        /// <summary>
+        /// Whether this window is still filling its controls.
+        /// IsLoading stays true for the whole life of the extra windows, so they use IsFinishedInitializing.
+        /// </summary>
+        protected bool IsFillingControls => GetType() == typeof(CharacterCreate) ? IsLoading : !IsFinishedInitializing;
+
         private DebuggableSemaphoreSlim _objFormClosingSemaphore = new DebuggableSemaphoreSlim();
 
         protected async void CharacterCreate_FormClosing(object sender, FormClosingEventArgs e)
@@ -2479,7 +3108,8 @@ namespace Chummer
                                     RefreshWeaponsClearBindings(treWeapons, CancellationToken.None),
                                     RefreshGearsClearBindings(treGear, CancellationToken.None),
                                     RefreshCyberwareClearBindings(treCyberware, CancellationToken.None),
-                                    RefreshVehiclesClearBindings(treVehicles, CancellationToken.None),
+                                    // Removing Vehicles from main window load
+                                    // RefreshVehiclesClearBindings(treVehicles, CancellationToken.None),
                                     RefreshContactsClearBindings(treContacts,
                                         CancellationToken.None),
                                     RefreshSpiritsClearBindings(treSpirits, treSprites,
@@ -3355,7 +3985,7 @@ namespace Chummer
                     }
                 }
 
-                if (e.PropertyNames.Contains(nameof(Character.Settings)) && !IsLoading)
+                if (e.PropertyNames.Contains(nameof(Character.Settings)) && !IsFillingControls)
                 {
                     await OnCharacterSettingsPropertyChanged(this,
                         new MultiplePropertiesChangedEventArgs(typeof(CharacterSettings).GetProperties()
@@ -3368,7 +3998,7 @@ namespace Chummer
             }
         }
 
-        private async Task OnCharacterSettingsPropertyChanged(object sender, MultiplePropertiesChangedEventArgs e, CancellationToken token = default)
+        protected async Task OnCharacterSettingsPropertyChanged(object sender, MultiplePropertiesChangedEventArgs e, CancellationToken token = default)
         {
             try
             {
@@ -3377,7 +4007,7 @@ namespace Chummer
                     = await CursorWait.NewAsync(this, token: token).ConfigureAwait(false);
                 try
                 {
-                    if (e.PropertyNames.Contains(nameof(CharacterSettings.Books)) && !IsLoading)
+                    if (e.PropertyNames.Contains(nameof(CharacterSettings.Books)) && !IsFillingControls)
                     {
                         await DoThreadSafeOnFormAsync(this, x => x.SuspendLayout(), token).ConfigureAwait(false);
                         try
@@ -3469,12 +4099,15 @@ namespace Chummer
                                 token: token).ConfigureAwait(false);
                             await RefreshWeapons(treWeapons, cmsWeaponLocation, cmsWeapon, cmsWeaponAccessory,
                                 cmsWeaponAccessoryGear, token: token).ConfigureAwait(false);
-                            await RefreshVehicles(treVehicles, cmsVehicleLocation, cmsVehicle, cmsVehicleWeapon,
-                                    cmsVehicleWeaponAccessory, cmsVehicleWeaponAccessoryGear,
-                                    cmsVehicleGear,
-                                    cmsWeaponMount,
-                                    cmsVehicleCyberware, cmsVehicleCyberwareGear, token: token)
-                                .ConfigureAwait(false);
+                            if (GetType() != typeof(CharacterCreate))
+                            {
+                                await RefreshVehicles(treVehicles, cmsVehicleLocation, cmsVehicle, cmsVehicleWeapon,
+                                        cmsVehicleWeaponAccessory, cmsVehicleWeaponAccessoryGear,
+                                        cmsVehicleGear,
+                                        cmsWeaponMount,
+                                        cmsVehicleCyberware, cmsVehicleCyberwareGear, token: token)
+                                    .ConfigureAwait(false);
+                            }
                             await RefreshDrugs(treCustomDrugs, token: token).ConfigureAwait(false);
                             await DoThreadSafeOnFormAsync(this, () =>
                             {
@@ -3484,7 +4117,10 @@ namespace Chummer
                                 treLifestyles.SortCustomOrder();
                                 treCustomDrugs.SortCustomOrder();
                                 treCyberware.SortCustomOrder(true);
-                                treVehicles.SortCustomOrder();
+                                if (GetType() != typeof(CharacterCreate))
+                                {
+                                    treVehicles.SortCustomOrder();
+                                }
                                 treCritterPowers.SortCustomOrder();
                             }, token).ConfigureAwait(false);
 
@@ -10454,7 +11090,7 @@ namespace Chummer
 
         protected async void cboCyberwareGrade_SelectedIndexChanged(object _, EventArgs e)
         {
-            if (IsRefreshing || IsLoading)
+            if (IsRefreshing || IsFillingControls)
                 return;
             try
             {
@@ -10975,7 +11611,7 @@ namespace Chummer
         protected async void nudDrugQty_ValueChanged(object _, EventArgs e)
         {
             // Don't attempt to do anything while the data is still being populated.
-            if (IsLoading || IsRefreshing)
+            if (IsFillingControls || IsRefreshing)
                 return;
 
             try
@@ -12888,6 +13524,9 @@ namespace Chummer
         private async Task RegenerateTraditionsBlock(CancellationToken token = default)
         {
             token.ThrowIfCancellationRequested();
+            // The tradition controls are on the Common page, which only the main window fills
+            if (GetType() != typeof(CharacterCreate))
+                return;
             SkipUpdate = true;
             try
             {
@@ -20462,6 +21101,10 @@ namespace Chummer
         /// </summary>
         private async Task RefreshSelectedVehicle(CancellationToken token = default)
         {
+            if (GetType() == typeof(CharacterCreate))
+            {
+                return;
+            }
             token.ThrowIfCancellationRequested();
             IsRefreshing = true;
             try
@@ -25482,6 +26125,9 @@ namespace Chummer
                       await LanguageManager.GetStringAsync("Tip_ActiveCommlink", token: token).ConfigureAwait(false),
                       token).ConfigureAwait(false);
             // Vehicles Tab.
+            // Removing Vehicles from main window load
+            if (GetType() != typeof(CharacterCreate))
+            {
             await chkVehicleWeaponAccessoryInstalled
                   .SetToolTipTextAsync(
                       await LanguageManager.GetStringAsync("Tip_WeaponInstalled", token: token).ConfigureAwait(false),
@@ -25514,11 +26160,15 @@ namespace Chummer
                   .SetToolTipTextAsync(
                       await LanguageManager.GetStringAsync("Tip_TotalVehicleModCapacity", token: token)
                                            .ConfigureAwait(false), token).ConfigureAwait(false);
+            }
             // Character Info Tab.
             await chkCharacterCreated
                   .SetToolTipTextAsync(
                       await LanguageManager.GetStringAsync("Tip_CharacterCreated", token: token).ConfigureAwait(false),
                       token).ConfigureAwait(false);
+            // The Build Point Summary only exists on the main window
+            if (GetType() != typeof(CharacterCreate))
+                return;
             // Build Point Summary Tab.
             await lblBuildPrimaryAttributes
                   .SetToolTipTextAsync(
@@ -25692,7 +26342,7 @@ namespace Chummer
         /// <summary>
         /// Enable/Disable the Paste Menu and ToolStrip items as appropriate.
         /// </summary>
-        private Task DoRefreshPasteStatus(object sender, PropertyChangedEventArgs e, CancellationToken token = default)
+        protected Task DoRefreshPasteStatus(object sender, PropertyChangedEventArgs e, CancellationToken token = default)
         {
             return RefreshPasteStatus(token);
         }
@@ -26496,7 +27146,7 @@ namespace Chummer
 
         protected async void cboPrimaryArm_SelectedIndexChanged(object _, EventArgs e)
         {
-            if (IsLoading || IsRefreshing)
+            if (IsFillingControls || IsRefreshing)
                 return;
 
             try
@@ -26547,7 +27197,7 @@ namespace Chummer
             }
         }
 
-        private async Task PowersBeforeRemove(object sender, RemovingOldEventArgs e, CancellationToken token = default)
+        protected async Task PowersBeforeRemove(object sender, RemovingOldEventArgs e, CancellationToken token = default)
         {
             try
             {
@@ -26559,7 +27209,7 @@ namespace Chummer
             }
         }
 
-        private async Task PowersListChanged(object sender, ListChangedEventArgs e, CancellationToken token = default)
+        protected async Task PowersListChanged(object sender, ListChangedEventArgs e, CancellationToken token = default)
         {
             try
             {
@@ -26572,7 +27222,7 @@ namespace Chummer
             }
         }
 
-        private async Task SpellCollectionChanged(object sender, NotifyCollectionChangedEventArgs e, CancellationToken token = default)
+        protected async Task SpellCollectionChanged(object sender, NotifyCollectionChangedEventArgs e, CancellationToken token = default)
         {
             try
             {
@@ -26585,7 +27235,7 @@ namespace Chummer
             }
         }
 
-        private async Task ComplexFormCollectionChanged(object sender, NotifyCollectionChangedEventArgs e, CancellationToken token = default)
+        protected async Task ComplexFormCollectionChanged(object sender, NotifyCollectionChangedEventArgs e, CancellationToken token = default)
         {
             try
             {
@@ -26598,7 +27248,7 @@ namespace Chummer
             }
         }
 
-        private async Task ArtCollectionChanged(object sender, NotifyCollectionChangedEventArgs e, CancellationToken token = default)
+        protected async Task ArtCollectionChanged(object sender, NotifyCollectionChangedEventArgs e, CancellationToken token = default)
         {
             try
             {
@@ -26611,7 +27261,7 @@ namespace Chummer
             }
         }
 
-        private async Task EnhancementCollectionChanged(object sender, NotifyCollectionChangedEventArgs e, CancellationToken token = default)
+        protected async Task EnhancementCollectionChanged(object sender, NotifyCollectionChangedEventArgs e, CancellationToken token = default)
         {
             try
             {
@@ -26624,7 +27274,7 @@ namespace Chummer
             }
         }
 
-        private async Task MetamagicCollectionChanged(object sender, NotifyCollectionChangedEventArgs e, CancellationToken token = default)
+        protected async Task MetamagicCollectionChanged(object sender, NotifyCollectionChangedEventArgs e, CancellationToken token = default)
         {
             try
             {
@@ -26637,7 +27287,7 @@ namespace Chummer
             }
         }
 
-        private async Task InitiationGradeCollectionChanged(object sender, NotifyCollectionChangedEventArgs e, CancellationToken token = default)
+        protected async Task InitiationGradeCollectionChanged(object sender, NotifyCollectionChangedEventArgs e, CancellationToken token = default)
         {
             try
             {
@@ -26650,7 +27300,7 @@ namespace Chummer
             }
         }
 
-        private async Task AIProgramCollectionChanged(object sender, NotifyCollectionChangedEventArgs e, CancellationToken token = default)
+        protected async Task AIProgramCollectionChanged(object sender, NotifyCollectionChangedEventArgs e, CancellationToken token = default)
         {
             try
             {
@@ -26662,7 +27312,7 @@ namespace Chummer
             }
         }
 
-        private async Task CritterPowerCollectionChanged(object sender, NotifyCollectionChangedEventArgs e, CancellationToken token = default)
+        protected async Task CritterPowerCollectionChanged(object sender, NotifyCollectionChangedEventArgs e, CancellationToken token = default)
         {
             try
             {
@@ -26687,7 +27337,7 @@ namespace Chummer
             }
         }
 
-        private async Task MartialArtBeforeClearCollectionChanged(object sender, NotifyCollectionChangedEventArgs e, CancellationToken token = default)
+        protected async Task MartialArtBeforeClearCollectionChanged(object sender, NotifyCollectionChangedEventArgs e, CancellationToken token = default)
         {
             try
             {
@@ -26699,7 +27349,7 @@ namespace Chummer
             }
         }
 
-        private async Task MartialArtCollectionChanged(object sender, NotifyCollectionChangedEventArgs e, CancellationToken token = default)
+        protected async Task MartialArtCollectionChanged(object sender, NotifyCollectionChangedEventArgs e, CancellationToken token = default)
         {
             try
             {
@@ -26712,7 +27362,7 @@ namespace Chummer
             }
         }
 
-        private async Task LifestylesCollectionChanged(object sender, NotifyCollectionChangedEventArgs e, CancellationToken token = default)
+        protected async Task LifestylesCollectionChanged(object sender, NotifyCollectionChangedEventArgs e, CancellationToken token = default)
         {
             try
             {
@@ -26725,7 +27375,7 @@ namespace Chummer
             }
         }
 
-        private async Task ContactBeforeClearCollectionChanged(object sender, NotifyCollectionChangedEventArgs e, CancellationToken token = default)
+        protected async Task ContactBeforeClearCollectionChanged(object sender, NotifyCollectionChangedEventArgs e, CancellationToken token = default)
         {
             try
             {
@@ -26737,7 +27387,7 @@ namespace Chummer
             }
         }
 
-        private async Task ContactCollectionChanged(object sender, NotifyCollectionChangedEventArgs e, CancellationToken token = default)
+        protected async Task ContactCollectionChanged(object sender, NotifyCollectionChangedEventArgs e, CancellationToken token = default)
         {
             try
             {
@@ -26749,7 +27399,7 @@ namespace Chummer
             }
         }
 
-        private async Task SpiritBeforeClearCollectionChanged(object sender, NotifyCollectionChangedEventArgs e, CancellationToken token = default)
+        protected async Task SpiritBeforeClearCollectionChanged(object sender, NotifyCollectionChangedEventArgs e, CancellationToken token = default)
         {
             try
             {
@@ -26761,7 +27411,7 @@ namespace Chummer
             }
         }
 
-        private async Task SpiritCollectionChanged(object sender, NotifyCollectionChangedEventArgs e, CancellationToken token = default)
+        protected async Task SpiritCollectionChanged(object sender, NotifyCollectionChangedEventArgs e, CancellationToken token = default)
         {
             try
             {
@@ -26773,7 +27423,7 @@ namespace Chummer
             }
         }
 
-        private async Task ArmorBeforeClearCollectionChanged(object sender, NotifyCollectionChangedEventArgs e, CancellationToken token = default)
+        protected async Task ArmorBeforeClearCollectionChanged(object sender, NotifyCollectionChangedEventArgs e, CancellationToken token = default)
         {
             try
             {
@@ -26785,7 +27435,7 @@ namespace Chummer
             }
         }
 
-        private async Task ArmorCollectionChanged(object sender, NotifyCollectionChangedEventArgs e, CancellationToken token = default)
+        protected async Task ArmorCollectionChanged(object sender, NotifyCollectionChangedEventArgs e, CancellationToken token = default)
         {
             try
             {
@@ -26798,7 +27448,7 @@ namespace Chummer
             }
         }
 
-        private async Task ArmorLocationCollectionChanged(object sender, NotifyCollectionChangedEventArgs e, CancellationToken token = default)
+        protected async Task ArmorLocationCollectionChanged(object sender, NotifyCollectionChangedEventArgs e, CancellationToken token = default)
         {
             try
             {
@@ -26810,7 +27460,7 @@ namespace Chummer
             }
         }
 
-        private async Task WeaponBeforeClearCollectionChanged(object sender, NotifyCollectionChangedEventArgs e, CancellationToken token = default)
+        protected async Task WeaponBeforeClearCollectionChanged(object sender, NotifyCollectionChangedEventArgs e, CancellationToken token = default)
         {
             try
             {
@@ -26822,7 +27472,7 @@ namespace Chummer
             }
         }
 
-        private async Task WeaponCollectionChanged(object sender, NotifyCollectionChangedEventArgs e, CancellationToken token = default)
+        protected async Task WeaponCollectionChanged(object sender, NotifyCollectionChangedEventArgs e, CancellationToken token = default)
         {
             try
             {
@@ -26835,7 +27485,7 @@ namespace Chummer
             }
         }
 
-        private async Task WeaponLocationCollectionChanged(object sender, NotifyCollectionChangedEventArgs e, CancellationToken token = default)
+        protected async Task WeaponLocationCollectionChanged(object sender, NotifyCollectionChangedEventArgs e, CancellationToken token = default)
         {
             try
             {
@@ -26848,7 +27498,7 @@ namespace Chummer
             }
         }
 
-        private async Task DrugCollectionChanged(object sender, NotifyCollectionChangedEventArgs e, CancellationToken token = default)
+        protected async Task DrugCollectionChanged(object sender, NotifyCollectionChangedEventArgs e, CancellationToken token = default)
         {
             try
             {
@@ -26860,7 +27510,7 @@ namespace Chummer
             }
         }
 
-        private async Task GearBeforeClearCollectionChanged(object sender, NotifyCollectionChangedEventArgs e, CancellationToken token = default)
+        protected async Task GearBeforeClearCollectionChanged(object sender, NotifyCollectionChangedEventArgs e, CancellationToken token = default)
         {
             try
             {
@@ -26872,7 +27522,7 @@ namespace Chummer
             }
         }
 
-        private async Task GearCollectionChanged(object sender, NotifyCollectionChangedEventArgs e, CancellationToken token = default)
+        protected async Task GearCollectionChanged(object sender, NotifyCollectionChangedEventArgs e, CancellationToken token = default)
         {
             try
             {
@@ -26888,7 +27538,7 @@ namespace Chummer
             }
         }
 
-        private async Task GearLocationCollectionChanged(object sender, NotifyCollectionChangedEventArgs e, CancellationToken token = default)
+        protected async Task GearLocationCollectionChanged(object sender, NotifyCollectionChangedEventArgs e, CancellationToken token = default)
         {
             try
             {
@@ -26900,7 +27550,7 @@ namespace Chummer
             }
         }
 
-        private async Task CyberwareBeforeClearCollectionChanged(object sender, NotifyCollectionChangedEventArgs e, CancellationToken token = default)
+        protected async Task CyberwareBeforeClearCollectionChanged(object sender, NotifyCollectionChangedEventArgs e, CancellationToken token = default)
         {
             try
             {
@@ -26912,7 +27562,7 @@ namespace Chummer
             }
         }
 
-        private async Task CyberwareCollectionChanged(object sender, NotifyCollectionChangedEventArgs e, CancellationToken token = default)
+        protected async Task CyberwareCollectionChanged(object sender, NotifyCollectionChangedEventArgs e, CancellationToken token = default)
         {
             try
             {
@@ -26925,11 +27575,11 @@ namespace Chummer
             }
         }
 
-        private async Task VehicleBeforeClearCollectionChanged(object sender, NotifyCollectionChangedEventArgs e, CancellationToken token = default)
+        protected async Task VehicleBeforeClearCollectionChanged(object sender, NotifyCollectionChangedEventArgs e, CancellationToken token = default)
         {
             try
             {
-                await RefreshVehiclesClearBindings(treMartialArts, token).ConfigureAwait(false);
+                await RefreshVehiclesClearBindings(treVehicles, token).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {
@@ -26937,7 +27587,7 @@ namespace Chummer
             }
         }
 
-        private async Task VehicleCollectionChanged(object sender, NotifyCollectionChangedEventArgs e, CancellationToken token = default)
+        protected async Task VehicleCollectionChanged(object sender, NotifyCollectionChangedEventArgs e, CancellationToken token = default)
         {
             try
             {
@@ -26952,7 +27602,7 @@ namespace Chummer
             }
         }
 
-        private async Task VehicleLocationCollectionChanged(object sender, NotifyCollectionChangedEventArgs e, CancellationToken token = default)
+        protected async Task VehicleLocationCollectionChanged(object sender, NotifyCollectionChangedEventArgs e, CancellationToken token = default)
         {
             try
             {
