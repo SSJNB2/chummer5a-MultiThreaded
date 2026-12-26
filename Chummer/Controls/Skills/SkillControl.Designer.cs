@@ -41,7 +41,7 @@ namespace Chummer.UI.Skills
             this.components = new System.ComponentModel.Container();
             this.cmsSkillLabel = new System.Windows.Forms.ContextMenuStrip(this.components);
             this.tsSkillLabelNotes = new Chummer.DpiFriendlyToolStripMenuItem();
-            this.lblName = new Chummer.LogicalLabelWithToolTip(-1, FindForm());
+            this.lblName = new Chummer.LogicalLabelWithToolTip();
             this.tlpMain = new Chummer.Controls.Shared.TableLayoutPanelSpecial(this.lblName);
             this.pnlAttributes = new System.Windows.Forms.Panel();
             this.btnAttribute = new System.Windows.Forms.Button();

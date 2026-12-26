@@ -8,6 +8,9 @@ namespace Chummer.Controls.Shared
     {
         public LogicalLabelWithToolTip _lblToolTip = null;
         public string ToolTipText => _lblToolTip.ToolTipText;
+        public LogicalLabelWithToolTip _lblModifiedRating = null;
+        public string ModifiedRatingToolTipText => _lblModifiedRating.ToolTipText;
+
 
         public TableLayoutPanelSpecial() : base()
         {
@@ -16,14 +19,22 @@ namespace Chummer.Controls.Shared
         protected override void OnMouseHover(EventArgs e)
         {
             base.OnMouseHover(e);
-            if (_lblToolTip == null || _lblToolTip.ToolTipObject == null)
+            if (_lblToolTip != null && _lblToolTip.ToolTipObject == null)
             {
                 _lblToolTip.UpdateToolTipParent(FindForm());
+            }
+            if (_lblModifiedRating != null && _lblModifiedRating.ToolTipObject == null)
+            {
+                _lblModifiedRating.UpdateToolTipParent(FindForm());
             }
             Point point = PointToClient(Control.MousePosition);
             if (_lblToolTip.Bounds.Contains(point))
             {
                 _lblToolTip.ToolTipObject.Show(ToolTipText.CleanForHtml(), this, point.X, point.Y + 20);
+            }
+            else if (_lblModifiedRating != null && _lblModifiedRating.Bounds.Contains(point))
+            {
+                _lblModifiedRating.ToolTipObject.Show(ModifiedRatingToolTipText.CleanForHtml(), this, point.X, point.Y + 20);
             }
         }
         protected override void OnMouseLeave(EventArgs e)
@@ -32,6 +43,10 @@ namespace Chummer.Controls.Shared
             if (_lblToolTip != null && _lblToolTip.ToolTipObject != null)
             {
                 _lblToolTip.ToolTipObject.Hide(this);
+            }
+            if (_lblModifiedRating != null && _lblModifiedRating.ToolTipObject != null)
+            {
+                _lblModifiedRating.ToolTipObject.Hide(this);
             }
         }
         public TableLayoutPanelSpecial(LogicalLabelWithToolTip lblToolTip) : base()
@@ -74,6 +89,7 @@ namespace Chummer.Controls.Shared
         public void UpdateToolTipParent(Form frmParent)
         {
             _lblToolTip?.UpdateToolTipParent(frmParent);
+            _lblModifiedRating?.UpdateToolTipParent(frmParent);
         }
         protected override void OnPaint(PaintEventArgs e)
         {
@@ -82,6 +98,12 @@ namespace Chummer.Controls.Shared
             {
                 _lblToolTip.Enabled = Enabled;
                 _lblToolTip.OnPaint(e);
+                
+                if (_lblModifiedRating != null)
+                {
+                    _lblModifiedRating.Enabled = Enabled;
+                    _lblModifiedRating.OnPaint(e);
+                }
             }
         }
         protected override void OnLayout(LayoutEventArgs levent)
@@ -91,6 +113,13 @@ namespace Chummer.Controls.Shared
                 int intLabelWidth = Math.Max(_lblToolTip.PreferredWidth, _lblToolTip.MinimumSize.Width);
                 int intColumnWidth = intLabelWidth + _lblToolTip.Margin.Horizontal;
                 ColumnStyles[0] = new ColumnStyle(SizeType.Absolute, intColumnWidth);
+            }
+
+            if (_lblModifiedRating != null && ColumnStyles.Count > 4)
+            {
+                int intLabelWidth = Math.Max(_lblModifiedRating.PreferredWidth, _lblModifiedRating.MinimumSize.Width);
+                int intColumnWidth = intLabelWidth + _lblModifiedRating.Margin.Horizontal;
+                ColumnStyles[4] = new ColumnStyle(SizeType.Absolute, intColumnWidth);
             }
 
             base.OnLayout(levent);
@@ -108,6 +137,20 @@ namespace Chummer.Controls.Shared
                 DisplayRectangle.Top + Math.Max(objMargin.Top, (intCellHeight - _lblToolTip.PreferredHeight) / 2),
                 Math.Max(0, intCellWidth - objMargin.Horizontal),
                 Math.Max(_lblToolTip.PreferredHeight, intCellHeight - objMargin.Vertical));
+
+            if (_lblModifiedRating != null && aintColumnWidths.Length > 4)
+            {
+                int intCellLeft = 0;
+                for (int i = 0; i < 4; i++)
+                    intCellLeft += aintColumnWidths[i];
+                int intCellWidths = aintColumnWidths[4];
+                Padding objMarginModifiedRating = _lblModifiedRating.Margin;
+                _lblModifiedRating.Bounds = new Rectangle(
+                    intCellLeft + objMarginModifiedRating.Left,
+                    DisplayRectangle.Top + Math.Max(objMarginModifiedRating.Top, (intCellHeight - _lblModifiedRating.PreferredHeight) / 2),
+                    Math.Max(0, intCellWidths - objMarginModifiedRating.Horizontal),
+                    Math.Max(_lblModifiedRating.PreferredHeight, intCellHeight - objMarginModifiedRating.Vertical));
+            }
         }
     }
 }

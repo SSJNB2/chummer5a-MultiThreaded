@@ -30,8 +30,8 @@ namespace Chummer.UI.Skills
         /// </summary>
         private void InitializeComponent()
         {
-            this.lblName = new Chummer.LabelWithToolTip();
-            this.tlpMain = new System.Windows.Forms.TableLayoutPanel();
+            this.lblName = new LogicalLabelWithToolTip(-1, FindForm());
+            this.tlpMain = new Chummer.Controls.Shared.TableLayoutPanelSpecial(this.lblName);
             this.tlpMain.SuspendLayout();
             this.SuspendLayout();
             // 
@@ -57,7 +57,7 @@ namespace Chummer.UI.Skills
             this.tlpMain.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
             this.tlpMain.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
             this.tlpMain.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
-            this.tlpMain.Controls.Add(this.lblName, 0, 0);
+            this.tlpMain._lblToolTip = lblName;
             this.tlpMain.Dock = System.Windows.Forms.DockStyle.Fill;
             this.tlpMain.Location = new System.Drawing.Point(0, 0);
             this.tlpMain.Margin = new System.Windows.Forms.Padding(0);
@@ -90,7 +90,7 @@ namespace Chummer.UI.Skills
 
         #endregion
 
-        private LabelWithToolTip lblName;
-        private System.Windows.Forms.TableLayoutPanel tlpMain;
+        private LogicalLabelWithToolTip lblName;
+        private Chummer.Controls.Shared.TableLayoutPanelSpecial tlpMain;
     }
 }

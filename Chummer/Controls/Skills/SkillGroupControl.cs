@@ -127,15 +127,17 @@ namespace Chummer.UI.Skills
         {
             try
             {
-                lblName.RegisterOneWayAsyncDataBinding((x, y) => x.Text = y, _skillGroup,
-                                                       nameof(SkillGroup.CurrentDisplayName),
-                                                       x => x.GetCurrentDisplayNameAsync(_objMyToken)
-                                                             ,
-                                                       _objMyToken);
-                lblName.RegisterOneWayAsyncDataBinding((x, y) => x.ToolTipText = y, _skillGroup,
-                                                       nameof(SkillGroup.ToolTip),
-                                                       x => x.GetToolTipAsync(_objMyToken),
-                                                       _objMyToken);
+                Task updatelblNameText = new Task(() => 
+                {
+                    lblName.Text = _skillGroup.CurrentDisplayName;
+                });
+                Task updatelblNameToolTip = new Task(() => 
+                {
+                    lblName.ToolTipText = _skillGroup.ToolTip;
+                });
+                updatelblNameText.Start();
+                updatelblNameToolTip.Start();
+                Task.WaitAll(updatelblNameText, updatelblNameToolTip);
 
                 // Creating these controls outside of the designer saves on handles
                 if (_skillGroup.CharacterObject.Created)
@@ -207,15 +209,17 @@ namespace Chummer.UI.Skills
         private async Task DoDataBindingsAsync(CancellationToken token = default)
         {
             token.ThrowIfCancellationRequested();
-            await lblName.RegisterOneWayAsyncDataBindingAsync((x, y) => x.Text = y, _skillGroup,
-                nameof(SkillGroup.CurrentDisplayName),
-                x => x.GetCurrentDisplayNameAsync(_objMyToken)
-                ,
-                token).ConfigureAwait(false);
-            await lblName.RegisterOneWayAsyncDataBindingAsync((x, y) => x.ToolTipText = y, _skillGroup,
-                nameof(SkillGroup.ToolTip),
-                x => x.GetToolTipAsync(_objMyToken),
-                token).ConfigureAwait(false);
+            Task updatelblNameText = new Task(() => 
+            {
+                lblName.Text = _skillGroup.CurrentDisplayName;
+            });
+            Task updatelblNameToolTip = new Task(() => 
+            {
+                lblName.ToolTipText = _skillGroup.ToolTip;
+            });
+            updatelblNameText.Start();
+            updatelblNameToolTip.Start();
+            Task.WaitAll(updatelblNameText, updatelblNameToolTip);
 
             // Creating these controls outside of the designer saves on handles
             if (await _skillGroup.CharacterObject.GetCreatedAsync(token).ConfigureAwait(false))
@@ -428,8 +432,7 @@ namespace Chummer.UI.Skills
         {
             try
             {
-                lblName.DoThreadSafe(x => x.MinimumSize = new Size(intNameWidth, x.MinimumSize.Height),
-                    token: _objMyToken);
+                lblName.MinimumSize = new Size(intNameWidth, MinimumSize.Height);
             }
             catch (OperationCanceledException)
             {

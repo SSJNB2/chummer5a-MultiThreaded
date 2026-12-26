@@ -1491,11 +1491,8 @@ namespace Chummer.UI.Skills
             string strAbbrev = AttributeActive.Abbrev;
             string strBackgroundCalcPool = _objSkill.DisplayOtherAttribute(strAbbrev, token);
             string strBackgroundCalcTooltip = _objSkill.CompileDicepoolTooltip(strAbbrev, token: token);
-            lblModifiedRating.DoThreadSafe(x =>
-            {
-                x.Text = strBackgroundCalcPool;
-                x.ToolTipText = strBackgroundCalcTooltip;
-            }, token);
+            lblModifiedRating.Text = strBackgroundCalcPool;
+            lblModifiedRating.ToolTipText = strBackgroundCalcTooltip;
         }
 
         /// <summary>
@@ -1507,8 +1504,13 @@ namespace Chummer.UI.Skills
             string strAbbrev = AttributeActive.Abbrev;
             string strBackgroundCalcPool = await _objSkill.DisplayOtherAttributeAsync(strAbbrev, token).ConfigureAwait(false);
             string strBackgroundCalcTooltip = await _objSkill.CompileDicepoolTooltipAsync(strAbbrev, token: token).ConfigureAwait(false);
-            await lblModifiedRating.DoThreadSafeAsync(x => x.Text = strBackgroundCalcPool, token: token).ConfigureAwait(false);
-            await lblModifiedRating.SetToolTipTextAsync(strBackgroundCalcTooltip, token).ConfigureAwait(false);
+            Task UpdatelblModifiedRating = new Task(async() => 
+            {
+                lblModifiedRating.Text = strBackgroundCalcPool;
+                lblModifiedRating.ToolTipText = strBackgroundCalcTooltip;
+            });
+            UpdatelblModifiedRating.Start();
+            Task.WaitAll(UpdatelblModifiedRating);
         }
 
         // Hacky solutions to data binding causing cursor to reset whenever the user is typing something in: have text changes start a timer, and have a 1s delay in the timer update fire the text update
