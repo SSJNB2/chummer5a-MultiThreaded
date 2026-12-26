@@ -95,7 +95,9 @@ namespace Chummer.UI.Skills
             try
             {
                 //Display
-                _fntNormalName = lblName.Font;
+                if (lblName != null && ReferenceEquals(lblName.Font, Control.DefaultFont))
+                    lblName.Font = Font;
+                _fntNormalName = lblName?.Font ?? Font;
                 _fntItalicName = new Font(_fntNormalName, FontStyle.Italic);
                 _fntNormal = btnAttribute.Font;
                 _fntItalic = new Font(_fntNormal, FontStyle.Italic);
@@ -288,19 +290,36 @@ namespace Chummer.UI.Skills
         {
             try
             {
-                lblName.RegisterOneWayAsyncDataBinding((x, y) => x.Text = y, _objSkill,
-                                                       nameof(Skill.CurrentDisplayName),
-                                                       x => x.GetCurrentDisplayNameAsync(_objMyToken)
-                                                             ,
-                                                       _objMyToken);
-                lblName.RegisterOneWayAsyncDataBinding((x, y) => x.ForeColor = y, _objSkill,
-                                                       nameof(Skill.PreferredColor),
-                                                       x => x.GetPreferredColorAsync(_objMyToken),
-                                                       _objMyToken);
-                lblName.RegisterOneWayAsyncDataBinding((x, y) => x.ToolTipText = y, _objSkill,
-                                                       nameof(Skill.SkillToolTip),
-                                                       x => x.GetSkillToolTipAsync(_objMyToken),
-                                                       _objMyToken);
+                // lblName.RegisterOneWayAsyncDataBinding((x, y) => x.Text = y, _objSkill,
+                //                                        nameof(Skill.CurrentDisplayName),
+                //                                        x => x.GetCurrentDisplayNameAsync(_objMyToken)
+                //                                              ,
+                //                                        _objMyToken);
+                // lblName.RegisterOneWayAsyncDataBinding((x, y) => x.ForeColor = y, _objSkill,
+                //                                        nameof(Skill.PreferredColor),
+                //                                        x => x.GetPreferredColorAsync(_objMyToken),
+                //                                        _objMyToken);
+                // lblName.RegisterOneWayAsyncDataBinding((x, y) => x.ToolTipText = y, _objSkill,
+                //                                        nameof(Skill.SkillToolTip),
+                //                                        x => x.GetSkillToolTipAsync(_objMyToken),
+                //                                        _objMyToken);
+                Task lblnametext = new Task(() =>
+                {
+                    lblName.Text =  _objSkill.GetCurrentDisplayNameAsync(_objMyToken).Result;
+                });
+                Task lblnameforecolor = new Task(() =>
+                {
+                    lblName.ForeColor = _objSkill.GetPreferredColorAsync(_objMyToken).Result;
+                });
+                Task lblnametooltiptext = new Task(() =>
+                {
+                    lblName.ToolTipText = _objSkill.GetSkillToolTipAsync(_objMyToken).Result;
+                });
+                lblnametext.Start();
+                lblnameforecolor.Start();
+                lblnametooltiptext.Start();
+                Task.WaitAll(lblnametext, lblnameforecolor, lblnametooltiptext);
+                tlpMain.Invalidate();
 
                 btnAttribute.RegisterOneWayAsyncDataBinding((x, y) => x.Text = y, _objSkill,
                                                             nameof(Skill.DisplayAttribute),
@@ -511,18 +530,28 @@ namespace Chummer.UI.Skills
 
         private async Task DoDataBindingsAsync(CancellationToken token = default)
         {
-            await lblName.RegisterOneWayAsyncDataBindingAsync((x, y) => x.Text = y, _objSkill,
-                                                                 nameof(Skill.CurrentDisplayName),
-                                                                 x => x.GetCurrentDisplayNameAsync(_objMyToken)
-                                                                       , token).ConfigureAwait(false);
-            await lblName.RegisterOneWayAsyncDataBindingAsync((x, y) => x.ForeColor = y, _objSkill,
-                                                         nameof(Skill.PreferredColor),
-                                                         x => x.GetPreferredColorAsync(_objMyToken),
-                                                         token).ConfigureAwait(false);
-            await lblName.RegisterOneWayAsyncDataBindingAsync((x, y) => x.ToolTipText = y, _objSkill,
-                                                         nameof(Skill.SkillToolTip),
-                                                         x => x.GetSkillToolTipAsync(_objMyToken),
-                                                         token).ConfigureAwait(false);
+            // await lblName.RegisterOneWayAsyncDataBindingAsync((x, y) => x.Text = y, _objSkill,
+            //                                                      nameof(Skill.CurrentDisplayName),
+            //                                                      x => x.GetCurrentDisplayNameAsync(_objMyToken)
+            //                                                            , token).ConfigureAwait(false);
+            // await lblName.RegisterOneWayAsyncDataBindingAsync((x, y) => x.ForeColor = y, _objSkill,
+            //                                              nameof(Skill.PreferredColor),
+            //                                              x => x.GetPreferredColorAsync(_objMyToken),
+            //                                              token).ConfigureAwait(false);
+            // await lblName.RegisterOneWayAsyncDataBindingAsync((x, y) => x.ToolTipText = y, _objSkill,
+            //                                              nameof(Skill.SkillToolTip),
+            //                                              x => x.GetSkillToolTipAsync(_objMyToken),
+            //                                              token).ConfigureAwait(false);
+            string strDisplayName = await _objSkill.GetCurrentDisplayNameAsync(_objMyToken).ConfigureAwait(false);
+            Color objPreferredColor = await _objSkill.GetPreferredColorAsync(_objMyToken).ConfigureAwait(false);
+            string strToolTip = await _objSkill.GetSkillToolTipAsync(_objMyToken).ConfigureAwait(false);
+            await this.DoThreadSafeAsync(() =>
+            {
+                lblName.Text = strDisplayName;
+                lblName.ForeColor = objPreferredColor;
+                lblName.ToolTipText = strToolTip;
+                tlpMain.Invalidate();
+            }, token: token).ConfigureAwait(false);
 
             await btnAttribute.RegisterOneWayAsyncDataBindingAsync((x, y) => x.Text = y, _objSkill,
                                                               nameof(Skill.DisplayAttribute),
@@ -821,9 +850,14 @@ namespace Chummer.UI.Skills
                 if (blnAll || e.PropertyNames.Contains(nameof(Skill.Default)))
                 {
                     bool blnDefault = await _objSkill.GetDefaultAsync(token).ConfigureAwait(false);
-                    await lblName
-                        .DoThreadSafeAsync(x => x.Font = !blnDefault ? _fntItalicName : _fntNormalName,
-                            token: token).ConfigureAwait(false);
+                    // await lblName
+                    //     .DoThreadSafeAsync(x => x.Font = !blnDefault ? _fntItalicName : _fntNormalName,
+                    //         token: token).ConfigureAwait(false);
+                    await this.DoThreadSafeAsync(() =>
+                    {
+                        lblName.Font = !blnDefault ? _fntItalicName : _fntNormalName;
+                        tlpMain.Invalidate();
+                    }, token: token).ConfigureAwait(false);
                 }
                 if (blnAll || e.PropertyNames.Contains(nameof(Skill.DefaultAttribute)))
                 {

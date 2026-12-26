@@ -1,6 +1,7 @@
 using System;
 using System.ComponentModel;
 using System.Windows.Forms;
+using Chummer.Controls.Shared;
 
 namespace Chummer.UI.Skills
 {
@@ -40,8 +41,8 @@ namespace Chummer.UI.Skills
             this.components = new System.ComponentModel.Container();
             this.cmsSkillLabel = new System.Windows.Forms.ContextMenuStrip(this.components);
             this.tsSkillLabelNotes = new Chummer.DpiFriendlyToolStripMenuItem();
-            this.tlpMain = new System.Windows.Forms.TableLayoutPanel();
-            this.lblName = new Chummer.LabelWithToolTip();
+            this.lblName = new Chummer.LogicalLabelWithToolTip(-1, FindForm());
+            this.tlpMain = new Chummer.Controls.Shared.TableLayoutPanelSpecial(this.lblName);
             this.pnlAttributes = new System.Windows.Forms.Panel();
             this.btnAttribute = new System.Windows.Forms.Button();
             this.lblModifiedRating = new Chummer.LabelWithToolTip();
@@ -85,7 +86,7 @@ namespace Chummer.UI.Skills
             this.tlpMain.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
             this.tlpMain.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
             this.tlpMain.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.tlpMain.Controls.Add(this.lblName, 0, 0);
+            this.tlpMain._lblToolTip = lblName;
             this.tlpMain.Controls.Add(this.pnlAttributes, 1, 0);
             this.tlpMain.Controls.Add(this.lblModifiedRating, 4, 0);
             this.tlpMain.Controls.Add(this.tlpRight, 5, 0);
@@ -198,10 +199,10 @@ namespace Chummer.UI.Skills
 
         #endregion
 
-        private LabelWithToolTip lblName;
+        private LogicalLabelWithToolTip lblName;
         private System.Windows.Forms.Button btnAttribute;
         private ContextMenuStrip cmsSkillLabel;
-        private System.Windows.Forms.TableLayoutPanel tlpMain;
+        private TableLayoutPanelSpecial tlpMain;
         private Panel pnlAttributes;
         private LabelWithToolTip lblModifiedRating;
         private System.Windows.Forms.TableLayoutPanel tlpRight;
