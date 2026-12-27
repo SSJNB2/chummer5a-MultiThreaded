@@ -1,0 +1,32 @@
+using System.Windows.Forms;
+
+namespace Chummer.Controls.Shared.Components
+{
+
+    internal sealed class UpDownEdit : TextBox
+    {
+        private readonly LogicalUpDownBase _owner;
+
+        public UpDownEdit(LogicalUpDownBase owner)
+        {
+            _owner = owner;
+            BorderStyle = BorderStyle.None;
+            AutoSize = false;
+        }
+
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            _owner.OnTextBoxKeyDown(this, e);
+            if (!e.Handled)
+                base.OnKeyDown(e);
+        }
+
+        protected override void OnMouseWheel(MouseEventArgs e)
+        {
+            _owner.OnTextBoxMouseWheel(e);
+            if (e is HandledMouseEventArgs hme && hme.Handled)
+                return;
+            base.OnMouseWheel(e);
+        }
+    }
+}
