@@ -6,6 +6,7 @@
 using System;
 using System.Drawing;
 using System.Drawing.Imaging;
+using System.Diagnostics;
 using System.Windows.Forms;
 using System.Windows.Forms.VisualStyles;
 using static System.Windows.Forms.ControlPaint;
@@ -36,21 +37,9 @@ namespace Chummer.Controls.Shared.Components
             private int _timerInterval; // milliseconds between events
 
             private Bitmap _cachedBitmap;
+
             // Imported Types
-            internal enum ButtonID
-            {
-                None = 0,
-                Up = 1,
-                Down = 2
-            }
-            internal enum ModernControlButtonState
-            {
-                Normal,
-                Disabled,
-                Pressed,
-                Hover,
-                Focused
-            }
+            
 
             private bool _doubleClickFired;
             private const double ModernArrowScaleFactor = 0.8;
@@ -61,11 +50,17 @@ namespace Chummer.Controls.Shared.Components
             /// <param name="parent">The parent <see cref="UpDownBase"/> control.</param>
             internal LogicalUpDownButtons(LogicalUpDownBase parent) : base()
             {
-                SetStyle(ControlStyles.Opaque | ControlStyles.FixedHeight | ControlStyles.FixedWidth, true);
-                SetStyle(ControlStyles.Selectable, false);
+                SetStyle(ChummerToWinforms(ControlStyles.Opaque)
+                       | ChummerToWinforms(ControlStyles.FixedHeight)
+                       | ChummerToWinforms(ControlStyles.FixedWidth), true);
+                SetStyle(ChummerToWinforms(ControlStyles.Selectable), false);
                 _parent = parent;
             }
 
+            private System.Windows.Forms.ControlStyles ChummerToWinforms (ControlStyles controlStyles)
+            {
+                return (System.Windows.Forms.ControlStyles)((int)(controlStyles));
+            }
             /// <summary>
             ///  Adds a handler for the UpDown button event.
             /// </summary>
@@ -79,7 +74,7 @@ namespace Chummer.Controls.Shared.Components
             ///  When <see langword="true"/> the two buttons are laid out side by side (see
             ///  <see cref="UpDownBase.UseSideBySideButtons"/>); otherwise they are stacked vertically.
             /// </summary>
-            internal bool UseSideBySideButtons => _parent.UseSideBySideButtons;
+            // internal bool UseSideBySideButtons => _parent.UseSideBySideButtons;
 
             /// <summary>
             ///  Returns the client-area rectangle occupied by the requested button. In the classic (stacked)
@@ -91,24 +86,28 @@ namespace Chummer.Controls.Shared.Components
             {
                 Rectangle client = ClientRectangle;
 
-                if (UseSideBySideButtons)
-                {
-                    int spacing = Math.Min(_parent.ModernButtonGroupSpacing, client.Width);
-                    int availableWidth = Math.Max(0, client.Width - spacing);
-                    int leadingWidth = (availableWidth + 1) / 2;
-                    Rectangle leadingRect = new Rectangle(client.X, client.Y, leadingWidth, client.Height);
-                    Rectangle trailingRect = new Rectangle(
-                        client.X + leadingWidth + spacing,
-                        client.Y,
-                        availableWidth - leadingWidth,
-                        client.Height);
+                // Not used in the dotnet4.8 version
+                // if (UseSideBySideButtons)
+                // {
+                    // int spacing = Math.Min(_parent.ModernButtonGroupSpacing, client.Width);
+                    // int availableWidth = Math.Max(0, client.Width - spacing);
+                    // int leadingWidth = (availableWidth + 1) / 2;
+                    // Rectangle leadingRect = new Rectangle(client.X, client.Y, leadingWidth, client.Height);
+                    // Rectangle trailingRect = new Rectangle(
+                    //     client.X + leadingWidth + spacing,
+                    //     client.Y,
+                    //     availableWidth - leadingWidth,
+                    //     client.Height);
 
-                    bool rightToLeft = _parent.RightToLeft == RightToLeft.Yes;
-                    Rectangle upRect = rightToLeft ? leadingRect : trailingRect;
-                    Rectangle downRect = rightToLeft ? trailingRect : leadingRect;
+                    // This is only used for numbers, so RTL matters not
+                    // bool rightToLeft = _parent.RightToLeft == RightToLeft.Yes;
+                    // Rectangle upRect = rightToLeft ? leadingRect : trailingRect;
+                    // Rectangle downRect = rightToLeft ? trailingRect : leadingRect;
+                //     Rectangle upRect = trailingRect;
+                //     Rectangle downRect = leadingRect;
 
-                    return button == ButtonID.Up ? upRect : downRect;
-                }
+                //     return button == ButtonID.Up ? upRect : downRect;
+                // }
 
                 int halfHeight = client.Height / 2;
                 Rectangle topRect = new Rectangle(client.X, client.Y, client.Width, halfHeight);
@@ -147,9 +146,11 @@ namespace Chummer.Controls.Shared.Components
                 StartTimer();
             }
 
-            /// <inheritdoc/>
-            protected override AccessibleObject CreateAccessibilityInstance()
-                => new UpDownButtonsAccessibleObject(this);
+
+            // TODO: Add accessibility support
+            // /// <inheritdoc/>
+            // protected override AccessibleObject CreateAccessibilityInstance()
+            //     => new UpDownButtonsAccessibleObject(this);
 
             /// <summary>
             ///  Called when the mouse button is released - we need to stop spinning the value of the up-down control.
@@ -178,7 +179,9 @@ namespace Chummer.Controls.Shared.Components
             protected override void OnMouseDown(MouseEventArgs e)
             {
                 // Avoid restarting the modern focus indicator when the edit already has focus.
-                if (!UseSideBySideButtons || !_parent.Focused)
+                // Not used in the dotnet4.8 version
+                // if (!UseSideBySideButtons || !_parent.Focused)
+                if (!_parent.Focused)
                 {
                     _parent.Focus();
                 }
@@ -203,8 +206,8 @@ namespace Chummer.Controls.Shared.Components
                 Debug.Assert(
                     !(_pushed != ButtonID.None && _captured == ButtonID.None),
                     "Invalid button pushed/captured combination");
-
-                _parent.OnMouseDown(_parent.TranslateMouseEvent(this, e));
+                // TODO figure out if necessary
+                // _parent.OnMouseDown(_parent.TranslateMouseEvent(this, e));
             }
 
             /// <inheritdoc/>
@@ -272,7 +275,8 @@ namespace Chummer.Controls.Shared.Components
                     !(_pushed != ButtonID.None && _captured == ButtonID.None),
                     "Invalid button pushed/captured combination");
 
-                _parent.OnMouseMove(_parent.TranslateMouseEvent(this, e));
+                // TODO figure out if necessary
+                // _parent.OnMouseMove(_parent.TranslateMouseEvent(this, e));
             }
 
             /// <summary>
@@ -291,27 +295,28 @@ namespace Chummer.Controls.Shared.Components
                     !(_pushed != ButtonID.None && _captured == ButtonID.None),
                     "Invalid button pushed/captured combination");
 
-                MouseEventArgs me = _parent.TranslateMouseEvent(this, e);
+                // TODO figure out if necessary
+                // MouseEventArgs me = _parent.TranslateMouseEvent(this, e);
                 if (e.Button == MouseButtons.Left)
                 {
-                    if (!_parent.ValidationCancelled && PInvoke.WindowFromPoint(PointToScreen(e.Location)) == HWND)
+                    if (!_parent.ValidationCancelled)
                     {
                         if (!_doubleClickFired)
                         {
-                            _parent.OnClick(me);
+                            // _parent.OnClick(me);
                         }
                         else
                         {
                             _doubleClickFired = false;
-                            _parent.OnDoubleClick(me);
-                            _parent.OnMouseDoubleClick(me);
+                            // _parent.OnDoubleClick(me);
+                            // _parent.OnMouseDoubleClick(me);
                         }
                     }
 
                     _doubleClickFired = false;
                 }
 
-                _parent.OnMouseUp(me);
+                // _parent.OnMouseUp(me);
             }
 
             /// <inheritdoc/>
@@ -338,137 +343,144 @@ namespace Chummer.Controls.Shared.Components
 
                 int half_height = ClientSize.Height / 2;
 
+                // Not used in the dotnet4.8 version
                 // Draw the up and down buttons
-                if (UseSideBySideButtons)
-                {
-                    // Modern side-by-side layout: decrement (down) on the leading edge, increment (up) on
-                    // the trailing edge (mirrored under right-to-left via GetButtonRectangle). Rendered with
-                    // the modern control-button renderer, which adapts to both light and dark modes.
-                    bool isDarkMode = Application.IsDarkModeEnabled;
+                // if (UseSideBySideButtons)
+                // {
+                //     // Modern side-by-side layout: decrement (down) on the leading edge, increment (up) on
+                //     // the trailing edge (mirrored under right-to-left via GetButtonRectangle). Rendered with
+                //     // the modern control-button renderer, which adapts to both light and dark modes.
+                //     bool isDarkMode = Application.IsDarkModeEnabled;
 
-                    Graphics cachedGraphics = EnsureCachedBitmap(ClientSize.Width, ClientSize.Height);
+                //     Graphics cachedGraphics = EnsureCachedBitmap(ClientSize.Width, ClientSize.Height);
 
-                    DrawModernControlButton(
-                        cachedGraphics,
-                        GetButtonRectangle(ButtonID.Down),
-                        ModernControlButtonStyle.Down,
-                        GetButtonState(ButtonID.Down),
-                        isDarkMode,
-                        ModernArrowScaleFactor);
+                //     DrawModernControlButton(
+                //         cachedGraphics,
+                //         GetButtonRectangle(ButtonID.Down),
+                //         ModernControlButtonStyle.Down,
+                //         GetButtonState(ButtonID.Down),
+                //         isDarkMode,
+                //         ModernArrowScaleFactor);
 
-                    DrawModernControlButton(
-                        cachedGraphics,
-                        GetButtonRectangle(ButtonID.Up),
-                        ModernControlButtonStyle.Up,
-                        GetButtonState(ButtonID.Up),
-                        isDarkMode,
-                        ModernArrowScaleFactor);
+                //     DrawModernControlButton(
+                //         cachedGraphics,
+                //         GetButtonRectangle(ButtonID.Up),
+                //         ModernControlButtonStyle.Up,
+                //         GetButtonState(ButtonID.Up),
+                //         isDarkMode,
+                //         ModernArrowScaleFactor);
 
-                    e.GraphicsInternal.DrawImageUnscaled(_cachedBitmap, new Point(0, 0));
+                //     e.GraphicsInternal.DrawImageUnscaled(_cachedBitmap, new Point(0, 0));
 
-                    int spacing = _parent.ModernButtonGroupSpacing;
-                    if (spacing > 0)
-                    {
-                        Rectangle upBounds = GetButtonRectangle(ButtonID.Up);
-                        Rectangle downBounds = GetButtonRectangle(ButtonID.Down);
-                        Rectangle gap = new Rectangle(
-                            Math.Min(upBounds.Right, downBounds.Right),
-                            0,
-                            spacing,
-                            ClientSize.Height);
-                        var gapBrush = _parent.BackColor.GetCachedSolidBrushScope();
-                        e.Graphics.FillRectangle(gapBrush, gap);
-                    }
-                }
-                else if (Application.IsDarkModeEnabled)
-                {
-                    Graphics cachedGraphics = EnsureCachedBitmap(
-                        _parent._defaultButtonsWidth,
-                        ClientSize.Height);
+                //     int spacing = _parent.ModernButtonGroupSpacing;
+                //     if (spacing > 0)
+                //     {
+                //         Rectangle upBounds = GetButtonRectangle(ButtonID.Up);
+                //         Rectangle downBounds = GetButtonRectangle(ButtonID.Down);
+                //         Rectangle gap = new Rectangle(
+                //             Math.Min(upBounds.Right, downBounds.Right),
+                //             0,
+                //             spacing,
+                //             ClientSize.Height);
+                //         var gapBrush = _parent.BackColor.GetCachedSolidBrushScope();
+                //         e.Graphics.FillRectangle(gapBrush, gap);
+                //     }
+                // }
+                // else if (Application.IsDarkModeEnabled)
+                // {
+                //     Graphics cachedGraphics = EnsureCachedBitmap(
+                //         _parent._defaultButtonsWidth,
+                //         ClientSize.Height);
 
-                    DrawModernControlButton(
-                        cachedGraphics,
-                        new Rectangle(0, 0, _parent._defaultButtonsWidth, half_height),
-                        ModernControlButtonStyle.Up | ModernControlButtonStyle.SingleBorder,
-                        _pushed == ButtonID.Up
-                            ? ModernControlButtonState.Pressed
-                            : (Enabled ? (_mouseOver == ButtonID.Up ? ModernControlButtonState.Hover : ModernControlButtonState.Normal)
-                                    : ModernControlButtonState.Disabled),
-                        true,
-                        ModernArrowScaleFactor);
+                //     DrawModernControlButton(
+                //         cachedGraphics,
+                //         new Rectangle(0, 0, _parent._defaultButtonsWidth, half_height),
+                //         ModernControlButtonStyle.Up | ModernControlButtonStyle.SingleBorder,
+                //         _pushed == ButtonID.Up
+                //             ? ModernControlButtonState.Pressed
+                //             : (Enabled ? (_mouseOver == ButtonID.Up ? ModernControlButtonState.Hover : ModernControlButtonState.Normal)
+                //                     : ModernControlButtonState.Disabled),
+                //         true,
+                //         ModernArrowScaleFactor);
 
-                    DrawModernControlButton(
-                        cachedGraphics,
-                        new Rectangle(0, half_height, _parent._defaultButtonsWidth, half_height),
-                        ModernControlButtonStyle.Down | ModernControlButtonStyle.SingleBorder,
-                        _pushed == ButtonID.Down
-                            ? ModernControlButtonState.Pressed
-                            : (Enabled ? (_mouseOver == ButtonID.Down ? ModernControlButtonState.Hover : ModernControlButtonState.Normal)
-                                    : ModernControlButtonState.Disabled),
-                        true,
-                        ModernArrowScaleFactor);
+                //     DrawModernControlButton(
+                //         cachedGraphics,
+                //         new Rectangle(0, half_height, _parent._defaultButtonsWidth, half_height),
+                //         ModernControlButtonStyle.Down | ModernControlButtonStyle.SingleBorder,
+                //         _pushed == ButtonID.Down
+                //             ? ModernControlButtonState.Pressed
+                //             : (Enabled ? (_mouseOver == ButtonID.Down ? ModernControlButtonState.Hover : ModernControlButtonState.Normal)
+                //                     : ModernControlButtonState.Disabled),
+                //         true,
+                //         ModernArrowScaleFactor);
 
-                    e.GraphicsInternal.DrawImageUnscaled(
-                        _cachedBitmap,
-                        new Point(0, 0));
-                }
-                else if (Application.RenderWithVisualStyles)
-                {
-                    VisualStyleRenderer vsr = new VisualStyleRenderer(_mouseOver == ButtonID.Up
-                        ? VisualStyleElement.Spin.Up.Hot
-                        : VisualStyleElement.Spin.Up.Normal);
+                //     e.GraphicsInternal.DrawImageUnscaled(
+                //         _cachedBitmap,
+                //         new Point(0, 0));
+                // }
+                // else if (Application.RenderWithVisualStyles)
+                // {
+                //     VisualStyleRenderer vsr = new VisualStyleRenderer(_mouseOver == ButtonID.Up
+                //         ? VisualStyleElement.Spin.Up.Hot
+                //         : VisualStyleElement.Spin.Up.Normal);
 
-                    if (!Enabled)
-                    {
-                        vsr.SetParameters(VisualStyleElement.Spin.Up.Disabled);
-                    }
-                    else if (_pushed == ButtonID.Up)
-                    {
-                        vsr.SetParameters(VisualStyleElement.Spin.Up.Pressed);
-                    }
+                //     if (!Enabled)
+                //     {
+                //         vsr.SetParameters(VisualStyleElement.Spin.Up.Disabled);
+                //     }
+                //     else if (_pushed == ButtonID.Up)
+                //     {
+                //         vsr.SetParameters(VisualStyleElement.Spin.Up.Pressed);
+                //     }
 
-                    DeviceContextHdcScope hdc = new DeviceContextHdcScope(e);
-                    vsr.DrawBackground(
-                        hdc,
-                        new Rectangle(0, 0, _parent._defaultButtonsWidth, half_height),
-                        HWNDInternal);
+                //     DeviceContextHdcScope hdc = new DeviceContextHdcScope(e);
+                //     vsr.DrawBackground(
+                //         hdc,
+                //         new Rectangle(0, 0, _parent._defaultButtonsWidth, half_height),
+                //         HWNDInternal);
 
-                    if (!Enabled)
-                    {
-                        vsr.SetParameters(VisualStyleElement.Spin.Down.Disabled);
-                    }
-                    else if (_pushed == ButtonID.Down)
-                    {
-                        vsr.SetParameters(VisualStyleElement.Spin.Down.Pressed);
-                    }
-                    else
-                    {
-                        vsr.SetParameters(_mouseOver == ButtonID.Down
-                            ? VisualStyleElement.Spin.Down.Hot
-                            : VisualStyleElement.Spin.Down.Normal);
-                    }
+                //     if (!Enabled)
+                //     {
+                //         vsr.SetParameters(VisualStyleElement.Spin.Down.Disabled);
+                //     }
+                //     else if (_pushed == ButtonID.Down)
+                //     {
+                //         vsr.SetParameters(VisualStyleElement.Spin.Down.Pressed);
+                //     }
+                //     else
+                //     {
+                //         vsr.SetParameters(_mouseOver == ButtonID.Down
+                //             ? VisualStyleElement.Spin.Down.Hot
+                //             : VisualStyleElement.Spin.Down.Normal);
+                //     }
 
-                    vsr.DrawBackground(
-                        hdc,
-                        new Rectangle(0, half_height, _parent._defaultButtonsWidth, half_height),
-                        HWNDInternal);
-                }
-                else
+                //     vsr.DrawBackground(
+                //         hdc,
+                //         new Rectangle(0, half_height, _parent._defaultButtonsWidth, half_height),
+                //         HWNDInternal);
+                // }
+                // else
                 {
                     DrawScrollButton(
-                        e.GraphicsInternal,
+                        // Not used in the dotnet4.8 version
+                        // e.GraphicsInternal,
+                        e.Graphics,
                         new Rectangle(0, 0, _parent._defaultButtonsWidth, half_height),
                         ScrollButton.Up,
                         _pushed == ButtonID.Up ? ButtonState.Pushed : (Enabled ? ButtonState.Normal : ButtonState.Inactive));
 
                     DrawScrollButton(
-                        e.GraphicsInternal,
+                        // Not used in the dotnet4.8 version
+                        // e.GraphicsInternal,
+                        e.Graphics,
                         new Rectangle(0, half_height, _parent._defaultButtonsWidth, half_height),
                         ScrollButton.Down,
                         _pushed == ButtonID.Down ? ButtonState.Pushed : (Enabled ? ButtonState.Normal : ButtonState.Inactive));
                 }
 
-                if (!UseSideBySideButtons && half_height != (ClientSize.Height + 1) / 2)
+                // Not used in the dotnet4.8 version
+                // if (!UseSideBySideButtons && half_height != (ClientSize.Height + 1) / 2)
+                if (half_height != (ClientSize.Height + 1) / 2)
                 {
                     // When control has odd height, a line needs to be drawn below the buttons with the BackColor.
                     Color color = _parent.BackColor;
@@ -477,9 +489,10 @@ namespace Chummer.Controls.Shared.Components
                     Point pt1 = new Point(clientRect.Left, clientRect.Bottom - 1);
                     Point pt2 = new Point(clientRect.Right, clientRect.Bottom - 1);
 
-                    DeviceContextHdcScope hdc = new DeviceContextHdcScope(e);
-                    CreatePenScope hpen = new CreatePenScope(color);
-                    hdc.DrawLine(hpen, pt1, pt2);
+                    // Not used in the dotnet4.8 version
+                    // DeviceContextHdcScope hdc = new DeviceContextHdcScope(e);
+                    // CreatePenScope hpen = new CreatePenScope(color);
+                    // hdc.DrawLine(hpen, pt1, pt2);
                 }
 
                 // Raise the paint event, just in case this inner class goes public some day

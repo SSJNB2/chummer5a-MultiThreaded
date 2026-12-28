@@ -4,6 +4,7 @@
 
 //TODO: Support UIA providers
 using System.ComponentModel;
+using System.Runtime.InteropServices;
 using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -11,6 +12,7 @@ using System.Runtime.InteropServices;
 using System.Windows.Forms;
 using System.Windows.Forms.Layout;
 using System.Windows.Forms.VisualStyles;
+using System.Diagnostics;
 using Microsoft.Win32;
 
 namespace Chummer.Controls.Shared.Components
@@ -22,7 +24,12 @@ namespace Chummer.Controls.Shared.Components
     // 
     public abstract partial class LogicalUpDownBase
     {
+        // For compatability with controls
         Control Parent { get; set; } = null;
+        // TODO make parent class handle this
+        // protected internal bool ValidationCancelled => Parent.ValidationCancelled();
+        protected internal bool ValidationCancelled => false;
+        protected internal int WHEEL_DELTA => SystemInformation.MouseWheelScrollDelta;
         // ControlStyles is a bitwise flag enum meant for styling controls
         ControlStyles _controlStyle = new ControlStyles();
         // No longer a control so we need to use the parent's LogicalToDeviceUnits method if it exists
@@ -62,12 +69,57 @@ namespace Chummer.Controls.Shared.Components
         private bool _doubleClickFired;
         internal int _defaultButtonsWidth = DefaultButtonsWidth;
 
-        public void KeyDown(object source, KeyEventArgs e) => OnTextBoxKeyDown(source, e);
-        public void KeyPress(object source, KeyPressEventArgs e) => OnTextBoxKeyPress(source, e);
+        public void OnKeyDown(object source, KeyEventArgs e) => OnTextBoxKeyDown(source, e);
+        // TODO Handle key press
+        // public void KeyPress(object source, KeyPressEventArgs e) => OnTextBoxKeyPress(source, e);
+        public void KeyPress(object source, KeyPressEventArgs e)
+        {
+            // TODO Handle key press
+        }
         public void TextChanged(object source, EventArgs e) => OnTextBoxTextChanged(source, e);
         public void LostFocus(object source, EventArgs e) => OnTextBoxLostFocus(source, e);
         public void Resize(object source, EventArgs e) => OnTextBoxResize(source, e);
         public void UpDown(object source, UpDownEventArgs e) => OnUpDown(source, e);
+
+        // Added for compatability with controls
+        protected int _fontHeight;
+        protected bool _enabled;
+        protected int _height;
+        protected Size _clientSize;
+        protected Padding _padding;
+        protected bool _ishandlecreated = false;
+        // Only refers to numbers, so RTL matters not
+        // protected bool _rtltranslateleftright = false; // ?
+
+        public int FontHeight
+        {
+            get
+            {
+                return _fontHeight;
+            }
+            set
+            {
+                _fontHeight = value;
+            }
+        }
+        public bool Enabled => _enabled;
+        public int Height 
+        {
+            get 
+            {
+                return _height; 
+            }
+            set 
+            {
+                _height = value;
+            }
+        }
+        public Size ClientSize => _clientSize;
+        public Padding Padding => _padding;
+        public bool IsHandleCreated => _ishandlecreated;
+        // Only refers to numbers, so RTL matters not
+        // public bool RTLTranslateLeftRight => _rtltranslateleftright;
+
 
         /// <summary>
         ///  Initializes a new instance of the <see cref="UpDownBase"/> class.
@@ -307,7 +359,20 @@ namespace Chummer.Controls.Shared.Components
 			WS_EX_NOACTIVATE = 0x08000000,
 		}
 
-
+        internal enum ButtonID
+        {
+            None = 0,
+            Up = 1,
+            Down = 2
+        }
+        internal enum ModernControlButtonState
+        {
+            Normal,
+            Disabled,
+            Pressed,
+            Hover,
+            Focused
+        }
         // Imported Functions
         // This is a copy of the SetStyle method from Control
         protected void SetStyle(ControlStyles flag, bool value)
@@ -330,12 +395,23 @@ namespace Chummer.Controls.Shared.Components
             //     Parent?.DarkModeRequestState = value;
             // }
         }
-
+        // This is a copy of the DeflateRect method from LayoutUtils
+        public static Rectangle DeflateRect(Rectangle rect, Padding padding)
+        {
+            rect.X += padding.Left;
+            rect.Y += padding.Top;
+            rect.Width -= padding.Horizontal;
+            rect.Height -= padding.Vertical;
+            return rect;
+        }
+    
         
 
 
         // Imported Classes
 
+        
+        
         // TODO add a way to create an accessible object for the updown control
         // public class DomainUpDownAccessibleObject : ControlAccessibleObject
         // {
@@ -580,7 +656,8 @@ namespace Chummer.Controls.Shared.Components
             get => _upDownEdit.TextAlign;
             set
             {
-                SourceGenerated.EnumValidator.Validate(value);
+                // Not used in the dotnet4.8 version
+                // SourceGenerated.EnumValidator.Validate(value);
 
                 _upDownEdit.TextAlign = value;
             }
@@ -596,7 +673,8 @@ namespace Chummer.Controls.Shared.Components
             get => _upDownAlign;
             set
             {
-                SourceGenerated.EnumValidator.Validate(value);
+                // Not used in the dotnet4.8 version
+                // SourceGenerated.EnumValidator.Validate(value);
                 if (_upDownAlign != value)
                 {
                     _upDownAlign = value;
@@ -633,6 +711,8 @@ namespace Chummer.Controls.Shared.Components
         //     return base.ApplyBoundsConstraints(suggestedX, suggestedY, proposedWidth, height);
         // }
 
+        // TODO: Confirm
+        // Not used in this object
         /// <summary>
         ///  When overridden in a derived class, handles rescaling of any magic numbers used in control painting.
         ///  For UpDown controls, scale the width of the up/down buttons.
@@ -640,21 +720,22 @@ namespace Chummer.Controls.Shared.Components
         ///  Application opts-in into the Per-monitor V2 support, targets .NETFX 4.7 and has
         ///  EnableDpiChangedMessageHandling config switch turned on.
         /// </summary>
-        protected void RescaleConstantsForDpi(int deviceDpiOld, int deviceDpiNew)
-        {
-            base.RescaleConstantsForDpi(deviceDpiOld, deviceDpiNew);
-            _defaultButtonsWidth = LogicalToDeviceUnits(DefaultButtonsWidth);
-            _upDownButtons.Width = _defaultButtonsWidth;
-            // Not used in the dotnet4.8 version
-            // CommonProperties.xClearPreferredSizeCache(this);
+        // protected void RescaleConstantsForDpi(int deviceDpiOld, int deviceDpiNew)
+        // {
 
-            if (AutoSize)
-            {
-                Height = PreferredHeight;
-            }
+        //     base.RescaleConstantsForDpi(deviceDpiOld, deviceDpiNew);
+        //     _defaultButtonsWidth = LogicalToDeviceUnits(DefaultButtonsWidth);
+        //     _upDownButtons.Width = _defaultButtonsWidth;
+        //     // Not used in the dotnet4.8 version
+        //     // CommonProperties.xClearPreferredSizeCache(this);
 
-            PositionControls();
-        }
+        //     if (AutoSize)
+        //     {
+        //         Height = PreferredHeight;
+        //     }
+
+        //     PositionControls();
+        // }
 
         /// <summary>
         ///  When overridden in a derived class, raises the Changed event.
@@ -790,7 +871,7 @@ namespace Chummer.Controls.Shared.Components
         /// </summary>
         protected internal virtual void OnTextBoxKeyDown(object source, KeyEventArgs e)
         {
-            OnKeyDown(e);
+            OnKeyDown(source, e);
             if (InterceptArrowKeys)
             {
                 // Intercept up arrow
@@ -815,11 +896,13 @@ namespace Chummer.Controls.Shared.Components
             }
         }
 
+        // TODO: Confirm
+        // Not relevant, the textbox can handle this
         /// <summary>
         ///  Raises the <see cref="Control.KeyPress"/> event.
         /// </summary>
-        protected internal virtual void OnTextBoxKeyPress(object source, KeyPressEventArgs e)
-            => OnKeyPress(e);
+        // protected internal virtual void OnTextBoxKeyPress(object source, KeyPressEventArgs e)
+        //     => _upDownEdit.OnKeyPress(source, e);
 
         /// <summary>
         ///  Raises the <see cref="Control.LostFocus"/> event.
@@ -832,20 +915,53 @@ namespace Chummer.Controls.Shared.Components
             }
         }
 
+        // TODO make parent class handle this
         protected internal void OnTextBoxMouseWheel(MouseEventArgs e)
         {
-            OnMouseWheel(e);
+            // Parent.OnMouseWheel(e);
         }
 
+        protected internal void OnMouseLeave(EventArgs e)
+        {
+            // Parent.OnMouseLeave(e);
+        }
+        protected internal void OnMouseMove(EventArgs e)
+        {
+            // Parent.OnMouseMove(e);
+        }
+
+        protected internal void OnMouseDoubleClick(MouseEventArgs e)
+        {
+            // Parent.OnMouseDoubleClick(e);
+        }
+
+        protected internal void OnDoubleClick(MouseEventArgs e)
+        {
+            // Parent.OnDoubleClick(e);
+        }
+
+        protected internal void OnClick(MouseEventArgs e)
+        {
+            // Parent.PerformClick(e);
+        }
+        protected internal void Focus()
+        {
+            // _upDownEdit.Focus();
+        }
+        protected internal void OnMouseClick(MouseEventArgs e)
+        {
+            // Parent.OnMouseClick(e);
+        }
         /// <summary>
         ///  Raises the <see cref="Control.Resize"/> event.
         /// </summary>
         protected internal virtual void OnTextBoxResize(object source, EventArgs e)
         {
-            if (!UseSideBySideButtons || AutoSize)
-            {
+            // Not used in the dotnet4.8 version
+            // if (!UseSideBySideButtons || AutoSize)
+            // {
                 Height = PreferredHeight;
-            }
+            // }
 
             PositionControls();
         }
@@ -866,8 +982,9 @@ namespace Chummer.Controls.Shared.Components
                 UserEdit = true;
             }
 
-            OnTextChanged(e);
-            OnChanged(source, EventArgs.Empty);
+            // TODO Handle this
+            // OnTextChanged(source, e);
+            // OnChanged(source, EventArgs.Empty);
         }
 
         /// <summary>
@@ -934,11 +1051,12 @@ namespace Chummer.Controls.Shared.Components
             //     hme.Handled = true;
             // }
 
-            if ((ModifierKeys & (Keys.Shift | Keys.Alt)) != 0 || MouseButtons != MouseButtons.None)
-            {
-                // Do not scroll when Shift or Alt key is down, or when a mouse button is down.
-                return;
-            }
+            // TODO: Handle shift and alt keys
+            // if ((ModifierKeys & (Keys.Shift | Keys.Alt)) != 0 || MouseButtons != MouseButtons.None)
+            // {
+            //     // Do not scroll when Shift or Alt key is down, or when a mouse button is down.
+            //     return;
+            // }
 
             int wheelScrollLines = SystemInformation.MouseWheelScrollLines;
             if (wheelScrollLines == 0)
@@ -953,8 +1071,7 @@ namespace Chummer.Controls.Shared.Components
             _wheelDelta += e.Delta;
 
             float partialNotches;
-            // Not used in the dotnet4.8 version
-            // partialNotches = _wheelDelta / (float)PInvoke.WHEEL_DELTA;
+            partialNotches = _wheelDelta / (float)WHEEL_DELTA;
 
             if (wheelScrollLines == -1)
             {
@@ -1010,10 +1127,11 @@ namespace Chummer.Controls.Shared.Components
             // Clear the font height cache
             FontHeight = -1;
 
-            if (!UseSideBySideButtons || AutoSize)
-            {
+            // UseSideBySideButtons is not used
+            // if (!UseSideBySideButtons || AutoSize)
+            // {
                 Height = PreferredHeight;
-            }
+            // }
 
             PositionControls();
         }
@@ -1050,7 +1168,7 @@ namespace Chummer.Controls.Shared.Components
             Rectangle upDownEditBounds = Rectangle.Empty;
             Rectangle upDownButtonsBounds = Rectangle.Empty;
 
-            Rectangle clientArea = LayoutUtils.DeflateRect(
+            Rectangle clientArea = DeflateRect(
                 new Rectangle(Point.Empty, ClientSize),
                 Padding);
 
@@ -1087,7 +1205,8 @@ namespace Chummer.Controls.Shared.Components
 
             // Right to left translation
             LeftRightAlignment updownAlign = UpDownAlign;
-            updownAlign = RtlTranslateLeftRight(updownAlign);
+            // Only refers to numbers, so RTL matters not
+            // updownAlign = RtlTranslateLeftRight(updownAlign);
 
             // Left/right updown align translation
             if (updownAlign == LeftRightAlignment.Left)
@@ -1098,7 +1217,8 @@ namespace Chummer.Controls.Shared.Components
             }
 
             // Apply locations
-            _upDownEdit?.Bounds = upDownEditBounds;
+            if (_upDownEdit != null)
+                _upDownEdit.Bounds = upDownEditBounds;
 
             if (_upDownButtons != null)
             {
@@ -1133,7 +1253,7 @@ namespace Chummer.Controls.Shared.Components
             // => UseSideBySideButtons
             //     ? textWidth + (ModernContentInset * 2) + GetModernButtonGroupWidth()
             //     : SizeFromClientSizeInternal(new(textWidth, height)).Width + _upDownButtons.Width;
-            => textWidth + (ModernContentInset * 2) + GetModernButtonGroupWidth();
+            => textWidth  + GetModernButtonGroupWidth();
 
         /// <summary>
         ///  Calculates the size and position of the upDownEdit control and the side-by-side updown buttons
@@ -1143,11 +1263,13 @@ namespace Chummer.Controls.Shared.Components
         /// </summary>
         private void PositionControlsModern()
         {
-            Rectangle clientArea = LayoutUtils.DeflateRect(
+            Rectangle clientArea = DeflateRect(
                 new Rectangle(Point.Empty, ClientSize),
                 Padding);
 
-            int pad = ModernContentInset;
+            // Not used in the dotnet4.8 version
+            // int pad = ModernContentInset;
+            int pad = 0;
             int buttonsWidth = Math.Min(GetModernButtonGroupWidth(), Math.Max(0, clientArea.Width - (pad * 2)));
 
             Rectangle inner = clientArea;
@@ -1171,14 +1293,16 @@ namespace Chummer.Controls.Shared.Components
                 width: buttonsWidth,
                 height: inner.Height);
 
+            // Only refers to numbers, so RTL matters not
             // Left/right updown align translation (also honors RTL).
-            if (RtlTranslateLeftRight(UpDownAlign) == LeftRightAlignment.Left)
-            {
+            // if (RtlTranslateLeftRight(UpDownAlign) == LeftRightAlignment.Left)
+            // {
                 upDownButtonsBounds.X = clientArea.Left + (clientArea.Right - upDownButtonsBounds.Right);
                 upDownEditBounds.X = clientArea.Left + (clientArea.Right - upDownEditBounds.Right);
-            }
+            // }
 
-            _upDownEdit?.Bounds = upDownEditBounds;
+            if (_upDownEdit != null)
+                _upDownEdit.Bounds = upDownEditBounds;
 
             if (_upDownButtons != null)
             {
@@ -1343,23 +1467,24 @@ namespace Chummer.Controls.Shared.Components
         public void Select(int start, int length)
             => _upDownEdit.Select(start, length);
 
+        // Not used in the dotnet4.8 version
         /// <summary>
         ///  Create a new <see cref="MouseEventArgs"/> with the points translated from the <paramref name="child"/>
         ///  coordinates to this control's.
         /// </summary>
-        private MouseEventArgs TranslateMouseEvent(Control child, MouseEventArgs e)
-        {
-            if (child != null && IsHandleCreated)
-            {
-                // Same control as PointToClient or PointToScreen, just
-                // with two specific controls in mind.
-                Point point = e.Location;
-                point = WindowsFormsUtils.TranslatePoint(point, child, this);
-                return new MouseEventArgs(e.Button, e.Clicks, point.X, point.Y, e.Delta);
-            }
+        // private MouseEventArgs TranslateMouseEvent(Control child, MouseEventArgs e)
+        // {
+        //     if (child != null && IsHandleCreated)
+        //     {
+        //         // Same control as PointToClient or PointToScreen, just
+        //         // with two specific controls in mind.
+        //         Point point = e.Location;
+        //         point = WindowsFormsUtils.TranslatePoint(point, child, this);
+        //         return new MouseEventArgs(e.Button, e.Clicks, point.X, point.Y, e.Delta);
+        //     }
 
-            return e;
-        }
+        //     return e;
+        // }
 
         /// <summary>
         ///  When overridden in a derived class, handles the pressing of the up button on the up-down control.
@@ -1430,7 +1555,7 @@ namespace Chummer.Controls.Shared.Components
                 return;
             }
 
-            string caption = toolTip.GetToolTip(this);
+            string caption = toolTip.GetToolTip(Parent);
             toolTip.SetToolTip(_upDownEdit, caption);
             toolTip.SetToolTip(_upDownButtons, caption);
         }
@@ -1442,7 +1567,7 @@ namespace Chummer.Controls.Shared.Components
                 return;
             }
 
-            string caption = toolTip.GetToolTip(this);
+            string caption = toolTip.GetToolTip(Parent);
             toolTip.SetToolTip(_upDownEdit, caption);
             toolTip.SetToolTip(_upDownButtons, caption);
         }

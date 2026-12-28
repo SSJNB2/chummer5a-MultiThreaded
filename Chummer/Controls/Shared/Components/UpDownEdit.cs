@@ -1,4 +1,5 @@
 using System.Windows.Forms;
+using System.Drawing;
 
 namespace Chummer.Controls.Shared.Components
 {
@@ -27,6 +28,11 @@ namespace Chummer.Controls.Shared.Components
             if (e is HandledMouseEventArgs hme && hme.Handled)
                 return;
             base.OnMouseWheel(e);
+        }
+
+        public bool ShouldSerializeBackColor()
+        {
+            return BackColor != SystemColors.Control;
         }
     }
 }
