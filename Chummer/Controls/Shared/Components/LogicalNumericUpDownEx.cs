@@ -1,865 +1,791 @@
-// // Licensed to the .NET Foundation under one or more agreements.
-// // The .NET Foundation licenses this file to you under the MIT license.
-// // This file is based on the NumericUpDown control from the .NET Framework.
-
-// using System.ComponentModel;
-// using System.Drawing;
-// using System.Globalization;
-
-// namespace Chummer.Controls.Shared.Components;
-
-// /// <summary>
-// ///  Represents a Windows up-down control that displays numeric values, but windowless.
-// /// </summary>
-// [DefaultProperty(nameof(Value))]
-// [DefaultEvent(nameof(ValueChanged))]
-// [DefaultBindingProperty(nameof(Value))]
-// [SRDescription(nameof(SR.DescriptionNumericUpDown))]
-// public partial class LogicalNumericUpDownEx : UpDownBase, ISupportInitialize
-// {
-//     private const decimal DefaultValue = decimal.Zero;
-//     private const decimal DefaultMinimum = decimal.Zero;
-//     private const decimal DefaultMaximum = (decimal)100.0;
-//     private const int DefaultDecimalPlaces = 0;
-//     private const decimal DefaultIncrement = decimal.One;
-//     private const bool DefaultThousandsSeparator = false;
-//     private const bool DefaultHexadecimal = false;
-//     private const int InvalidValue = -1;
-
-//     /// <summary>
-//     ///  The number of decimal places to display.
-//     /// </summary>
-//     private int _decimalPlaces = DefaultDecimalPlaces;
-
-//     /// <summary>
-//     ///  The amount to increment by.
-//     /// </summary>
-//     private decimal _increment = DefaultIncrement;
-
-//     // Display the thousands separator?
-//     private bool _thousandsSeparator = DefaultThousandsSeparator;
-
-//     // Minimum and maximum values
-//     private decimal _minimum = DefaultMinimum;
-//     private decimal _maximum = DefaultMaximum;
-
-//     // Hexadecimal
-//     private bool _hexadecimal = DefaultHexadecimal;
-
-//     // Internal storage of the current value
-//     private decimal _currentValue = DefaultValue;
-//     private bool _currentValueChanged;
-
-//     // Event handler for the onValueChanged event
-//     private EventHandler? _onValueChanged;
-
-//     // Disable value range checking while initializing the control
-//     private bool _initializing;
-
-//     // Provides for finer acceleration behavior.
-//     private NumericUpDownAccelerationCollection? _accelerations;
-
-//     // the current NumericUpDownAcceleration object.
-//     private int _accelerationsCurrentIndex;
-
-//     // Used to calculate the time elapsed since the up/down button was pressed,
-//     // to know when to get the next entry in the acceleration table.
-//     private long _buttonPressedStartTime;
-
-//     public NumericUpDown() : base()
-//     {
-//         // this class overrides GetPreferredSizeCore, let Control automatically cache the result
-//         SetExtendedState(ExtendedStates.UserPreferredSizeCache, true);
-//         Text = "0";
-//         StopAcceleration();
-//     }
-
-//     /// <summary>
-//     ///  Specifies the acceleration information.
-//     /// </summary>
-//     [Browsable(false)]
-//     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-//     public NumericUpDownAccelerationCollection Accelerations
-//     {
-//         get
-//         {
-//             _accelerations ??= [];
-
-//             return _accelerations;
-//         }
-//     }
-
-//     /// <summary>
-//     ///  Gets or sets the number of decimal places to display in the up-down control.
-//     /// </summary>
-//     [SRCategory(nameof(SR.CatData))]
-//     [DefaultValue(DefaultDecimalPlaces)]
-//     [SRDescription(nameof(SR.NumericUpDownDecimalPlacesDescr))]
-//     public int DecimalPlaces
-//     {
-//         get
-//         {
-//             return _decimalPlaces;
-//         }
-
-//         set
-//         {
-//             ArgumentOutOfRangeException.ThrowIfNegative(value);
-//             ArgumentOutOfRangeException.ThrowIfGreaterThan(value, 99);
-
-//             _decimalPlaces = value;
-//             UpdateEditText();
-//         }
-//     }
-
-//     /// <summary>
-//     ///  Gets or
-//     ///  sets a value indicating whether the up-down control should
-//     ///  display the value it contains in hexadecimal format.
-//     /// </summary>
-//     [SRCategory(nameof(SR.CatAppearance))]
-//     [DefaultValue(DefaultHexadecimal)]
-//     [SRDescription(nameof(SR.NumericUpDownHexadecimalDescr))]
-//     public bool Hexadecimal
-//     {
-//         get
-//         {
-//             return _hexadecimal;
-//         }
-
-//         set
-//         {
-//             _hexadecimal = value;
-//             UpdateEditText();
-//         }
-//     }
-
-//     /// <summary>
-//     ///  Gets or sets the value
-//     ///  to increment or
-//     ///  decrement the up-down control when the up or down buttons are clicked.
-//     /// </summary>
-//     [SRCategory(nameof(SR.CatData))]
-//     [SRDescription(nameof(SR.NumericUpDownIncrementDescr))]
-//     public decimal Increment
-//     {
-//         get
-//         {
-//             if (_accelerationsCurrentIndex != InvalidValue)
-//             {
-//                 return Accelerations[_accelerationsCurrentIndex].Increment;
-//             }
-
-//             return _increment;
-//         }
-
-//         set
-//         {
-//             ArgumentOutOfRangeException.ThrowIfNegative(value);
-
-//             _increment = value;
-//         }
-//     }
-
-//     /// <summary>
-//     ///  Gets or sets the maximum value for the up-down control.
-//     /// </summary>
-//     [SRCategory(nameof(SR.CatData))]
-//     [RefreshProperties(RefreshProperties.All)]
-//     [SRDescription(nameof(SR.NumericUpDownMaximumDescr))]
-//     public decimal Maximum
-//     {
-//         get
-//         {
-//             return _maximum;
-//         }
-
-//         set
-//         {
-//             _maximum = value;
-//             if (_minimum > _maximum)
-//             {
-//                 _minimum = _maximum;
-//             }
-
-//             Value = Constrain(_currentValue);
-
-//             Debug.Assert(_maximum == value, "Maximum != what we just set it to!");
-//         }
-//     }
-
-//     /// <summary>
-//     ///  Gets or sets the minimum allowed value for the up-down control.
-//     /// </summary>
-//     [SRCategory(nameof(SR.CatData))]
-//     [RefreshProperties(RefreshProperties.All)]
-//     [SRDescription(nameof(SR.NumericUpDownMinimumDescr))]
-//     public decimal Minimum
-//     {
-//         get
-//         {
-//             return _minimum;
-//         }
-
-//         set
-//         {
-//             _minimum = value;
-//             if (_minimum > _maximum)
-//             {
-//                 _maximum = value;
-//             }
-
-//             Value = Constrain(_currentValue);
-
-//             Debug.Assert(_minimum.Equals(value), "Minimum != what we just set it to!");
-//         }
-//     }
-
-//     [Browsable(true)]
-//     [EditorBrowsable(EditorBrowsableState.Always)]
-//     [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
-//     public new Padding Padding
-//     {
-//         get => base.Padding;
-//         set => base.Padding = value;
-//     }
-
-//     private new bool ShouldSerializePadding()
-//         => Padding != DefaultPadding;
-
-//     private void ResetPadding()
-//         => Padding = DefaultPadding;
-
-//     [Browsable(true)]
-//     [EditorBrowsable(EditorBrowsableState.Always)]
-//     public new event EventHandler? PaddingChanged
-//     {
-//         add => base.PaddingChanged += value;
-//         remove => base.PaddingChanged -= value;
-//     }
-
-//     /// <summary>
-//     ///  Determines whether the UpDownButtons have been pressed for enough time to activate acceleration.
-//     /// </summary>
-//     [MemberNotNullWhen(true, nameof(_accelerations))]
-//     private bool Spinning
-//     {
-//         get
-//         {
-//             return _accelerations is not null && _buttonPressedStartTime != InvalidValue;
-//         }
-//     }
-
-//     /// <summary>
-//     ///  The text displayed in the control.
-//     /// </summary>
-//     [Browsable(false)]
-//     [EditorBrowsable(EditorBrowsableState.Never)]
-//     [Bindable(false)]
-//     [AllowNull]
-//     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-//     // We're just overriding this to make it non-browsable.
-//     public override string Text
-//     {
-//         get => base.Text;
-//         set => base.Text = value;
-//     }
-
-//     [Browsable(false)]
-//     [EditorBrowsable(EditorBrowsableState.Never)]
-//     public new event EventHandler? TextChanged
-//     {
-//         add => base.TextChanged += value;
-//         remove => base.TextChanged -= value;
-//     }
-
-//     /// <summary>
-//     ///  Gets or sets a value indicating whether a thousands
-//     ///  separator is displayed in the up-down control when appropriate.
-//     /// </summary>
-//     [SRCategory(nameof(SR.CatData))]
-//     [DefaultValue(DefaultThousandsSeparator)]
-//     [Localizable(true)]
-//     [SRDescription(nameof(SR.NumericUpDownThousandsSeparatorDescr))]
-//     public bool ThousandsSeparator
-//     {
-//         get
-//         {
-//             return _thousandsSeparator;
-//         }
-
-//         set
-//         {
-//             _thousandsSeparator = value;
-//             UpdateEditText();
-//         }
-//     }
-
-//     /// <summary>
-//     ///  Gets or sets the value
-//     ///  assigned to the up-down control.
-//     /// </summary>
-//     [SRCategory(nameof(SR.CatAppearance))]
-//     [Bindable(true)]
-//     [SRDescription(nameof(SR.NumericUpDownValueDescr))]
-//     public decimal Value
-//     {
-//         get
-//         {
-//             if (UserEdit)
-//             {
-//                 ValidateEditText();
-//             }
-
-//             return _currentValue;
-//         }
-
-//         set
-//         {
-//             if (value != _currentValue)
-//             {
-//                 if (!_initializing && ((value < _minimum) || (value > _maximum)))
-//                 {
-//                     throw new ArgumentOutOfRangeException(nameof(value), value, string.Format(SR.InvalidBoundArgument, nameof(Value), value, $"'{nameof(Minimum)}'", $"'{nameof(Maximum)}'"));
-//                 }
-//                 else
-//                 {
-//                     _currentValue = value;
-
-//                     OnValueChanged(EventArgs.Empty);
-//                     _currentValueChanged = true;
-//                     UpdateEditText();
-//                 }
-//             }
-//         }
-//     }
-
-//     /// <summary>
-//     ///  Occurs when the <see cref="Value"/> property has been changed in some way.
-//     /// </summary>
-//     [SRCategory(nameof(SR.CatAction))]
-//     [SRDescription(nameof(SR.NumericUpDownOnValueChangedDescr))]
-//     public event EventHandler? ValueChanged
-//     {
-//         add => _onValueChanged += value;
-//         remove => _onValueChanged -= value;
-//     }
-
-//     /// <summary>
-//     ///  Handles tasks required when the control is being initialized.
-//     /// </summary>
-//     public void BeginInit()
-//     {
-//         _initializing = true;
-//     }
-
-//     //
-//     // Returns the provided value constrained to be within the min and max.
-//     //
-//     private decimal Constrain(decimal value)
-//     {
-//         Debug.Assert(_minimum <= _maximum,
-//                      "minimum > maximum");
-
-//         if (value < _minimum)
-//         {
-//             value = _minimum;
-//         }
-
-//         if (value > _maximum)
-//         {
-//             value = _maximum;
-//         }
-
-//         return value;
-//     }
-
-//     /// <summary>
-//     ///  Decrements the value of the up-down control.
-//     /// </summary>
-//     public override void DownButton()
-//     {
-//         SetNextAcceleration();
-
-//         if (UserEdit)
-//         {
-//             ParseEditText();
-//         }
-
-//         decimal newValue = _currentValue;
-
-//         // Operations on Decimals can throw OverflowException.
-//         try
-//         {
-//             newValue -= Increment;
-
-//             if (newValue < _minimum)
-//             {
-//                 newValue = _minimum;
-//                 if (Spinning)
-//                 {
-//                     StopAcceleration();
-//                 }
-//             }
-//         }
-//         catch (OverflowException)
-//         {
-//             newValue = _minimum;
-//         }
-
-//         Value = newValue;
-//     }
-
-//     /// <summary>
-//     ///  Called when initialization of the control is complete.
-//     /// </summary>
-//     public void EndInit()
-//     {
-//         _initializing = false;
-//         Value = Constrain(_currentValue);
-//         UpdateEditText();
-//     }
-
-//     /// <summary>
-//     ///  Overridden to set/reset acceleration variables.
-//     /// </summary>
-//     protected override void OnKeyDown(KeyEventArgs e)
-//     {
-//         if (InterceptArrowKeys && (e.KeyCode == Keys.Up || e.KeyCode == Keys.Down) && !Spinning)
-//         {
-//             StartAcceleration();
-//         }
-
-//         base.OnKeyDown(e);
-//     }
-
-//     /// <summary>
-//     ///  Overridden to set/reset acceleration variables.
-//     /// </summary>
-//     protected override void OnKeyUp(KeyEventArgs e)
-//     {
-//         if (InterceptArrowKeys && (e.KeyCode == Keys.Up || e.KeyCode == Keys.Down))
-//         {
-//             StopAcceleration();
-//         }
-
-//         base.OnKeyUp(e);
-//     }
-
-//     /// <summary>
-//     ///  Restricts the entry of characters to digits (including hex), the negative sign,
-//     ///  the decimal point, and editing keystrokes (backspace).
-//     /// </summary>
-//     protected override void OnTextBoxKeyPress(object? source, KeyPressEventArgs e)
-//     {
-//         base.OnTextBoxKeyPress(source, e);
-
-//         NumberFormatInfo numberFormatInfo = CultureInfo.CurrentCulture.NumberFormat;
-//         string decimalSeparator = numberFormatInfo.NumberDecimalSeparator;
-//         string groupSeparator = numberFormatInfo.NumberGroupSeparator;
-//         string negativeSign = numberFormatInfo.NegativeSign;
-
-//         string keyInput = e.KeyChar.ToString();
-
-//         if (char.IsDigit(e.KeyChar))
-//         {
-//             // Digits are OK
-//         }
-//         else if (keyInput.Equals(decimalSeparator) || keyInput.Equals(groupSeparator) || keyInput.Equals(negativeSign))
-//         {
-//             // Decimal separator is OK
-//         }
-//         else if (e.KeyChar == '\b')
-//         {
-//             // Backspace key is OK
-//         }
-//         else if (Hexadecimal && ((e.KeyChar >= 'a' && e.KeyChar <= 'f') || (e.KeyChar >= 'A' && e.KeyChar <= 'F')))
-//         {
-//             // Hexadecimal digits are OK
-//         }
-//         else if ((ModifierKeys & (Keys.Control | Keys.Alt)) != 0)
-//         {
-//             // Let the edit control handle control and alt key combinations
-//         }
-//         else
-//         {
-//             // Eat this invalid key and beep
-//             e.Handled = true;
-//             PInvoke.MessageBeep(MESSAGEBOX_STYLE.MB_OK);
-//         }
-//     }
-
-//     /// <summary>
-//     ///  Raises the <see cref="OnValueChanged"/> event.
-//     /// </summary>
-//     protected virtual void OnValueChanged(EventArgs e)
-//     {
-//         // Call the event handler
-//         _onValueChanged?.Invoke(this, e);
-//     }
-
-//     protected override void OnLostFocus(EventArgs e)
-//     {
-//         base.OnLostFocus(e);
-//         if (UserEdit)
-//         {
-//             UpdateEditText();
-//         }
-//     }
-
-//     /// <summary>
-//     ///  Overridden to start/end acceleration.
-//     /// </summary>
-//     internal override void OnStartTimer()
-//     {
-//         StartAcceleration();
-//     }
-
-//     /// <summary>
-//     ///  Overridden to start/end acceleration.
-//     /// </summary>
-//     internal override void OnStopTimer()
-//     {
-//         StopAcceleration();
-//     }
-
-//     /// <summary>
-//     ///  Converts the text displayed in the up-down control to a
-//     ///  numeric value and evaluates it.
-//     /// </summary>
-//     protected void ParseEditText()
-//     {
-//         Debug.Assert(UserEdit, "ParseEditText() - UserEdit == false");
-
-//         try
-//         {
-//             // Verify that the user is not starting the string with a "-"
-//             // before attempting to set the Value property since a "-" is a valid character with
-//             // which to start a string representing a negative number.
-//             if (!string.IsNullOrEmpty(Text) &&
-//                 !(Text.Length == 1 && Text == "-"))
-//             {
-//                 if (Hexadecimal)
-//                 {
-//                     Value = Constrain(Convert.ToDecimal(Convert.ToInt32(Text, 16)));
-//                 }
-//                 else
-//                 {
-//                     Value = Constrain(decimal.Parse(Text, CultureInfo.CurrentCulture));
-//                 }
-//             }
-//         }
-//         catch
-//         {
-//             // Leave value as it is
-//         }
-//         finally
-//         {
-//             UserEdit = false;
-//         }
-//     }
-
-//     /// <summary>
-//     ///  Updates the index of the UpDownNumericAcceleration entry to use (if needed).
-//     /// </summary>
-//     private void SetNextAcceleration()
-//     {
-//         // Spinning will check if accelerations is null.
-//         if (Spinning && _accelerationsCurrentIndex < (_accelerations.Count - 1))
-//         {
-//             // if index not the last entry ...
-//             // Ticks are in 100-nanoseconds (1E-7 seconds).
-//             long nowTicks = DateTime.Now.Ticks;
-//             long buttonPressedElapsedTime = nowTicks - _buttonPressedStartTime;
-//             long accelerationInterval = 10000000L * _accelerations[_accelerationsCurrentIndex + 1].Seconds;  // next entry.
-
-//             // If Up/Down button pressed for more than the current acceleration entry interval, get next entry in the accel table.
-//             if (buttonPressedElapsedTime > accelerationInterval)
-//             {
-//                 _buttonPressedStartTime = nowTicks;
-//                 _accelerationsCurrentIndex++;
-//             }
-//         }
-//     }
-
-//     private void ResetIncrement()
-//     {
-//         Increment = DefaultIncrement;
-//     }
-
-//     private void ResetMaximum()
-//     {
-//         Maximum = DefaultMaximum;
-//     }
-
-//     private void ResetMinimum()
-//     {
-//         Minimum = DefaultMinimum;
-//     }
-
-//     private void ResetValue()
-//     {
-//         Value = DefaultValue;
-//     }
-
-//     /// <summary>
-//     ///  Indicates whether the <see cref="Increment"/> property should be
-//     ///  persisted.
-//     /// </summary>
-//     private bool ShouldSerializeIncrement()
-//     {
-//         return !Increment.Equals(DefaultIncrement);
-//     }
-
-//     /// <summary>
-//     ///  Indicates whether the <see cref="Maximum"/> property should be persisted.
-//     /// </summary>
-//     private bool ShouldSerializeMaximum()
-//     {
-//         return !Maximum.Equals(DefaultMaximum);
-//     }
-
-//     /// <summary>
-//     ///  Indicates whether the <see cref="Minimum"/> property should be persisted.
-//     /// </summary>
-//     private bool ShouldSerializeMinimum()
-//     {
-//         return !Minimum.Equals(DefaultMinimum);
-//     }
-
-//     /// <summary>
-//     ///  Indicates whether the <see cref="Value"/> property should be persisted.
-//     /// </summary>
-//     private bool ShouldSerializeValue()
-//     {
-//         return !Value.Equals(DefaultValue);
-//     }
-
-//     /// <summary>
-//     ///  Records when UpDownButtons are pressed to enable acceleration.
-//     /// </summary>
-//     private void StartAcceleration()
-//     {
-//         _buttonPressedStartTime = DateTime.Now.Ticks;
-//     }
-
-//     /// <summary>
-//     ///  Reset when UpDownButtons are pressed.
-//     /// </summary>
-//     private void StopAcceleration()
-//     {
-//         _accelerationsCurrentIndex = InvalidValue;
-//         _buttonPressedStartTime = InvalidValue;
-//     }
-
-//     internal override bool SupportsUiaProviders => true;
-
-//     /// <summary>
-//     ///  Provides some interesting info about this control in String form.
-//     /// </summary>
-//     public override string ToString()
-//     {
-//         string s = base.ToString();
-//         return $"{s}, Minimum = {Minimum}, Maximum = {Maximum}";
-//     }
-
-//     /// <summary>
-//     ///  Increments the value of the up-down control.
-//     /// </summary>
-//     public override void UpButton()
-//     {
-//         SetNextAcceleration();
-
-//         if (UserEdit)
-//         {
-//             ParseEditText();
-//         }
-
-//         decimal newValue = _currentValue;
-
-//         // Operations on Decimals can throw OverflowException.
-//         try
-//         {
-//             newValue += Increment;
-
-//             if (newValue > _maximum)
-//             {
-//                 newValue = _maximum;
-//                 if (Spinning)
-//                 {
-//                     StopAcceleration();
-//                 }
-//             }
-//         }
-//         catch (OverflowException)
-//         {
-//             newValue = _maximum;
-//         }
-
-//         Value = newValue;
-//     }
-
-//     private string GetNumberText(decimal num)
-//     {
-//         string text;
-
-//         if (Hexadecimal)
-//         {
-//             text = ((long)num).ToString("X", CultureInfo.InvariantCulture);
-//             Debug.Assert(text == text.ToUpper(CultureInfo.InvariantCulture), "GetPreferredSize assumes hex digits to be uppercase.");
-//         }
-//         else
-//         {
-//             text = num.ToString($"{(ThousandsSeparator ? "N" : "F")}{DecimalPlaces}", CultureInfo.CurrentCulture);
-//         }
-
-//         return text;
-//     }
-
-//     /// <summary>
-//     ///  Displays the current value of the up-down control in the appropriate format.
-//     /// </summary>
-//     protected override void UpdateEditText()
-//     {
-//         // If we're initializing, we don't want to update the edit text yet,
-//         // just in case the value is invalid.
-//         if (_initializing)
-//         {
-//             return;
-//         }
-
-//         // If the current value is user-edited, then parse this value before reformatting
-//         if (UserEdit)
-//         {
-//             ParseEditText();
-//         }
-
-//         // Verify that the user is not starting the string with a "-"
-//         // before attempting to set the Value property since a "-" is a valid character with
-//         // which to start a string representing a negative number.
-//         if (_currentValueChanged || (!string.IsNullOrEmpty(Text) &&
-//             !(Text.Length == 1 && Text == "-")))
-//         {
-//             _currentValueChanged = false;
-//             ChangingText = true;
-
-//             // Make sure the current value is within the min/max
-//             Debug.Assert(_minimum <= _currentValue && _currentValue <= _maximum,
-//                          "DecimalValue lies outside of [minimum, maximum]");
-
-//             Text = GetNumberText(_currentValue);
-//             Debug.Assert(!ChangingText, "ChangingText should have been set to false");
-//         }
-//     }
-
-//     /// <summary>
-//     ///  Validates and updates
-//     ///  the text displayed in the up-down control.
-//     /// </summary>
-//     protected override void ValidateEditText()
-//     {
-//         // See if the edit text parses to a valid decimal
-//         ParseEditText();
-//         UpdateEditText();
-//     }
-
-//     // This is not a breaking change -- Even though this control previously autosized to height,
-//     // it didn't actually have an AutoSize property. The new AutoSize property enables the
-//     // smarter behavior.
-//     internal override Size GetPreferredSizeCore(Size proposedConstraints)
-//     {
-//         int height = PreferredHeight;
-
-//         int baseSize = Hexadecimal ? 16 : 10;
-//         int digit = GetLargestDigit(0, baseSize);
-//         // The floor of log is intentionally 1 less than the number of digits. We initialize
-//         // testNumber to account for the missing digit.
-//         int numDigits = (int)Math.Floor(Math.Log(Math.Max(-(double)Minimum, (double)Maximum), baseSize));
-//         int maxDigits;
-//         if (Hexadecimal)
-//         {
-//             maxDigits = (int)Math.Floor(Math.Log(long.MaxValue, baseSize));
-//         }
-//         else
-//         {
-//             maxDigits = (int)Math.Floor(Math.Log((double)decimal.MaxValue, baseSize));
-//         }
-
-//         bool maxDigitsReached = numDigits >= maxDigits;
-//         decimal testNumber;
-
-//         // preinitialize testNumber with the leading digit
-//         if (digit != 0 || numDigits == 1)
-//         {
-//             testNumber = digit;
-//         }
-//         else
-//         {
-//             // zero can not be the leading digit if we need more than
-//             // one digit. (0*baseSize = 0 in the loop below)
-//             testNumber = GetLargestDigit(1, baseSize);
-//         }
-
-//         if (maxDigitsReached)
-//         {
-//             // Prevent
-
-//             numDigits = maxDigits - 1;
-//         }
-
-//         // e.g., if the largest digit is 7, and we can have 3 digits, the widest string would be "777"
-//         for (int i = 0; i < numDigits; i++)
-//         {
-//             testNumber = testNumber * baseSize + digit;
-//         }
-
-//         int textWidth = TextRenderer.MeasureText(GetNumberText(testNumber), Font).Width;
-
-//         if (maxDigitsReached)
-//         {
-//             string shortText = Hexadecimal
-//                 ? ((long)testNumber).ToString("X", CultureInfo.InvariantCulture)
-//                 : testNumber.ToString(CultureInfo.CurrentCulture);
-
-//             int shortTextWidth = TextRenderer.MeasureText(shortText, Font).Width;
-
-//             // Adding the width of the one digit that was dropped earlier.
-//             // This assumes that no additional thousand separator is added by that digit which is correct.
-//             textWidth += shortTextWidth / (numDigits + 1);
-//         }
-
-//         // Call AdjustWindowRect to add space for the borders
-//         int width = GetPreferredWidth(textWidth, height);
-//         return new Size(width, height) + Padding.Size;
-//     }
-
-//     private int GetLargestDigit(int start, int end)
-//     {
-//         int largestDigit = -1;
-//         int digitWidth = -1;
-
-//         Span<char> charSpan = stackalloc char[1];
-//         for (int i = start; i < end; i++)
-//         {
-//             if (i < 10)
-//             {
-//                 i.TryFormat(charSpan, out _);
-//             }
-//             else
-//             {
-//                 charSpan[0] = (char)('A' + (i - 10));
-//             }
-
-//             Size digitSize = TextRenderer.MeasureText(charSpan, Font);
-
-//             if (digitSize.Width >= digitWidth)
-//             {
-//                 digitWidth = digitSize.Width;
-//                 largestDigit = i;
-//             }
-//         }
-
-//         Debug.Assert(largestDigit != -1 && digitWidth != -1, "Failed to find largest digit.");
-//         return largestDigit;
-//     }
-// }
+/*  This file is part of Chummer5a.
+ *
+ *  Chummer5a is free software: you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation, either version 3 of the License, or
+ *  (at your option) any later version.
+ *
+ *  Chummer5a is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *  GNU General Public License for more details.
+ *
+ *  You should have received a copy of the GNU General Public License
+ *  along with Chummer5a.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ *  You can obtain the full source code for Chummer5a at
+ *  https://github.com/chummer5a/chummer5a
+ */
+// ============================================================================ '
+// NumericUpDownEx - v.1.6                                                      '
+// ============================================================================ '
+// Author:   Claudio Nicora                                                     '
+// WebSite:  http://coolsoft.altervista.org/numericupdownex                     '
+// CodeProject: http://www.codeproject.com/KB/edit/NumericUpDownEx.aspx         '
+// License:  CodeProject Open License                                           '
+//           http://www.codeproject.com/info/cpol10.aspx                        '
+// Feel free to contribute here: http://coolsoft.altervista.org                 '
+// ============================================================================ '
+// This file is based on the NumericUpDownEx class from Chummer.Controls.Shared.Components namespace.
+
+using System;
+using System.ComponentModel;
+using System.Drawing;
+using System.Threading;
+using System.Windows.Forms;
+
+namespace Chummer.Controls.Shared.Components
+{
+    public class LogicalNumericUpDownEx : LogicalNumericUpDown
+    {
+        Control parent { get; set; } = null;
+        // Testing
+        private bool _blnPreferredSizeCached;
+        private Size _objCachedPreferredSize;
+
+        private (Font, int, BorderStyle, Padding, Size, Size, decimal, decimal, int, bool, bool) _objPreferredSizeKey;
+
+        public override Size GetPreferredSizeCore(Size proposedSize)
+        {
+            (Font, int, BorderStyle, Padding, Size, Size, decimal, decimal, int, bool, bool) objKey
+                = (Font, parent.DeviceDpi, BorderStyle, Padding, MinimumSize, MaximumSize, base.Minimum, base.Maximum,
+                    DecimalPlaces, ThousandsSeparator, Hexadecimal);
+            if (_blnPreferredSizeCached && objKey.Equals(_objPreferredSizeKey))
+                return _objCachedPreferredSize;
+            _objCachedPreferredSize = base.GetPreferredSizeCore(proposedSize);
+            _objPreferredSizeKey = objKey;
+            _blnPreferredSizeCached = true;
+            return _objCachedPreferredSize;
+        }
+        // reference to the underlying TextBox control
+        private readonly TextBox _textbox;
+
+        // reference to the underlying UpDownButtons control
+        private readonly Control _upDownButtons;
+
+        // default value that will be used when incrementing via mousewheel
+        private int _intMouseIncrement = 1;
+
+        /// <summary>
+        /// object creator
+        /// </summary>
+        public LogicalNumericUpDownEx(Control parent) : base(parent)
+        {
+            this.parent = parent;
+            // Different to my implementation, this is not a control
+            // get a reference to the underlying UpDownButtons field
+            // // Underlying private type is System.Windows.Forms.UpDownBase+UpDownButtons
+            // _upDownButtons = parent.Controls[0];
+            // if (_upDownButtons == null || _upDownButtons.GetType().FullName != "System.Windows.Forms.UpDownBase+UpDownButtons")
+            // {
+            //     throw new ArgumentNullException(GetType().FullName, "Can't find internal UpDown buttons field.");
+            // }
+            // // Get a reference to the underlying TextBox field.
+            // // Underlying private type is System.Windows.Forms.UpDownBase+UpDownButtons
+            // _textbox = Controls[1] as TextBox;
+            // if (_textbox == null || _textbox.GetType().FullName != "System.Windows.Forms.UpDownBase+UpDownEdit")
+            // {
+            //     throw new ArgumentNullException(GetType().FullName, "Can't find internal TextBox field.");
+            // }
+            _upDownButtons = new LogicalUpDownButtons(this);
+
+            _upDownEdit = new UpDownEdit(this)
+            {
+                BorderStyle = BorderStyle.None,
+                AutoSize = false
+            };
+            // add handlers (MouseEnter and MouseLeave events of NumericUpDown
+            // are not working properly)
+            // Parent should handle these events
+            // _textbox.MouseEnter += _mouseEnterLeave;
+            // _textbox.MouseLeave += _mouseEnterLeave;
+            // _textbox.KeyDown += txt_KeyDown;
+            // _upDownButtons.MouseEnter += _mouseEnterLeave;
+            // _upDownButtons.MouseLeave += _mouseEnterLeave;
+            _intMinimum = Math.Min(Math.Max(base.Minimum, int.MinValue), int.MaxValue).ToInt32();
+            _intMaximum = Math.Min(Math.Max(base.Maximum, int.MinValue), int.MaxValue).ToInt32();
+            _intValue = Math.Min(Math.Max(base.Value, int.MinValue), int.MaxValue).ToInt32();
+        }
+
+        private int _intSkipOnMarginChanged;
+        private float _fltMyDpiX = 96.0f;
+        private float _fltMyDpiY = 96.0f;
+        private Padding _objSavedMargins;
+        private bool _blnMarginsSaved;
+
+
+        // Parent should handle these events
+        // protected override void OnMouseEnter(EventArgs e)
+        // {
+        //     base.OnMouseEnter(e);
+        //     _mouseEnterLeave(this, e);
+        // }
+
+        // protected override void OnMouseLeave(EventArgs e)
+        // {
+        //     base.OnMouseEnter(e);
+        //     _mouseEnterLeave(this, e);
+        // }
+
+        // DPI handler for margins (WinForms is buggy with handling scaling of margins on numeric up-downs)
+        protected void OnParentChanged(EventArgs e)
+        {
+            // Not used in this implementation
+            // base.OnParentChanged(e);
+            OnMarginChangedCommon();
+        }
+        protected void OnMarginChanged(EventArgs e)
+        {
+            // Not used in this implementation
+            // base.OnMarginChanged(e);
+            OnMarginChangedCommon();
+        }
+        protected void OnDpiChangedAfterParent(EventArgs e)
+        {
+            // Not used in this implementation
+            // base.OnDpiChangedAfterParent(e);
+            OnMarginChangedCommon();
+        }
+
+        private void OnMarginChangedCommon()
+        {
+            if (_intSkipOnMarginChanged > 0)
+                return;
+            try
+            {
+                using (Graphics g = parent.CreateGraphics())
+                {
+                    // Only care about adjusting margins for non-standard DPI
+                    if (Math.Abs(g.DpiX - _fltMyDpiX) < float.Epsilon &&
+                        Math.Abs(g.DpiY - _fltMyDpiY) < float.Epsilon)
+                    {
+                        if (_blnMarginsSaved)
+                        {
+                            Interlocked.Increment(ref _intSkipOnMarginChanged);
+                            Margin = _objSavedMargins;
+                        }
+                        return;
+                    }
+                    float fltOldDpiX = _fltMyDpiX;
+                    float fltOldDpiY = _fltMyDpiY;
+                    _fltMyDpiX = g.DpiX;
+                    _fltMyDpiY = g.DpiY;
+                    // No non-zero margins, exit
+                    if (Margin.All == 0)
+                        return;
+                    Padding objNewMargins = new Padding(
+                        (Margin.Left * _fltMyDpiX / fltOldDpiX).StandardRound(),
+                        (Margin.Top * _fltMyDpiY / fltOldDpiY).StandardRound(),
+                        (Margin.Right * _fltMyDpiX / fltOldDpiX).StandardRound(),
+                        (Margin.Bottom * _fltMyDpiY / fltOldDpiY).StandardRound());
+                    if (objNewMargins.Equals(Margin))
+                        return;
+                    Interlocked.Increment(ref _intSkipOnMarginChanged);
+                    Margin = objNewMargins;
+                }
+            }
+            finally
+            {
+                _objSavedMargins = Margin;
+                _blnMarginsSaved = true;
+                Interlocked.Decrement(ref _intSkipOnMarginChanged);
+            }
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            if (!_upDownButtons.Visible)
+            {
+                e.Graphics.Clear(BackColor);
+            }
+            base.OnPaint(e);
+        }
+
+        private void txt_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.KeyCode == Keys.Escape)
+            {
+                if (!Parent.Parent.Focus())
+                {
+                    Utils.BreakIfDebug();
+                }
+                e.SuppressKeyPress = true;
+                e.Handled = true;
+            }
+        }
+
+        // Not used in this implementation
+        // /// <summary>
+        // /// WndProc override to kill WN_MOUSEWHEEL message
+        // /// </summary>
+        // protected override void WndProc(ref Message m)
+        // {
+        //     const int WM_MOUSEWHEEL = 0x20a;
+
+        //     if (m.Msg == WM_MOUSEWHEEL)
+        //     {
+        //         switch (_interceptMouseWheel)
+        //         {
+        //             case InterceptMouseWheelMode.Always:
+        //                 // standard message
+        //                 base.WndProc(ref m);
+        //                 break;
+
+        //             case InterceptMouseWheelMode.WhenMouseOver:
+        //                 if (_mouseOver)
+        //                 {
+        //                     // standard message
+        //                     base.WndProc(ref m);
+        //                 }
+        //                 break;
+
+        //             case InterceptMouseWheelMode.WhenFocus:
+        //                 if (_haveFocus)
+        //                 {
+        //                     base.WndProc(ref m);
+        //                 }
+        //                 break;
+
+        //             case InterceptMouseWheelMode.Never:
+        //                 // kill the message
+        //                 return;
+        //         }
+        //     }
+        //     else
+        //     {
+        //         base.WndProc(ref m);
+        //     }
+        // }
+
+        #region New properties
+
+        [DefaultValue(false)]
+        [Category("Behavior")]
+        [Description("Automatically select control text when it receives focus.")]
+        public bool AutoSelect { get; set; }
+
+        [Browsable(false)]
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        public int SelectionStart
+        {
+            get => _textbox.SelectionStart;
+            set => _textbox.SelectionStart = value;
+        }
+
+        [Browsable(false)]
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        public int SelectionLength
+        {
+            get => _textbox.SelectionLength;
+            set => _textbox.SelectionLength = value;
+        }
+
+        [Browsable(false)]
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        public string SelectedText
+        {
+            get => _textbox.SelectedText;
+            set => _textbox.SelectedText = value;
+        }
+
+        [DefaultValue(typeof(InterceptMouseWheelMode), "Always")]
+        [Category("Behavior")]
+        [Description("Enables MouseWheel only under certain conditions.")]
+        public InterceptMouseWheelMode InterceptMouseWheel
+        {
+            get => _interceptMouseWheel;
+            set => _interceptMouseWheel = value;
+        }
+
+        private InterceptMouseWheelMode _interceptMouseWheel = InterceptMouseWheelMode.Always;
+
+        public enum InterceptMouseWheelMode
+        {
+            /// <summary>MouseWheel always works (defauld behavior)</summary>
+            Always,
+
+            /// <summary>MouseWheel works only when mouse is over the (focused) control</summary>
+            WhenMouseOver,
+
+            /// <summary>UpDownButtons are visible only when control has focus</summary>
+            WhenFocus,
+
+            /// <summary>MouseWheel never works</summary>
+            Never
+        }
+
+        [Category("Behavior")]
+        [DefaultValue(typeof(ShowUpDownButtonsMode), "Always")]
+        [Description("Set UpDownButtons visibility mode.")]
+        public ShowUpDownButtonsMode ShowUpDownButtons
+        {
+            get => _showUpDownButtons;
+            set
+            {
+                if (InterlockedExtensions.Exchange(ref _showUpDownButtons, value) != value)
+                    // update UpDownButtons visibility
+                    UpdateUpDownButtonsVisibility();
+            }
+        }
+
+        private ShowUpDownButtonsMode _showUpDownButtons = ShowUpDownButtonsMode.Always;
+
+        public enum ShowUpDownButtonsMode
+        {
+            /// <summary>UpDownButtons are always visible (defauld behavior)</summary>
+            Always,
+
+            /// <summary>UpDownButtons are visible only when mouse is over the control</summary>
+            WhenMouseOver,
+
+            /// <summary>UpDownButtons are visible only when control has focus</summary>
+            WhenFocus,
+
+            /// <summary>UpDownButtons are visible when control has focus or mouse is over it</summary>
+            WhenFocusOrMouseOver,
+
+            /// <summary>UpDownButtons are never visible</summary>
+            Never
+        }
+
+        /// <summary>
+        /// If set, incrementing value will cause it to restart from Minimum
+        /// when Maximum is reached (and viceversa).
+        /// </summary>
+        [Category("Behavior")]
+        [DefaultValue(1)]
+        [Description("Indicates the amount to increment or decrement with the use of the mouse wheel.")]
+        public int MouseIncrement
+        {
+            get => _intMouseIncrement;
+            set => _intMouseIncrement = value;
+        }
+
+        /// <summary>
+        /// If set, incrementing value will cause it to restart from Minimum
+        /// when Maximum is reached (and viceversa).
+        /// </summary>
+        [Category("Behavior")]
+        [DefaultValue(false)]
+        [Description("If set, incrementing value will cause it to restart from Minimum when Maximum is reached (and viceversa).")]
+        public bool WrapValue
+        {
+            get => _wrapValue;
+            set => _wrapValue = value;
+        }
+
+        private bool _wrapValue;
+
+        #endregion New properties
+
+        #region Text selection
+
+        // select all the text on focus enter
+        protected void OnGotFocus(EventArgs e)
+        {
+            _haveFocus = true;
+            if (AutoSelect)
+            {
+                _textbox.SelectAll();
+            }
+            // Update UpDownButtons visibility
+            if (_showUpDownButtons == ShowUpDownButtonsMode.WhenFocus || _showUpDownButtons == ShowUpDownButtonsMode.WhenFocusOrMouseOver)
+            {
+                UpdateUpDownButtonsVisibility();
+            }
+            //base.OnGotFocus(e);
+        }
+
+        // indicate that we have lost the focus
+        protected void OnLostFocus(EventArgs e)
+        {
+            _haveFocus = false;
+            // Update UpDownButtons visibility
+            if (_showUpDownButtons == ShowUpDownButtonsMode.WhenFocus || _showUpDownButtons == ShowUpDownButtonsMode.WhenFocusOrMouseOver)
+            {
+                UpdateUpDownButtonsVisibility();
+            }
+            // base.OnLostFocus(e);
+        }
+
+        // MouseUp will kill the SelectAll made on GotFocus.
+        // Will restore it, but only if user have not made a partial text selection.
+        protected internal override void OnMouseUp(MouseEventArgs mevent)
+        {
+            if (AutoSelect && _textbox.SelectionLength == 0)
+            {
+                _textbox.SelectAll();
+            }
+            base.OnMouseUp(mevent);
+        }
+
+        #endregion Text selection
+
+        #region Additional events
+
+        // Not used in this implementation
+        // // these events will be raised correctly, when mouse enters on the textbox
+        // public new event EventHandler<EventArgs> MouseEnter;
+
+        // public new event EventHandler<EventArgs> MouseLeave;
+
+        // // Events raised BEFORE value decrement(increment
+        // public event CancelEventHandler BeforeValueDecrement;
+
+        // public event CancelEventHandler BeforeValueIncrement;
+
+        // flag to track mouse position
+        private bool _mouseOver;
+
+        // flag to track focus
+        private bool _haveFocus;
+
+        // Not used in this implementation
+        // // this handler is called at each mouse Enter/Leave movement
+        // private void _mouseEnterLeave(object _, EventArgs e)
+        // {
+        //     Rectangle cr = RectangleToScreen(ClientRectangle);
+        //     Point mp = MousePosition;
+
+        //     // actual state
+        //     bool isOver = cr.Contains(mp);
+
+        //     // test if status changed
+        //     if (_mouseOver ^ isOver)
+        //     {
+        //         // update state
+        //         _mouseOver = isOver;
+        //         if (_mouseOver)
+        //         {
+        //             MouseEnter?.Invoke(this, EventArgs.Empty);
+        //         }
+        //         else
+        //         {
+        //             MouseLeave?.Invoke(this, EventArgs.Empty);
+        //         }
+        //     }
+
+        //     // update UpDownButtons visibility
+        //     if (_showUpDownButtons != ShowUpDownButtonsMode.Always)
+        //     {
+        //         UpdateUpDownButtonsVisibility();
+        //     }
+        // }
+
+        #endregion Additional events
+
+        // Not used in this implementation
+        // #region Value increment/decrement management
+
+        // // raises the two new events
+        // public override void DownButton()
+        // {
+        //     if (ReadOnly) return;
+        //     CancelEventArgs e = new CancelEventArgs();
+        //     BeforeValueDecrement?.Invoke(this, e);
+        //     if (e.Cancel) return;
+
+        //     if (_wrapValue && Value - Increment < Minimum)
+        //     {
+        //         Value = Maximum;
+        //     }
+        //     else
+        //     {
+        //         try
+        //         {
+        //             base.DownButton();
+        //         }
+        //         catch (ArgumentOutOfRangeException aor)
+        //         {
+        //             aor.Data.Add("Name", Name);
+        //             aor.Data.Add("Parent", Parent?.Name);
+        //             aor.Data.Add("BeforeValueDecrement", BeforeValueDecrement?.Method.Name);
+        //             throw;
+        //         }
+        //     }
+        // }
+
+        // public override void UpButton()
+        // {
+        //     if (ReadOnly) return;
+        //     CancelEventArgs e = new CancelEventArgs();
+        //     BeforeValueIncrement?.Invoke(this, e);
+        //     if (e.Cancel) return;
+
+        //     if (_wrapValue && Value + Increment > Maximum)
+        //     {
+        //         Value = Minimum;
+        //     }
+        //     else
+        //     {
+        //         try
+        //         {
+        //             base.UpButton();
+        //         }
+        //         catch (ArgumentOutOfRangeException aor)
+        //         {
+        //             aor.Data.Add("Name", Name);
+        //             aor.Data.Add("Parent", Parent?.Name);
+        //             aor.Data.Add("BeforeValueIncrement", BeforeValueIncrement?.Method.Name);
+        //             throw;
+        //         }
+        //     }
+        // }
+
+        // protected internal override void OnMouseWheel(MouseEventArgs e)
+        // {
+        //     if (e is HandledMouseEventArgs hme)
+        //         hme.Handled = true;
+
+        //     if (e.Delta > 0)
+        //         Value = Math.Min(Value + MouseIncrement, Maximum);
+        //     else if (e.Delta < 0)
+        //         Value = Math.Max(Value - MouseIncrement, Minimum);
+        // }
+
+        // #endregion Value increment/decrement management
+
+        #region Integer Value Stuff
+
+        private int _intValue;
+        private int _intMinimum;
+        private int _intMaximum;
+        // Locks to ensure cached int values and decimal values are always in sync
+        private readonly object _objValueLock = new object();
+        private readonly object _objMinimumLock = new object();
+        private readonly object _objMaximumLock = new object();
+
+        public override void OnValueChanged(EventArgs e)
+        {
+            using (CursorWait.New(_upDownEdit))
+            {
+                lock (_objValueLock)
+                    _intValue = Math.Min(Math.Max(Value, int.MinValue), int.MaxValue).ToInt32();
+                base.OnValueChanged(e);
+            }
+        }
+
+        /// <summary>
+        /// Cached expression of Value as an integer
+        /// </summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        [EditorBrowsable(EditorBrowsableState.Never)]
+        [Browsable(false)]
+        public int ValueAsInt
+        {
+            get
+            {
+                lock (_objValueLock)
+                    return _intValue;
+            }
+            set
+            {
+                // Ensure value is within bounds before setting
+                // Use cached integer values to avoid overflow when Maximum/Minimum are outside Int32 range
+                int intAdjustedValue = Math.Max(Math.Min(value, MaximumAsInt), MinimumAsInt);
+                Value = intAdjustedValue;
+            }
+        }
+
+        /// <summary>
+        /// Current value of the spinbox. Defined separately
+        /// </summary>
+        public new decimal Value
+        {
+            get
+            {
+                lock (_objValueLock)
+                    return base.Value;
+            }
+            set
+            {
+                lock (_objValueLock)
+                {
+                    decimal decMaximum = Maximum;
+                    if (value > decMaximum)
+                        value = decMaximum;
+                    decimal decMinimum = Minimum;
+                    if (value < decMinimum)
+                        value = decMinimum;
+                    base.Value = value;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Cached expression of Minimum as an integer
+        /// </summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        [EditorBrowsable(EditorBrowsableState.Never)]
+        [Browsable(false)]
+        public int MinimumAsInt
+        {
+            get
+            {
+                lock (_objMinimumLock)
+                    return _intMinimum;
+            }
+            set => Minimum = value;
+        }
+
+        /// <summary>
+        /// The minimum allowed value of the spin box.
+        /// </summary>
+        public new decimal Minimum
+        {
+            get
+            {
+                lock (_objMinimumLock)
+                    return base.Minimum;
+            }
+            set
+            {
+                lock (_objMinimumLock)
+                {
+                    if (value == base.Minimum)
+                        return;
+                    _intMinimum = Math.Min(Math.Max(value, int.MinValue), int.MaxValue).ToInt32();
+                    base.Minimum = value;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Cached expression of Minimum as an integer
+        /// </summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        [EditorBrowsable(EditorBrowsableState.Never)]
+        [Browsable(false)]
+        public int MaximumAsInt
+        {
+            get
+            {
+                lock (_objMaximumLock)
+                    return _intMaximum;
+            }
+            set => Maximum = value;
+        }
+
+        /// <summary>
+        /// The maximum allowed value of the spin box.
+        /// </summary>
+        public new decimal Maximum
+        {
+            get
+            {
+                lock (_objMaximumLock)
+                    return base.Maximum;
+            }
+            set
+            {
+                lock (_objMaximumLock)
+                {
+                    if (value == base.Maximum)
+                        return;
+                    _intMaximum = Math.Min(Math.Max(value, int.MinValue), int.MaxValue).ToInt32();
+                    base.Maximum = value;
+                }
+            }
+        }
+
+        #endregion Integer Value Stuff
+
+        #region UpDownButtons visibility management
+
+        /// <summary>
+        /// Show or hide the UpDownButtons, according to ShowUpDownButtons property value
+        /// </summary>
+        public void UpdateUpDownButtonsVisibility()
+        {
+            // test new state
+            bool newVisible;
+            switch (_showUpDownButtons)
+            {
+                case ShowUpDownButtonsMode.WhenMouseOver:
+                    newVisible = _mouseOver;
+                    break;
+
+                case ShowUpDownButtonsMode.WhenFocus:
+                    newVisible = _haveFocus;
+                    break;
+
+                case ShowUpDownButtonsMode.WhenFocusOrMouseOver:
+                    newVisible = _mouseOver || _haveFocus;
+                    break;
+
+                case ShowUpDownButtonsMode.Never:
+                    newVisible = false;
+                    break;
+
+                default:
+                    newVisible = true;
+                    break;
+            }
+
+            // assign only if needed
+            if (_upDownButtons.Visible != newVisible)
+            {
+                if (newVisible)
+                {
+                    _textbox.Width = ClientSize.Width - _upDownButtons.Width;
+                }
+                else
+                {
+                    _textbox.Width = ClientSize.Width;
+                }
+                _upDownButtons.Visible = newVisible;
+                // Changed in this implementation
+                // OnTextBoxResize(_textbox, EventArgs.Empty);
+                OnTextBoxResize(EventArgs.Empty);
+                parent.Invalidate();
+            }
+        }
+
+        /// <summary>
+        /// Custom textbox size management
+        /// </summary>
+        public override void OnTextBoxResize(EventArgs e)
+        {
+            if (_textbox == null)
+                return;
+            if (_showUpDownButtons == ShowUpDownButtonsMode.Always)
+            {
+                // standard management
+                base.OnTextBoxResize(e);
+            }
+            else
+            {
+                // custom management
+
+                // change position if RTL
+                // Not used in this implementation, because numbers do not change position when RTL is enabled
+                // bool fixPos = RightToLeft == RightToLeft.Yes ^ UpDownAlign == LeftRightAlignment.Left;
+
+                using (Graphics g = parent.CreateGraphics())
+                {
+                    int int2PxWidth = (int)(2 * g.DpiX / 96.0f);
+                    if (_mouseOver)
+                    {
+                        _textbox.Width = ClientSize.Width - _textbox.Left - _upDownButtons.Width - int2PxWidth;
+                        // Not used in this implementation, because numbers do not change position when RTL is enabled
+                        // if (fixPos)
+                        // {
+                        //     int int16PxWidth = (int)(16 * g.DpiX / 96.0f);
+                        //     _textbox.Location = new Point(int16PxWidth, _textbox.Location.Y);
+                        // }
+                    }
+                    else
+                    {
+                        // Not used in this implementation, because numbers do not change position when RTL is enabled
+                        // if (fixPos)
+                        //     _textbox.Location = new Point(int2PxWidth, _textbox.Location.Y);
+                        // _textbox.Width = ClientSize.Width - _textbox.Left - int2PxWidth;
+                    }
+                }
+            }
+        }
+
+        #endregion UpDownButtons visibility management
+
+    }
+}

@@ -8,6 +8,8 @@ namespace Chummer.Controls.Shared.Components
     {
         private readonly LogicalUpDownBase _owner;
 
+        public Padding MarginDefault => DefaultMargin;
+
         public UpDownEdit(LogicalUpDownBase owner)
         {
             _owner = owner;
@@ -17,7 +19,7 @@ namespace Chummer.Controls.Shared.Components
 
         protected override void OnKeyDown(KeyEventArgs e)
         {
-            _owner.OnTextBoxKeyDown(this, e);
+            _owner.OnTextBoxKeyDown(e);
             if (!e.Handled)
                 base.OnKeyDown(e);
         }
@@ -33,6 +35,11 @@ namespace Chummer.Controls.Shared.Components
         public bool ShouldSerializeBackColor()
         {
             return BackColor != SystemColors.Control;
+        }
+
+        public void OnKeyPress(KeyPressEventArgs e)
+        {
+            base.OnKeyPress(e);
         }
     }
 }

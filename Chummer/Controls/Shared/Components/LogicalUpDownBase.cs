@@ -4,7 +4,6 @@
 
 //TODO: Support UIA providers
 using System.ComponentModel;
-using System.Runtime.InteropServices;
 using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -25,7 +24,16 @@ namespace Chummer.Controls.Shared.Components
     public abstract partial class LogicalUpDownBase
     {
         // For compatability with controls
-        Control Parent { get; set; } = null;
+        private Control parent = null;
+        protected Control Parent
+        {
+             get => parent;
+             set { if (parent != value)
+            {
+                parent = value;
+                ParentChanged(parent);
+            }}
+        }
         // TODO make parent class handle this
         // protected internal bool ValidationCancelled => Parent.ValidationCancelled();
         protected internal bool ValidationCancelled => false;
@@ -37,6 +45,7 @@ namespace Chummer.Controls.Shared.Components
         private const int DefaultWheelScrollLinesPerPage = 1;
         private const int DefaultButtonsWidth = 16;
         private const int DefaultControlWidth = 120;
+        protected Padding margin = Padding.Empty;
 
         // width of custom border we draw when themed
         private const int ThemedBorderWidth = 1;
@@ -65,32 +74,38 @@ namespace Chummer.Controls.Shared.Components
         // private AnimatedFocusIndicatorRenderer? _focusIndicatorRenderer;
 
         // Mouse wheel movement
-        private int _wheelDelta;
-        private bool _doubleClickFired;
+        private int _wheelDelta = 0;
+        private bool _doubleClickFired = false;
         internal int _defaultButtonsWidth = DefaultButtonsWidth;
 
-        public void OnKeyDown(object source, KeyEventArgs e) => OnTextBoxKeyDown(source, e);
+        public virtual void OnKeyDown(KeyEventArgs e) => OnTextBoxKeyDown(e);
         // TODO Handle key press
         // public void KeyPress(object source, KeyPressEventArgs e) => OnTextBoxKeyPress(source, e);
-        public void KeyPress(object source, KeyPressEventArgs e)
+        public virtual void KeyPress(object source, KeyPressEventArgs e)
         {
             // TODO Handle key press
         }
-        public void TextChanged(object source, EventArgs e) => OnTextBoxTextChanged(source, e);
-        public void LostFocus(object source, EventArgs e) => OnTextBoxLostFocus(source, e);
-        public void Resize(object source, EventArgs e) => OnTextBoxResize(source, e);
-        public void UpDown(object source, UpDownEventArgs e) => OnUpDown(source, e);
+        public virtual void TextChanged(EventArgs e) => OnTextBoxTextChanged(e);
+        public virtual void LostFocus(EventArgs e) => OnTextBoxLostFocus(e);
+        public virtual void Resize(EventArgs e) => OnTextBoxResize(e);
+        public virtual void UpDown(UpDownEventArgs e) => OnUpDown(e);
 
         // Added for compatability with controls
-        protected int _fontHeight;
-        protected bool _enabled;
-        protected int _height;
-        protected Size _clientSize;
-        protected Padding _padding;
+        protected Font _font = new Font("Segoe UI", 9.0f);
+
+        protected int _fontHeight = 0;
+        protected bool _enabled = true;
+        protected int _height = 0;
+        protected Size _clientSize = new Size(0, 0);
+        protected Padding _padding = new Padding(0);
         protected bool _ishandlecreated = false;
         // Only refers to numbers, so RTL matters not
         // protected bool _rtltranslateleftright = false; // ?
-
+        public Font Font
+        {
+            get => _font;
+            set => _font = value;
+        }
         public int FontHeight
         {
             get
@@ -103,7 +118,7 @@ namespace Chummer.Controls.Shared.Components
             }
         }
         public bool Enabled => _enabled;
-        public int Height 
+        public virtual int Height 
         {
             get 
             {
@@ -115,7 +130,11 @@ namespace Chummer.Controls.Shared.Components
             }
         }
         public Size ClientSize => _clientSize;
-        public Padding Padding => _padding;
+        public new Padding Padding
+        {
+            get => _padding;
+            set => _padding = value;
+        }
         public bool IsHandleCreated => _ishandlecreated;
         // Only refers to numbers, so RTL matters not
         // public bool RTLTranslateLeftRight => _rtltranslateleftright;
@@ -126,6 +145,8 @@ namespace Chummer.Controls.Shared.Components
         /// </summary>
         public LogicalUpDownBase(Control parent)
         {
+            Margin = _upDownEdit.MarginDefault;
+            
             _defaultButtonsWidth = LogicalToDeviceUnits(DefaultButtonsWidth);
 
             _upDownButtons = new LogicalUpDownButtons(this);
@@ -373,6 +394,22 @@ namespace Chummer.Controls.Shared.Components
             Hover,
             Focused
         }
+        public Padding Margin
+        {
+            get
+            {
+
+                return margin;
+            }
+            set
+            {
+                if (Margin != value)
+                {
+                    Margin = value;
+                }
+            }
+        }
+
         // Imported Functions
         // This is a copy of the SetStyle method from Control
         protected void SetStyle(ControlStyles flag, bool value)
@@ -624,7 +661,7 @@ namespace Chummer.Controls.Shared.Components
         /// <summary>
         ///  Gets or sets the text displayed in the up-down control.
         /// </summary>
-        public string Text
+        public virtual string Text
         {
             get => _upDownEdit.Text;
             set
@@ -780,7 +817,7 @@ namespace Chummer.Controls.Shared.Components
         /// <summary>
         ///  Handles painting the buttons on the control.
         /// </summary>
-        protected void OnPaint(PaintEventArgs e)
+        protected virtual void OnPaint(PaintEventArgs e)
         {
             // base.OnPaint(e);
             // Not used in the dotnet4.8 version
@@ -869,9 +906,9 @@ namespace Chummer.Controls.Shared.Components
         /// <summary>
         ///  Raises the <see cref="Control.KeyDown"/> event.
         /// </summary>
-        protected internal virtual void OnTextBoxKeyDown(object source, KeyEventArgs e)
+        protected internal virtual void OnTextBoxKeyDown(KeyEventArgs e)
         {
-            OnKeyDown(source, e);
+            OnKeyDown(e);
             if (InterceptArrowKeys)
             {
                 // Intercept up arrow
@@ -901,13 +938,15 @@ namespace Chummer.Controls.Shared.Components
         /// <summary>
         ///  Raises the <see cref="Control.KeyPress"/> event.
         /// </summary>
-        // protected internal virtual void OnTextBoxKeyPress(object source, KeyPressEventArgs e)
-        //     => _upDownEdit.OnKeyPress(source, e);
+        public virtual void OnTextBoxKeyPress(KeyPressEventArgs e)
+        {
+            _upDownEdit.OnKeyPress(e);
+        }
 
         /// <summary>
         ///  Raises the <see cref="Control.LostFocus"/> event.
         /// </summary>
-        protected internal virtual void OnTextBoxLostFocus(object source, EventArgs e)
+        protected internal virtual void OnTextBoxLostFocus(EventArgs e)
         {
             if (UserEdit)
             {
@@ -916,46 +955,50 @@ namespace Chummer.Controls.Shared.Components
         }
 
         // TODO make parent class handle this
-        protected internal void OnTextBoxMouseWheel(MouseEventArgs e)
+        public virtual void OnTextBoxMouseWheel(MouseEventArgs e)
         {
             // Parent.OnMouseWheel(e);
         }
 
-        protected internal void OnMouseLeave(EventArgs e)
+        public virtual void OnMouseLeave(EventArgs e)
         {
             // Parent.OnMouseLeave(e);
         }
-        protected internal void OnMouseMove(EventArgs e)
+        public virtual void OnMouseMove(EventArgs e)
         {
             // Parent.OnMouseMove(e);
         }
 
-        protected internal void OnMouseDoubleClick(MouseEventArgs e)
+        public virtual void OnMouseDoubleClick(MouseEventArgs e)
         {
             // Parent.OnMouseDoubleClick(e);
         }
 
-        protected internal void OnDoubleClick(MouseEventArgs e)
+        public virtual void OnDoubleClick(MouseEventArgs e)
         {
             // Parent.OnDoubleClick(e);
         }
 
-        protected internal void OnClick(MouseEventArgs e)
+        public virtual void OnClick(MouseEventArgs e)
         {
             // Parent.PerformClick(e);
         }
-        protected internal void Focus()
+        public virtual void Focus()
         {
             // _upDownEdit.Focus();
         }
-        protected internal void OnMouseClick(MouseEventArgs e)
+        public virtual void OnMouseClick(MouseEventArgs e)
         {
             // Parent.OnMouseClick(e);
+        }
+        public virtual void OnKeyUp(KeyEventArgs e)
+        {
+            // Parent.OnKeyUp(e);
         }
         /// <summary>
         ///  Raises the <see cref="Control.Resize"/> event.
         /// </summary>
-        protected internal virtual void OnTextBoxResize(object source, EventArgs e)
+        public virtual void OnTextBoxResize(EventArgs e)
         {
             // Not used in the dotnet4.8 version
             // if (!UseSideBySideButtons || AutoSize)
@@ -966,11 +1009,15 @@ namespace Chummer.Controls.Shared.Components
             PositionControls();
         }
 
+        public virtual void OnLostFocus(EventArgs e)
+        {
+            OnTextBoxLostFocus(e);
+        }
         /// <summary>
         ///  Raises the TextBoxTextChanged event.
         ///  event.
         /// </summary>
-        protected internal virtual void OnTextBoxTextChanged(object source, EventArgs e)
+        protected internal virtual void OnTextBoxTextChanged(EventArgs e)
         {
             if (ChangingText)
             {
@@ -1012,7 +1059,7 @@ namespace Chummer.Controls.Shared.Components
         /// <summary>
         ///  Raises the <see cref="Control.OnMouseUp"/> event.
         /// </summary>
-        protected internal void OnMouseUp(MouseEventArgs mevent)
+        protected internal virtual void OnMouseUp(MouseEventArgs mevent)
         {
             if (mevent.Button == MouseButtons.Left)
             {
@@ -1039,7 +1086,7 @@ namespace Chummer.Controls.Shared.Components
         /// <summary>
         ///  Raises the <see cref="Control.OnMouseWheel"/> event.
         /// </summary>
-        protected internal void OnMouseWheel(MouseEventArgs e)
+        protected internal virtual void OnMouseWheel(MouseEventArgs e)
         {
             // if (e is HandledMouseEventArgs hme)
             // {
@@ -1140,7 +1187,7 @@ namespace Chummer.Controls.Shared.Components
         ///  Handles UpDown events, which are generated by clicking on the updown
         ///  buttons in the child updown control.
         /// </summary>
-        private void OnUpDown(object source, UpDownEventArgs e)
+        private void OnUpDown(UpDownEventArgs e)
         {
             // Modify the value
             if (e.ButtonID == (int)ButtonID.Up)
@@ -1570,6 +1617,10 @@ namespace Chummer.Controls.Shared.Components
             string caption = toolTip.GetToolTip(Parent);
             toolTip.SetToolTip(_upDownEdit, caption);
             toolTip.SetToolTip(_upDownButtons, caption);
+        }
+        protected virtual void ParentChanged(Control parent)
+        {
+            parent.PerformLayout();
         }
     }
 }
