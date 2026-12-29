@@ -31,7 +31,7 @@ namespace Chummer.UI.Skills
         private void InitializeComponent()
         {
             this.lblName = new LogicalLabelWithToolTip(-1, FindForm());
-            this.tlpMain = new Chummer.Controls.Shared.TableLayoutPanelSpecial(this.lblName);
+            this.tlpMain = new Chummer.Controls.Shared.TableLayoutPanelSpecial(this.lblName, null, null, null);
             this.tlpMain.SuspendLayout();
             this.SuspendLayout();
             // 

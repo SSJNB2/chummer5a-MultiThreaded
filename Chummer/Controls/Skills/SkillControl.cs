@@ -29,6 +29,7 @@ using Chummer.Annotations;
 using Chummer.Backend.Attributes;
 using Chummer.Backend.Skills;
 using Chummer.Properties;
+using Chummer.Controls.Shared.Components;
 using Timer = System.Windows.Forms.Timer;
 using NLog;
 
@@ -62,9 +63,9 @@ namespace Chummer.UI.Skills
         private readonly Label lblCareerRating;
 
         // ReSharper disable once PrivateFieldCanBeConvertedToLocalVariable
-        private readonly NumericUpDownEx nudKarma;
+        // private readonly NumericUpDownEx nudKarma;
 
-        private readonly NumericUpDownEx nudSkill;
+        // private readonly NumericUpDownEx nudSkill;
 
         // ReSharper disable once PrivateFieldCanBeConvertedToLocalVariable
         private readonly Label lblCareerSpec;
@@ -195,19 +196,23 @@ namespace Chummer.UI.Skills
                 }
                 else
                 {
-                    nudSkill = new NumericUpDownEx
+                    LogicalNumericUpDownEx.InterceptMouseWheelMode GetInterceptMouseWheelMode(Chummer.NumericUpDownEx.InterceptMouseWheelMode mode)
+                    {
+                        return (LogicalNumericUpDownEx.InterceptMouseWheelMode)((int)(mode));
+                    }
+                    nudSkill = new LogicalNumericUpDownEx(this)
                     {
                         Anchor = AnchorStyles.Right,
                         AutoSize = true,
-                        InterceptMouseWheel = GlobalSettings.InterceptMode,
+                        InterceptMouseWheel = GetInterceptMouseWheelMode(GlobalSettings.InterceptMode),
                         Margin = new Padding(3, 2, 3, 2),
                         Name = "nudSkill"
                     };
-                    nudKarma = new NumericUpDownEx
+                    nudKarma = new LogicalNumericUpDownEx(this)
                     {
                         Anchor = AnchorStyles.Right,
                         AutoSize = true,
-                        InterceptMouseWheel = GlobalSettings.InterceptMode,
+                        InterceptMouseWheel = GetInterceptMouseWheelMode(GlobalSettings.InterceptMode),
                         Margin = new Padding(3, 2, 3, 2),
                         Name = "nudKarma"
                     };
@@ -216,8 +221,10 @@ namespace Chummer.UI.Skills
                     btnAttribute.FlatAppearance.MouseDownBackColor = Color.Transparent;
                     btnAttribute.FlatAppearance.MouseOverBackColor = Color.Transparent;
 
-                    tlpMain.Controls.Add(nudSkill, 2, 0);
-                    tlpMain.Controls.Add(nudKarma, 3, 0);
+                    // tlpMain.Controls.Add(nudSkill, 2, 0);
+                    // tlpMain.Controls.Add(nudKarma, 3, 0);
+                    tlpMain._nudSkill = nudSkill;
+                    tlpMain._nudKarma = nudKarma;
 
                     if (objSkill.IsExoticSkill)
                     {
@@ -743,7 +750,7 @@ namespace Chummer.UI.Skills
                     _objMyToken).ConfigureAwait(false);
                 await nudSkill.RegisterAsyncDataBindingWithDelayAsync(x => x.ValueAsInt, (x, y) => x.ValueAsInt = y, _objSkill,
                     nameof(Skill.Base),
-                    (x, y) => x.ValueChanged += y,
+                    (x, y) => x.UpDownEdit.OnTextChanged += y,
                     x => x.GetBaseAsync(_objMyToken),
                     (x, y) => x.SetBaseAsync(y, _objMyToken),
                     250,

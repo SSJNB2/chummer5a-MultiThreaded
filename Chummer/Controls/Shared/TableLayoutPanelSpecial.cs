@@ -1,6 +1,7 @@
 using System;
 using System.Drawing;
 using System.Windows.Forms;
+using Chummer.Controls.Shared.Components;
 
 namespace Chummer.Controls.Shared
 {
@@ -10,6 +11,10 @@ namespace Chummer.Controls.Shared
         public string ToolTipText => _lblToolTip.ToolTipText;
         public LogicalLabelWithToolTip _lblModifiedRating = null;
         public string ModifiedRatingToolTipText => _lblModifiedRating.ToolTipText;
+        public LogicalNumericUpDownEx _nudSkill = null;
+        public LogicalNumericUpDownEx NUDSkill => _nudSkill;
+        public LogicalNumericUpDownEx _nudKarma = null;
+        public LogicalNumericUpDownEx NUDKarma => _nudKarma;
 
 
         public TableLayoutPanelSpecial() : base()
@@ -49,9 +54,15 @@ namespace Chummer.Controls.Shared
                 _lblModifiedRating.ToolTipObject.Hide(this);
             }
         }
-        public TableLayoutPanelSpecial(LogicalLabelWithToolTip lblToolTip) : base()
+        public TableLayoutPanelSpecial(LogicalLabelWithToolTip lblToolTip,
+                                       LogicalLabelWithToolTip lblModifiedRating,
+                                       LogicalNumericUpDownEx nudSkill,
+                                       LogicalNumericUpDownEx nudKarma) : base()
         {
             _lblToolTip = lblToolTip;
+            _lblModifiedRating = lblModifiedRating;
+            _nudSkill = nudSkill;
+            _nudKarma = nudKarma;
             if (lblToolTip != null)
             {
                 _lblToolTip.TextChanged += (sender, e) =>
@@ -65,6 +76,30 @@ namespace Chummer.Controls.Shared
                     Invalidate();
                 };
                 _lblToolTip.ForeColorChanged += (sender, e) => Invalidate();
+            }
+            if (lblModifiedRating != null)
+            {
+                lblModifiedRating.TextChanged += (sender, e) =>
+                {
+                    PerformLayout();
+                    Invalidate();
+                };
+            }
+            if (_nudSkill != null)
+            {
+                _nudSkill.UpDownEdit.TextChanged += (sender, e) =>
+                {
+                    PerformLayout();
+                    Invalidate();
+                };
+            }
+            if (_nudKarma != null)
+            {
+                _nudKarma.UpDownEdit.TextChanged += (sender, e) =>
+                {
+                    PerformLayout();
+                    Invalidate();
+                };
             }
         }
         protected override void OnParentChanged(EventArgs e)

@@ -1,14 +1,20 @@
 using System.Windows.Forms;
 using System.Drawing;
+using System;
 
 namespace Chummer.Controls.Shared.Components
 {
 
-    internal sealed class UpDownEdit : TextBox
+    public sealed class UpDownEdit : TextBox
     {
         private readonly LogicalUpDownBase _owner;
 
         public Padding MarginDefault => DefaultMargin;
+        public event EventHandler OnTextChanged
+        {
+            add { OnTextChanged += value; }
+            remove { OnTextChanged -= value; }
+        }
 
         public UpDownEdit(LogicalUpDownBase owner)
         {

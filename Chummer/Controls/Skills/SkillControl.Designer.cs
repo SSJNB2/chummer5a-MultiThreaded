@@ -2,6 +2,7 @@ using System;
 using System.ComponentModel;
 using System.Windows.Forms;
 using Chummer.Controls.Shared;
+using Chummer.Controls.Shared.Components;
 
 namespace Chummer.UI.Skills
 {
@@ -42,10 +43,13 @@ namespace Chummer.UI.Skills
             this.cmsSkillLabel = new System.Windows.Forms.ContextMenuStrip(this.components);
             this.tsSkillLabelNotes = new Chummer.DpiFriendlyToolStripMenuItem();
             this.lblName = new Chummer.LogicalLabelWithToolTip(-1, FindForm());
-            this.tlpMain = new Chummer.Controls.Shared.TableLayoutPanelSpecial(this.lblName);
+            this.lblModifiedRating = new Chummer.LogicalLabelWithToolTip(-1, FindForm());
+            this.nudSkill = new LogicalNumericUpDownEx(FindForm());
+            this.nudKarma = new LogicalNumericUpDownEx(FindForm());
+            this.tlpMain = new Chummer.Controls.Shared.TableLayoutPanelSpecial(this.lblName, this.lblModifiedRating, this.nudSkill, this.nudKarma);
             this.pnlAttributes = new System.Windows.Forms.Panel();
             this.btnAttribute = new System.Windows.Forms.Button();
-            this.lblModifiedRating = new Chummer.LabelWithToolTip();
+            this.lblModifiedRating = new LogicalLabelWithToolTip(-1, FindForm());
             this.tlpRight = new System.Windows.Forms.TableLayoutPanel();
             this.cmsSkillLabel.SuspendLayout();
             this.tlpMain.SuspendLayout();
@@ -88,7 +92,8 @@ namespace Chummer.UI.Skills
             this.tlpMain.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
             this.tlpMain._lblToolTip = lblName;
             this.tlpMain.Controls.Add(this.pnlAttributes, 1, 0);
-            this.tlpMain.Controls.Add(this.lblModifiedRating, 4, 0);
+            // this.tlpMain.Controls.Add(this.lblModifiedRating, 4, 0);
+            this.tlpMain._lblModifiedRating = lblModifiedRating;
             this.tlpMain.Controls.Add(this.tlpRight, 5, 0);
             this.tlpMain.Dock = System.Windows.Forms.DockStyle.Fill;
             this.tlpMain.Location = new System.Drawing.Point(0, 0);
@@ -200,11 +205,13 @@ namespace Chummer.UI.Skills
         #endregion
 
         private LogicalLabelWithToolTip lblName;
+        private LogicalLabelWithToolTip lblModifiedRating;
+        private LogicalNumericUpDownEx nudSkill;
+        private LogicalNumericUpDownEx nudKarma;
         private System.Windows.Forms.Button btnAttribute;
         private ContextMenuStrip cmsSkillLabel;
         private TableLayoutPanelSpecial tlpMain;
         private Panel pnlAttributes;
-        private LabelWithToolTip lblModifiedRating;
         private System.Windows.Forms.TableLayoutPanel tlpRight;
         private DpiFriendlyToolStripMenuItem tsSkillLabelNotes;
     }

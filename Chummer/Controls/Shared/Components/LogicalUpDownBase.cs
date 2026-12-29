@@ -46,6 +46,26 @@ namespace Chummer.Controls.Shared.Components
         private const int DefaultButtonsWidth = 16;
         private const int DefaultControlWidth = 120;
         protected Padding margin = Padding.Empty;
+        protected string _name = string.Empty;
+        public string Name
+        {
+            get => _name;
+            set => _name = value;
+        }
+        // TODO Handle anchor
+        protected AnchorStyles _anchor = AnchorStyles.None;
+        public AnchorStyles Anchor
+        {
+            get => _anchor;
+            set => _anchor = value;
+        }
+        // TODO Handle visible
+        protected bool _visible = true;
+        public bool Visible
+        {
+            get => _visible;
+            set => _visible = value;
+        }
 
         // width of custom border we draw when themed
         private const int ThemedBorderWidth = 1;
@@ -62,8 +82,11 @@ namespace Chummer.Controls.Shared.Components
 
         // Child controls
         internal UpDownEdit _upDownEdit;
+        public UpDownEdit UpDownEdit => _upDownEdit;
         internal LogicalUpDownButtons _upDownButtons;
 
+        protected int _width = 0;
+        public int Width => _width;
         private LeftRightAlignment _upDownAlign = DefaultUpDownAlign;
 
         /// <summary>
@@ -117,7 +140,16 @@ namespace Chummer.Controls.Shared.Components
                 _fontHeight = value;
             }
         }
-        public bool Enabled => _enabled;
+        public bool Enabled
+        {
+            get => _enabled;
+            set 
+            { 
+                _enabled = value;
+                if (Parent != null)
+                    Parent.Invalidate();
+            }
+        }
         public virtual int Height 
         {
             get 
@@ -146,7 +178,7 @@ namespace Chummer.Controls.Shared.Components
         public LogicalUpDownBase(Control parent)
         {
             Margin = _upDownEdit.MarginDefault;
-            
+            _width = ClientSize.Width;
             _defaultButtonsWidth = LogicalToDeviceUnits(DefaultButtonsWidth);
 
             _upDownButtons = new LogicalUpDownButtons(this);

@@ -1463,6 +1463,61 @@ namespace Chummer
             }
         }
 
+
+        // Like the above but with LogicalUpDownBase instead of Control
+        public static void RegisterOneWayAsyncDataBinding<T1, T2, T3>(
+            this T1 objControl, Action<T1, T3> funcControlSetter, T2 objDataSource, string strDataMember,
+            Func<T2, Task<T3>> funcAsyncDataGetter, CancellationToken token = default)
+            where T1 : LogicalUpDownBase where T2 : INotifyPropertyChangedAsync
+        {
+            if (objControl == null)
+                return;
+            if (!objControl.IsHandleCreated)
+            {
+                Utils.RunOnMainThread(() =>
+                {
+                    if (!objControl.IsHandleCreated)
+                    {
+                        IntPtr _ = objControl.Handle; // accessing Handle forces its creation
+                    }
+                }, token: token);
+            }
+
+            T3 objData = Utils.SafelyRunSynchronously(() => funcAsyncDataGetter.Invoke(objDataSource), token);
+            objControl.DoThreadSafe(x => funcControlSetter.Invoke(x, objData), token);
+            objDataSource.PropertyChangedAsync += OnPropertyChangedAsync;
+            try
+            {
+                Utils.RunOnMainThread(() => objControl.Disposed += RemoveEvent, token: token);
+            }
+            catch
+            {
+                RemoveEvent(null, default);
+                throw;
+            }
+            void RemoveEvent(object _, EventArgs e)
+            {
+                try
+                {
+                    objDataSource.PropertyChangedAsync -= OnPropertyChangedAsync;
+                }
+                catch (ObjectDisposedException)
+                {
+                    //swallow this
+                }
+            }
+            return;
+
+            async Task OnPropertyChangedAsync(object _, PropertyChangedEventArgs e, CancellationToken innerToken = default)
+            {
+                innerToken.ThrowIfCancellationRequested();
+                if (e.PropertyName == strDataMember)
+                {
+                    T3 objInnerData = await funcAsyncDataGetter.Invoke(objDataSource).ConfigureAwait(false);
+                    await objControl.DoThreadSafeAsync(y => funcControlSetter.Invoke(y, objInnerData), token: innerToken).ConfigureAwait(false);
+                }
+            }
+        }
         /// <summary>
         /// Bind a control's property to a data property with an async getter in one direction. Similar to a one-way databinding, but the processing is done
         /// with async tasks, thus bypassing potential synchronous locking issues.
@@ -1530,6 +1585,61 @@ namespace Chummer
             }
         }
 
+
+        // Like the above but with LogicalUpDownBase instead of Control
+        public static void RegisterOneWayAsyncDataBinding<T1, T2, T3>(
+            this T1 objControl, Action<T1, T3> funcControlSetter, T2 objDataSource, string strDataMember,
+            Func<T2, CancellationToken, Task<T3>> funcAsyncDataGetter, CancellationToken token = default)
+            where T1 : LogicalUpDownBase where T2 : INotifyPropertyChangedAsync
+        {
+            if (objControl == null)
+                return;
+            if (!objControl.IsHandleCreated)
+            {
+                Utils.RunOnMainThread(() =>
+                {
+                    if (!objControl.IsHandleCreated)
+                    {
+                        IntPtr _ = objControl.Handle; // accessing Handle forces its creation
+                    }
+                }, token: token);
+            }
+
+            T3 objData = Utils.SafelyRunSynchronously(t => funcAsyncDataGetter.Invoke(objDataSource, t), token);
+            objControl.DoThreadSafe(x => funcControlSetter.Invoke(x, objData), token);
+            objDataSource.PropertyChangedAsync += OnPropertyChangedAsync;
+            try
+            {
+                Utils.RunOnMainThread(() => objControl.Disposed += RemoveEvent, token: token);
+            }
+            catch
+            {
+                RemoveEvent(null, default);
+                throw;
+            }
+            void RemoveEvent(object _, EventArgs e)
+            {
+                try
+                {
+                    objDataSource.PropertyChangedAsync -= OnPropertyChangedAsync;
+                }
+                catch (ObjectDisposedException)
+                {
+                    //swallow this
+                }
+            }
+            return;
+
+            async Task OnPropertyChangedAsync(object _, PropertyChangedEventArgs e, CancellationToken innerToken = default)
+            {
+                innerToken.ThrowIfCancellationRequested();
+                if (e.PropertyName == strDataMember)
+                {
+                    T3 objInnerData = await funcAsyncDataGetter.Invoke(objDataSource, innerToken).ConfigureAwait(false);
+                    await objControl.DoThreadSafeAsync(y => funcControlSetter.Invoke(y, objInnerData), token: innerToken).ConfigureAwait(false);
+                }
+            }
+        }
         /// <summary>
         /// Bind a control's property to a data property with an async getter in one direction. Similar to a one-way databinding, but the processing is done
         /// with async tasks, thus bypassing potential synchronous locking issues.
