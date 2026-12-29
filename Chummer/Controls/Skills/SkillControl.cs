@@ -414,7 +414,7 @@ namespace Chummer.UI.Skills
                 }
                 else
                 {
-                    nudSkill.RegisterOneWayAsyncDataBinding((x, y) => x.Visible = y,
+                    nudSkill.RegisterOneWayAsyncDataBinding((x, y) => x.Visible = y, 
                                                             _objCharacter,
                                                             nameof(Character
                                                                        .EffectiveBuildMethodUsesPriorityTables),
