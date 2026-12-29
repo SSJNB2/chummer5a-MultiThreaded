@@ -31,6 +31,7 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 using Chummer.Annotations;
 using Chummer.Backend.Equipment;
+using Chummer.Controls.Shared.Components;
 using NLog;
 using Timer = System.Windows.Forms.Timer;
 
@@ -1465,47 +1466,51 @@ namespace Chummer
 
 
         // Like the above but with LogicalUpDownBase instead of Control
-        public static void RegisterOneWayAsyncDataBinding<T1, T2, T3>(
+        public static void LogicalRegisterOneWayAsyncDataBinding<T1, T2, T3>(
             this T1 objControl, Action<T1, T3> funcControlSetter, T2 objDataSource, string strDataMember,
             Func<T2, Task<T3>> funcAsyncDataGetter, CancellationToken token = default)
             where T1 : LogicalUpDownBase where T2 : INotifyPropertyChangedAsync
         {
             if (objControl == null)
                 return;
-            if (!objControl.IsHandleCreated)
-            {
-                Utils.RunOnMainThread(() =>
-                {
-                    if (!objControl.IsHandleCreated)
-                    {
-                        IntPtr _ = objControl.Handle; // accessing Handle forces its creation
-                    }
-                }, token: token);
-            }
+            // No need to check if the handle is created for LogicalUpDownBase because it does not have one
+            // if (!objControl.IsHandleCreated)
+            // {
+            //     Utils.RunOnMainThread(() =>
+            //     {
+            //         if (!objControl.IsHandleCreated)
+            //         {
+            //             IntPtr _ = objControl.Handle; // accessing Handle forces its creation
+            //         }
+            //     }, token: token);
+            // }
 
             T3 objData = Utils.SafelyRunSynchronously(() => funcAsyncDataGetter.Invoke(objDataSource), token);
-            objControl.DoThreadSafe(x => funcControlSetter.Invoke(x, objData), token);
+            // TODO Confirm if this is correct
+            // objControl.DoThreadSafe(x => funcControlSetter.Invoke(x, objData), token);
+            funcControlSetter.Invoke(objControl, objData);
             objDataSource.PropertyChangedAsync += OnPropertyChangedAsync;
-            try
-            {
-                Utils.RunOnMainThread(() => objControl.Disposed += RemoveEvent, token: token);
-            }
-            catch
-            {
-                RemoveEvent(null, default);
-                throw;
-            }
-            void RemoveEvent(object _, EventArgs e)
-            {
-                try
-                {
-                    objDataSource.PropertyChangedAsync -= OnPropertyChangedAsync;
-                }
-                catch (ObjectDisposedException)
-                {
-                    //swallow this
-                }
-            }
+            // No need to add the event handler to the Disposed event because LogicalUpDownBase does not have a Disposed event
+            // try
+            // {
+            //     Utils.RunOnMainThread(() => objControl.Disposed += RemoveEvent, token: token);
+            // }
+            // catch
+            // {
+            //     RemoveEvent(null, default);
+            //     throw;
+            // }
+            // void RemoveEvent(object _, EventArgs e)
+            // {
+            //     try
+            //     {
+            //         objDataSource.PropertyChangedAsync -= OnPropertyChangedAsync;
+            //     }
+            //     catch (ObjectDisposedException)
+            //     {
+            //         //swallow this
+            //     }
+            // }
             return;
 
             async Task OnPropertyChangedAsync(object _, PropertyChangedEventArgs e, CancellationToken innerToken = default)
@@ -1514,7 +1519,9 @@ namespace Chummer
                 if (e.PropertyName == strDataMember)
                 {
                     T3 objInnerData = await funcAsyncDataGetter.Invoke(objDataSource).ConfigureAwait(false);
-                    await objControl.DoThreadSafeAsync(y => funcControlSetter.Invoke(y, objInnerData), token: innerToken).ConfigureAwait(false);
+                    // TODO Confirm if this is correct
+                    // await objControl.DoThreadSafeAsync(y => funcControlSetter.Invoke(y, objInnerData), token: innerToken).ConfigureAwait(false);
+                    funcControlSetter.Invoke(objControl, objInnerData);
                 }
             }
         }
@@ -1587,47 +1594,51 @@ namespace Chummer
 
 
         // Like the above but with LogicalUpDownBase instead of Control
-        public static void RegisterOneWayAsyncDataBinding<T1, T2, T3>(
+        public static void LogicalRegisterOneWayAsyncDataBinding<T1, T2, T3>(
             this T1 objControl, Action<T1, T3> funcControlSetter, T2 objDataSource, string strDataMember,
             Func<T2, CancellationToken, Task<T3>> funcAsyncDataGetter, CancellationToken token = default)
             where T1 : LogicalUpDownBase where T2 : INotifyPropertyChangedAsync
         {
             if (objControl == null)
                 return;
-            if (!objControl.IsHandleCreated)
-            {
-                Utils.RunOnMainThread(() =>
-                {
-                    if (!objControl.IsHandleCreated)
-                    {
-                        IntPtr _ = objControl.Handle; // accessing Handle forces its creation
-                    }
-                }, token: token);
-            }
+            // No need to check if the handle is created for LogicalUpDownBase because it does not have one
+            // if (!objControl.IsHandleCreated)
+            // {
+            //     Utils.RunOnMainThread(() =>
+            //     {
+            //         if (!objControl.IsHandleCreated)
+            //         {
+            //             IntPtr _ = objControl.Handle; // accessing Handle forces its creation
+            //         }
+            //     }, token: token);
+            // }
 
             T3 objData = Utils.SafelyRunSynchronously(t => funcAsyncDataGetter.Invoke(objDataSource, t), token);
-            objControl.DoThreadSafe(x => funcControlSetter.Invoke(x, objData), token);
+            // TODO Confirm if this is correct
+            // objControl.DoThreadSafe(x => funcControlSetter.Invoke(x, objData), token);
+            funcControlSetter.Invoke(objControl, objData);
             objDataSource.PropertyChangedAsync += OnPropertyChangedAsync;
-            try
-            {
-                Utils.RunOnMainThread(() => objControl.Disposed += RemoveEvent, token: token);
-            }
-            catch
-            {
-                RemoveEvent(null, default);
-                throw;
-            }
-            void RemoveEvent(object _, EventArgs e)
-            {
-                try
-                {
-                    objDataSource.PropertyChangedAsync -= OnPropertyChangedAsync;
-                }
-                catch (ObjectDisposedException)
-                {
-                    //swallow this
-                }
-            }
+            // No need to add the event handler to the Disposed event because LogicalUpDownBase does not have a Disposed event
+            // try
+            // {
+            //     Utils.RunOnMainThread(() => objControl.Disposed += RemoveEvent, token: token);
+            // }
+            // catch
+            // {
+            //     RemoveEvent(null, default);
+            //     throw;
+            // }
+            // void RemoveEvent(object _, EventArgs e)
+            // {
+            //     try
+            //     {
+            //         objDataSource.PropertyChangedAsync -= OnPropertyChangedAsync;
+            //     }
+            //     catch (ObjectDisposedException)
+            //     {
+            //         //swallow this
+            //     }
+            // }
             return;
 
             async Task OnPropertyChangedAsync(object _, PropertyChangedEventArgs e, CancellationToken innerToken = default)
@@ -1636,7 +1647,9 @@ namespace Chummer
                 if (e.PropertyName == strDataMember)
                 {
                     T3 objInnerData = await funcAsyncDataGetter.Invoke(objDataSource, innerToken).ConfigureAwait(false);
-                    await objControl.DoThreadSafeAsync(y => funcControlSetter.Invoke(y, objInnerData), token: innerToken).ConfigureAwait(false);
+                    // TODO Confirm if this is correct
+                    // await objControl.DoThreadSafeAsync(y => funcControlSetter.Invoke(y, objInnerData), token: innerToken).ConfigureAwait(false);
+                    funcControlSetter.Invoke(objControl, objInnerData);
                 }
             }
         }
@@ -1721,6 +1734,85 @@ namespace Chummer
                     await objControl
                         .DoThreadSafeAsync(y => funcControlSetter.Invoke(y, objInnerData), token: innerToken)
                         .ConfigureAwait(false);
+                }
+            }
+        }
+
+        // Like the above but with LogicalUpDownBase instead of Control
+        public static async Task LogicalRegisterOneWayAsyncDataBindingAsync<T1, T2, T3>(
+            this T1 objControl, Action<T1, T3> funcControlSetter, T2 objDataSource, string strDataMember,
+            Func<T2, Task<T3>> funcAsyncDataGetter, CancellationToken token = default)
+            where T1 : LogicalUpDownBase where T2 : INotifyPropertyChangedAsync
+        {
+            // No need to check if the handle is created for LogicalUpDownBase because it does not have one
+            // if (objControl == null)
+            //     return;
+            // if (!objControl.IsHandleCreated)
+            // {
+            //     if (!objControl.InvokeRequired)
+            //     {
+            //         IntPtr _ = objControl.Handle; // accessing Handle forces its creation
+            //     }
+            //     else
+            // {
+            //     TaskCompletionSource<bool> tcs = new TaskCompletionSource<bool>();
+            //     objControl.BeginInvoke((Action)(() =>
+            //     {
+            //         try
+            //         {
+            //             IntPtr _ = objControl.Handle; // accessing Handle forces its creation
+            //             tcs.TrySetResult(true);
+            //         }
+            //         catch (Exception ex)
+            //         {
+            //             tcs.TrySetResult(true);
+            //             // tcs.TrySetException(ex);
+            //         }
+            //     }));
+            //     await tcs.Task.ConfigureAwait(false);
+            // }
+            // }
+
+            T3 objData = await funcAsyncDataGetter.Invoke(objDataSource).ConfigureAwait(false);
+            // TODO Confirm if this is correct
+            // await objControl.DoThreadSafeAsync(x => funcControlSetter.Invoke(x, objData), token)
+            //     .ConfigureAwait(false);
+            funcControlSetter.Invoke(objControl, objData);
+            objDataSource.PropertyChangedAsync += OnPropertyChangedAsync;
+            // No need to add the event handler to the Disposed event because LogicalUpDownBase does not have a Disposed event
+            // try
+            // {
+            //     await objControl.DoThreadSafeAsync(x => x.Disposed += RemoveEvent, token: token).ConfigureAwait(false);
+            // }
+            // catch
+            // {
+            //     RemoveEvent(null, default);
+            //     throw;
+            // }
+            // void RemoveEvent(object _, EventArgs e)
+            // {
+            //     try
+            //     {
+            //         objDataSource.PropertyChangedAsync -= OnPropertyChangedAsync;
+            //     }
+            //     catch (ObjectDisposedException)
+            //     {
+            //         //swallow this
+            //     }
+            // }
+            return;
+
+            async Task OnPropertyChangedAsync(object _, PropertyChangedEventArgs e, CancellationToken innerToken = default)
+            {
+                innerToken.ThrowIfCancellationRequested();
+                if (e.PropertyName == strDataMember)
+                {
+                    T3 objInnerData = await funcAsyncDataGetter.Invoke(objDataSource).ConfigureAwait(false);
+                    // TODO Confirm if this is correct
+                    // await objControl
+                    //     .DoThreadSafeAsync(y => funcControlSetter.Invoke(y, objInnerData), token: innerToken)
+                    //     .ConfigureAwait(false);
+                    funcControlSetter.Invoke(objControl, objInnerData);
                 }
             }
         }
@@ -1815,6 +1907,89 @@ namespace Chummer
             }
         }
 
+        // Like the above but with LogicalUpDownBase instead of Control
+        public static async Task LogicalRegisterOneWayAsyncDataBindingAsync<T1, T2, T3>(
+            this T1 objControl, Action<T1, T3> funcControlSetter, T2 objDataSource, string strDataMember,
+            Func<T2, CancellationToken, Task<T3>> funcAsyncDataGetter, CancellationToken token = default)
+            where T1 : LogicalUpDownBase where T2 : INotifyPropertyChangedAsync
+        {
+            if (objControl == null)
+                return;
+            // No need to check if the handle is created for LogicalUpDownBase because it does not have one
+            // if (!objControl.IsHandleCreated)
+            // {
+            //     if (!objControl.InvokeRequired)
+            //     {
+            //         if (!objControl.IsHandleCreated)
+            //         {
+            //             IntPtr _ = objControl.Handle; // accessing Handle forces its creation
+            //         }
+            //     }
+            //     else
+            // {
+            //     TaskCompletionSource<bool> tcsHandle = new TaskCompletionSource<bool>();
+            //     objControl.BeginInvoke((Action)(() =>
+            //     {
+            //         try
+            //         {
+            //             if (!objControl.IsHandleCreated)
+            //             {
+            //                 IntPtr _ = objControl.Handle; // accessing Handle forces its creation
+            //             }
+            //             tcsHandle.TrySetResult(true);
+            //         }
+            //         catch (Exception ex)
+            //         {
+            //             tcsHandle.TrySetException(ex);
+            //         }
+            //     }));
+            //     await tcsHandle.Task.ConfigureAwait(false);
+            // }
+            // }
+
+            T3 objData = await funcAsyncDataGetter.Invoke(objDataSource, token).ConfigureAwait(false);
+            // TODO Confirm if this is correct
+            // await objControl.DoThreadSafeAsync(x => funcControlSetter.Invoke(x, objData), token)
+            //     .ConfigureAwait(false);
+            funcControlSetter.Invoke(objControl, objData);
+            objDataSource.PropertyChangedAsync += OnPropertyChangedAsync;
+            // No need to add the event handler to the Disposed event because LogicalUpDownBase does not have a Disposed event
+            // try
+            // {
+            //     await objControl.DoThreadSafeAsync(x => x.Disposed += RemoveEvent, token: token).ConfigureAwait(false);
+            // }
+            // catch
+            // {
+            //     RemoveEvent(null, default);
+            //     throw;
+            // }
+            // void RemoveEvent(object _, EventArgs e)
+            // {
+            //     try
+            //     {
+            //         objDataSource.PropertyChangedAsync -= OnPropertyChangedAsync;
+            //     }
+            //     catch (ObjectDisposedException)
+            //     {
+            //         //swallow this
+            //     }
+            // }
+            return;
+
+            async Task OnPropertyChangedAsync(object _, PropertyChangedEventArgs e, CancellationToken innerToken = default)
+            {
+                innerToken.ThrowIfCancellationRequested();
+                if (e.PropertyName == strDataMember)
+                {
+                    T3 objInnerData = await funcAsyncDataGetter.Invoke(objDataSource, innerToken).ConfigureAwait(false);
+                    // TODO Confirm if this is correct
+                    // await objControl
+                    //     .DoThreadSafeAsync(y => funcControlSetter.Invoke(y, objInnerData), token: innerToken)
+                    //     .ConfigureAwait(false);
+                    funcControlSetter.Invoke(objControl, objInnerData);
+                }
+            }
+        }
         /// <summary>
         /// Bind a control's property to a data property with an async getter and an async setter. Similar to a two-way databinding, but the processing is done
         /// with async tasks, thus bypassing potential synchronous locking issues.
@@ -2889,6 +3064,138 @@ namespace Chummer
             }
         }
 
+        // As above but with LogicalUpDownBase instead of Control
+        public static void LogicalRegisterAsyncDataBindingWithDelay<T1, T2, T3>(
+            this T1 objControl, Func<T1, T3> funcControlGetter, Action<T1, T3> funcControlSetter, T2 objDataSource,
+            string strDataMember, Action<T1, EventHandler> funcControlEventHandlerAdder,
+            Func<T2, Task<T3>> funcAsyncDataGetter, Func<T2, T3, Task> funcAsyncDataSetter, int intDelay = 1000,
+            CancellationToken dataSetterToken = default, CancellationToken token = default)
+            where T1 : LogicalUpDownBase where T2 : INotifyPropertyChangedAsync
+        {
+            if (objControl == null)
+                return;
+            // No need to check if the handle is created for LogicalUpDownBase because it does not have one
+            // if (!objControl.IsHandleCreated)
+            // {
+            //     Utils.RunOnMainThread(() =>
+            //     {
+            //         if (!objControl.IsHandleCreated)
+            //         {
+            //             IntPtr _ = objControl.Handle; // accessing Handle forces its creation
+            //         }
+            //     }, token: token);
+            // }
+
+            T3 objData = Utils.SafelyRunSynchronously(() => funcAsyncDataGetter.Invoke(objDataSource), token);
+            // TODO Confirm if this is correct
+            // objControl.DoThreadSafe(x => funcControlSetter.Invoke(x, objData), token);
+            funcControlSetter.Invoke(objControl, objData);
+
+            int intSkipControlSetter = 0;
+            int intSkipDataSetter = 0;
+            objDataSource.PropertyChangedAsync += OnPropertyChangedAsync;
+            // No need to add the event handler to the Disposed event because LogicalUpDownBase does not have a Disposed event
+            // try
+            // {
+            //     Utils.RunOnMainThread(() => objControl.Disposed += RemoveEvent, token: token);
+            // }
+            // catch
+            // {
+            //     RemoveEvent(null, default);
+            //     throw;
+            // }
+            // void RemoveEvent(object _, EventArgs e)
+            // {
+            //     try
+            //     {
+            //         objDataSource.PropertyChangedAsync -= OnPropertyChangedAsync;
+            //     }
+            //     catch (ObjectDisposedException)
+            //     {
+            //         //swallow this
+            //     }
+            // }
+
+            Timer tmrDelay = objControl.Parent.DoThreadSafeFunc(x =>
+            {
+                tmrDelay = new Timer { Interval = intDelay };
+                tmrDelay.Tick += TmrDelayOnTick;
+                x.Parent.Disposed += (o, args) => tmrDelay.Dispose();
+                return tmrDelay;
+            }, token: token);
+            funcControlEventHandlerAdder.Invoke(objControl, FuncControlEventHandler);
+            return;
+
+            async Task OnPropertyChangedAsync(object _, PropertyChangedEventArgs e,
+                CancellationToken innerToken = default)
+            {
+                innerToken.ThrowIfCancellationRequested();
+                if (e.PropertyName == strDataMember && intSkipControlSetter == 0)
+                {
+                    T3 objInnerData = await funcAsyncDataGetter.Invoke(objDataSource).ConfigureAwait(false);
+                    Interlocked.Increment(ref intSkipDataSetter);
+                    try
+                    {
+                        // TODO Confirm if this is correct
+                        // await objControl
+                        //     .DoThreadSafeAsync(y => funcControlSetter.Invoke(y, objInnerData), token: innerToken)
+                        //     .ConfigureAwait(false);
+                        funcControlSetter.Invoke(objControl, objInnerData);
+                    }
+                    finally
+                    {
+                        Interlocked.Decrement(ref intSkipDataSetter);
+                    }
+                }
+            }
+
+            async void TmrDelayOnTick(object _, EventArgs e)
+            {
+                if (intSkipDataSetter > 0)
+                    return;
+                tmrDelay.Stop();
+                try
+                {
+                    // TODO Confirm if this is correct
+                    // T3 objInnerData = await objControl.DoThreadSafeFuncAsync(funcControlGetter, dataSetterToken)
+                    //     .ConfigureAwait(false);
+                    T3 objInnerData = await funcAsyncDataGetter.Invoke(objDataSource).ConfigureAwait(false);
+                    T3 objOldInnerData = await funcAsyncDataGetter.Invoke(objDataSource).ConfigureAwait(false);
+                    if ((objInnerData == null && objOldInnerData == null) || objInnerData?.Equals(objOldInnerData) == true)
+                        return;
+                    Interlocked.Increment(ref intSkipControlSetter);
+                    try
+                    {
+                        await funcAsyncDataSetter.Invoke(objDataSource, objInnerData).ConfigureAwait(false);
+                    }
+                    finally
+                    {
+                        Interlocked.Decrement(ref intSkipControlSetter);
+                    }
+                }
+                catch (OperationCanceledException)
+                {
+                    // swallow this
+                }
+            }
+
+            void FuncControlEventHandler(object _, EventArgs e)
+            {
+                try
+                {
+                    if (tmrDelay.Enabled)
+                        tmrDelay.Stop();
+                    if (intSkipDataSetter > 0)
+                        return;
+                    tmrDelay.Start();
+                }
+                catch (ObjectDisposedException)
+                {
+                    // swallow this
+                }
+            }
+        }
+
         /// <summary>
         /// Bind a control's property to a data property with an async getter and a delayed async setter. Similar to a two-way databinding, but the processing is done
         /// with async tasks, thus bypassing potential synchronous locking issues. The delay makes sure we don't hammer the setter if we process a lot of changes in a row (useful for text fields).
@@ -2994,6 +3301,139 @@ namespace Chummer
                 {
                     T3 objInnerData = await objControl.DoThreadSafeFuncAsync(funcControlGetter, dataSetterToken)
                         .ConfigureAwait(false);
+                    T3 objOldInnerData = await funcAsyncDataGetter.Invoke(objDataSource, dataSetterToken).ConfigureAwait(false);
+                    if ((objInnerData == null && objOldInnerData == null) || objInnerData?.Equals(objOldInnerData) == true)
+                        return;
+                    Interlocked.Increment(ref intSkipControlSetter);
+                    try
+                    {
+                        await funcAsyncDataSetter.Invoke(objDataSource, objInnerData).ConfigureAwait(false);
+                    }
+                    finally
+                    {
+                        Interlocked.Decrement(ref intSkipControlSetter);
+                    }
+                }
+                catch (OperationCanceledException)
+                {
+                    // swallow this
+                }
+            }
+
+            void FuncControlEventHandler(object _, EventArgs e)
+            {
+                try
+                {
+                    if (tmrDelay.Enabled)
+                        tmrDelay.Stop();
+                    if (intSkipDataSetter > 0)
+                        return;
+                    tmrDelay.Start();
+                }
+                catch (ObjectDisposedException)
+                {
+                    // swallow this
+                }
+            }
+        }
+
+        // As above but with LogicalUpDownBase instead of Control
+        public static void LogicalRegisterAsyncDataBindingWithDelay<T1, T2, T3>(
+            this T1 objControl, Func<T1, T3> funcControlGetter, Action<T1, T3> funcControlSetter, T2 objDataSource,
+            string strDataMember, Action<T1, EventHandler> funcControlEventHandlerAdder,
+            Func<T2, CancellationToken, Task<T3>> funcAsyncDataGetter, Func<T2, T3, Task> funcAsyncDataSetter, int intDelay = 1000,
+            CancellationToken dataSetterToken = default, CancellationToken token = default)
+            where T1 : LogicalUpDownBase where T2 : INotifyPropertyChangedAsync
+        {
+            if (objControl == null)
+                return;
+            // No need to check if the handle is created for LogicalUpDownBase because it does not have one
+            // if (!objControl.IsHandleCreated)
+            // {
+            //     Utils.RunOnMainThread(() =>
+            //     {
+            //         if (!objControl.IsHandleCreated)
+            //         {
+            //             IntPtr _ = objControl.Handle; // accessing Handle forces its creation
+            //         }
+            //     }, token: token);
+            // }
+
+            T3 objData = Utils.SafelyRunSynchronously(t => funcAsyncDataGetter.Invoke(objDataSource, t), token);
+            // TODO Confirm if this is correct
+            // objControl.DoThreadSafe(x => funcControlSetter.Invoke(x, objData), token);
+            funcControlSetter.Invoke(objControl, objData);
+
+            int intSkipControlSetter = 0;
+            int intSkipDataSetter = 0;
+            objDataSource.PropertyChangedAsync += OnPropertyChangedAsync;
+            // No need to add the event handler to the Disposed event because LogicalUpDownBase does not have a Disposed event
+            // try
+            // {
+            //     Utils.RunOnMainThread(() => objControl.Disposed += RemoveEvent, token: token);
+            // }
+            // catch
+            // {
+            //     RemoveEvent(null, default);
+            //     throw;
+            // }
+            // void RemoveEvent(object _, EventArgs e)
+            // {
+            //     try
+            //     {
+            //         objDataSource.PropertyChangedAsync -= OnPropertyChangedAsync;
+            //     }
+            //     catch (ObjectDisposedException)
+            //     {
+            //         //swallow this
+            //     }
+            // }
+
+            // TODO Confirm if this is correct
+            Timer tmrDelay = objControl.Parent.DoThreadSafeFunc(x =>
+            {
+                tmrDelay = new Timer { Interval = intDelay };
+                tmrDelay.Tick += TmrDelayOnTick;
+                x.Disposed += (o, args) => tmrDelay.Dispose();
+                return tmrDelay;
+            }, token: token);
+            funcControlEventHandlerAdder.Invoke(objControl, FuncControlEventHandler);
+            return;
+
+            async Task OnPropertyChangedAsync(object _, PropertyChangedEventArgs e,
+                CancellationToken innerToken = default)
+            {
+                innerToken.ThrowIfCancellationRequested();
+                if (e.PropertyName == strDataMember && intSkipControlSetter == 0)
+                {
+                    T3 objInnerData = await funcAsyncDataGetter.Invoke(objDataSource, innerToken).ConfigureAwait(false);
+                    Interlocked.Increment(ref intSkipDataSetter);
+                    try
+                    {
+                        // TODO Confirm if this is correct
+                        // await objControl
+                        //     .DoThreadSafeAsync(y => funcControlSetter.Invoke(y, objInnerData), token: innerToken)
+                        //     .ConfigureAwait(false);
+                        funcControlSetter.Invoke(objControl, objInnerData);
+                    }
+                    finally
+                    {
+                        Interlocked.Decrement(ref intSkipDataSetter);
+                    }
+                }
+            }
+
+            async void TmrDelayOnTick(object _, EventArgs e)
+            {
+                if (intSkipDataSetter > 0)
+                    return;
+                tmrDelay.Stop();
+                try
+                {
+                    // TODO Confirm if this is correct
+                    // T3 objInnerData = await objControl.DoThreadSafeFuncAsync(funcControlGetter, dataSetterToken)
+                    //     .ConfigureAwait(false);
+                    T3 objInnerData = await funcAsyncDataGetter.Invoke(objDataSource, dataSetterToken).ConfigureAwait(false);
                     T3 objOldInnerData = await funcAsyncDataGetter.Invoke(objDataSource, dataSetterToken).ConfigureAwait(false);
                     if ((objInnerData == null && objOldInnerData == null) || objInnerData?.Equals(objOldInnerData) == true)
                         return;
@@ -3421,6 +3861,144 @@ namespace Chummer
                 {
                     T3 objInnerData = await objControl.DoThreadSafeFuncAsync(funcControlGetter, dataSetterToken)
                         .ConfigureAwait(false);
+                    T3 objOldInnerData = await funcAsyncDataGetter.Invoke(objDataSource).ConfigureAwait(false);
+                    if ((objInnerData == null && objOldInnerData == null) || objInnerData?.Equals(objOldInnerData) == true)
+                        return;
+                    Interlocked.Increment(ref intSkipControlSetter);
+                    try
+                    {
+                        await funcAsyncDataSetter.Invoke(objDataSource, objInnerData).ConfigureAwait(false);
+                    }
+                    finally
+                    {
+                        Interlocked.Decrement(ref intSkipControlSetter);
+                    }
+                }
+                catch (OperationCanceledException)
+                {
+                    // swallow this
+                }
+            }
+
+            void FuncControlEventHandler(object _, EventArgs e)
+            {
+                try
+                {
+                    if (tmrDelay.Enabled)
+                        tmrDelay.Stop();
+                    if (intSkipDataSetter > 0)
+                        return;
+                    tmrDelay.Start();
+                }
+                catch (ObjectDisposedException)
+                {
+                    // swallow this
+                }
+            }
+        }
+
+        // As above but with LogicalUpDownBase instead of Control
+        public static async Task LogicalRegisterAsyncDataBindingWithDelayAsync<T1, T2, T3>(
+            this T1 objControl, Func<T1, T3> funcControlGetter, Action<T1, T3> funcControlSetter, T2 objDataSource,
+            string strDataMember, Action<T1, EventHandler> funcControlEventHandlerAdder,
+            Func<T2, Task<T3>> funcAsyncDataGetter, Func<T2, T3, Task> funcAsyncDataSetter, int intDelay = 1000,
+            CancellationToken dataSetterToken = default, CancellationToken token = default)
+            where T1 : LogicalUpDownBase where T2 : INotifyPropertyChangedAsync
+        {
+            if (objControl == null)
+                return;
+
+            // No need to check if the handle is created for LogicalUpDownBase because it does not have one
+            // if (!objControl.IsHandleCreated)
+            // {
+            //     await Utils.RunOnMainThreadAsync(() =>
+            //     {
+            //         if (!objControl.IsHandleCreated)
+            //         {
+            //             IntPtr _ = objControl.Handle; // accessing Handle forces its creation
+            //         }
+            //     }, token: token).ConfigureAwait(false);
+            // }
+
+            T3 objData = await funcAsyncDataGetter.Invoke(objDataSource).ConfigureAwait(false);
+            // TODO Confirm if this is correct
+            // await objControl.DoThreadSafeAsync(x => funcControlSetter.Invoke(x, objData), token)
+            //     .ConfigureAwait(false);
+            funcControlSetter.Invoke(objControl, objData);
+
+            int intSkipControlSetter = 0;
+            int intSkipDataSetter = 0;
+            objDataSource.PropertyChangedAsync += OnPropertyChangedAsync;
+            // No need to add the event handler to the Disposed event because LogicalUpDownBase does not have a Disposed event
+            // try
+            // {
+            //     Utils.RunOnMainThread(() => objControl.Disposed += RemoveEvent, token: token);
+            // }
+            // catch
+            // {
+            //     RemoveEvent(null, default);
+            //     throw;
+            // }
+            // void RemoveEvent(object _, EventArgs e)
+            // {
+            //     try
+            //     {
+            //         objDataSource.PropertyChangedAsync -= OnPropertyChangedAsync;
+            //     }
+            //     catch (ObjectDisposedException)
+            //     {
+            //         //swallow this
+            //     }
+            // }
+
+            Timer tmrDelay = await objControl.Parent.DoThreadSafeFuncAsync(x =>
+            {
+                tmrDelay = new Timer { Interval = intDelay };
+                tmrDelay.Tick += TmrDelayOnTick;
+                x.Disposed += (o, args) => tmrDelay.Dispose();
+                return tmrDelay;
+            }, token: token).ConfigureAwait(false);
+            // TODO Confirm if this is correct
+            // await objControl
+            //     .DoThreadSafeAsync(x => funcControlEventHandlerAdder.Invoke(x, FuncControlEventHandler), token)
+            //     .ConfigureAwait(false);
+            funcControlEventHandlerAdder.Invoke(objControl, FuncControlEventHandler);
+            return;
+
+            async Task OnPropertyChangedAsync(object _, PropertyChangedEventArgs e,
+                CancellationToken innerToken = default)
+            {
+                innerToken.ThrowIfCancellationRequested();
+                if (e.PropertyName == strDataMember && intSkipControlSetter == 0)
+                {
+                    T3 objInnerData = await funcAsyncDataGetter.Invoke(objDataSource).ConfigureAwait(false);
+                    Interlocked.Increment(ref intSkipDataSetter);
+                    try
+                    {
+                        // TODO Confirm if this is correct
+                        // await objControl
+                        //     .DoThreadSafeAsync(y => funcControlSetter.Invoke(y, objInnerData), token: innerToken)
+                        //     .ConfigureAwait(false);
+                        funcControlSetter.Invoke(objControl, objInnerData);
+                    }
+                    finally
+                    {
+                        Interlocked.Decrement(ref intSkipDataSetter);
+                    }
+                }
+            }
+
+            async void TmrDelayOnTick(object _, EventArgs e)
+            {
+                if (intSkipDataSetter > 0)
+                    return;
+                tmrDelay.Stop();
+                try
+                {
+                    // TODO Confirm if this is correct
+                    // T3 objInnerData = await objControl.DoThreadSafeFuncAsync(funcControlGetter, dataSetterToken)
+                    //     .ConfigureAwait(false);
+                    T3 objInnerData = await funcAsyncDataGetter.Invoke(objDataSource).ConfigureAwait(false);
                     T3 objOldInnerData = await funcAsyncDataGetter.Invoke(objDataSource).ConfigureAwait(false);
                     if ((objInnerData == null && objOldInnerData == null) || objInnerData?.Equals(objOldInnerData) == true)
                         return;

@@ -25,7 +25,7 @@ namespace Chummer.Controls.Shared.Components
     {
         // For compatability with controls
         private Control parent = null;
-        protected Control Parent
+        public Control Parent
         {
              get => parent;
              set { if (parent != value)

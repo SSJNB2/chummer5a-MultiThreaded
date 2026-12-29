@@ -10,10 +10,15 @@ namespace Chummer.Controls.Shared.Components
         private readonly LogicalUpDownBase _owner;
 
         public Padding MarginDefault => DefaultMargin;
-        public event EventHandler OnTextChanged
+        // public event EventHandler ValueChanged
+        // {
+        //     add { OnTextChanged += value; }
+        //     remove { OnTextChanged -= value; }
+        // }
+        public event EventHandler ValueChanged
         {
-            add { OnTextChanged += value; }
-            remove { OnTextChanged -= value; }
+            add => TextChanged += value;
+            remove => TextChanged -= value;
         }
 
         public UpDownEdit(LogicalUpDownBase owner)
