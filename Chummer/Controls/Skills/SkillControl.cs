@@ -1506,7 +1506,7 @@ namespace Chummer.UI.Skills
             string strBackgroundCalcTooltip = _objSkill.CompileDicepoolTooltip(strAbbrev, token: token);
             lblModifiedRating.Text = strBackgroundCalcPool;
             lblModifiedRating.ToolTipText = strBackgroundCalcTooltip;
-            tlpMain.Invalidate();
+            tlpMain.Invalidate(lblModifiedRating.Bounds);
         }
 
         /// <summary>
@@ -1530,7 +1530,7 @@ namespace Chummer.UI.Skills
             {
                 lblModifiedRating.Text = strBackgroundCalcPool;
                 lblModifiedRating.ToolTipText = strBackgroundCalcTooltip;
-                tlpMain.Invalidate();
+                tlpMain.Invalidate(lblModifiedRating.Bounds);
             }, token: token).ConfigureAwait(false);
         }
 

@@ -89,16 +89,16 @@ namespace Chummer.Controls.Shared
             {
                 _nudSkill.UpDownEdit.TextChanged += (sender, e) =>
                 {
-                    PerformLayout();
-                    Invalidate();
+                    // PerformLayout();
+                    Invalidate(_nudSkill.Bounds);
                 };
             }
             if (_nudKarma != null)
             {
                 _nudKarma.UpDownEdit.TextChanged += (sender, e) =>
                 {
-                    PerformLayout();
-                    Invalidate();
+                    // PerformLayout();
+                    Invalidate(_nudKarma.Bounds);
                 };
             }
         }

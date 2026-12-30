@@ -64,18 +64,6 @@ namespace Chummer.Controls.Shared.Components
             try 
             {
                 PositionControls();
-                if (_upDownEdit != null)
-                {
-                    Rectangle objEditBounds = _upDownEdit.Bounds;
-                    objEditBounds.Offset(_bounds.Location);
-                    _upDownEdit.Bounds = objEditBounds;
-                }
-                if (_upDownButtons != null)
-                {
-                    Rectangle objButtonBounds = _upDownButtons.Bounds;
-                    objButtonBounds.Offset(_bounds.Location);
-                    _upDownButtons.Bounds = objButtonBounds;
-                }
             }
             finally
             {
@@ -1352,6 +1340,8 @@ namespace Chummer.Controls.Shared.Components
                 upDownEditBounds.X = clientArea.Left + (clientArea.Right - upDownEditBounds.Right);
             }
 
+            upDownEditBounds.Offset(_bounds.Location);
+            upDownButtonsBounds.Offset(_bounds.Location);
             // Apply locations
             if (_upDownEdit != null)
                 _upDownEdit.Bounds = upDownEditBounds;
@@ -1359,7 +1349,7 @@ namespace Chummer.Controls.Shared.Components
             if (_upDownButtons != null)
             {
                 _upDownButtons.Bounds = upDownButtonsBounds;
-                _upDownButtons.Invalidate();
+                // _upDownButtons.Invalidate();
             }
         }
         // Not used in the dotnet4.8 version
