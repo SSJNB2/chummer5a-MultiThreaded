@@ -816,6 +816,8 @@ namespace Chummer.Controls.Shared.Components
             int width = GetPreferredWidth(textWidth, height);
             return new Size(width, height) + Padding.Size;
         }
+
+        public virtual int PreferredWidth => GetPreferredSizeCore(Size.Empty).Width;
     
         private int GetLargestDigit(int start, int end)
         {

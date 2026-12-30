@@ -43,13 +43,12 @@ namespace Chummer.UI.Skills
             this.cmsSkillLabel = new System.Windows.Forms.ContextMenuStrip(this.components);
             this.tsSkillLabelNotes = new Chummer.DpiFriendlyToolStripMenuItem();
             this.lblName = new Chummer.LogicalLabelWithToolTip(-1, FindForm());
+            this.nudSkill = new LogicalNumericUpDownEx(this);
+            this.nudKarma = new LogicalNumericUpDownEx(this);
             this.lblModifiedRating = new Chummer.LogicalLabelWithToolTip(-1, FindForm());
-            this.nudSkill = new LogicalNumericUpDownEx(FindForm());
-            this.nudKarma = new LogicalNumericUpDownEx(FindForm());
             this.tlpMain = new Chummer.Controls.Shared.TableLayoutPanelSpecial(this.lblName, this.lblModifiedRating, this.nudSkill, this.nudKarma);
             this.pnlAttributes = new System.Windows.Forms.Panel();
             this.btnAttribute = new System.Windows.Forms.Button();
-            this.lblModifiedRating = new LogicalLabelWithToolTip(-1, FindForm());
             this.tlpRight = new System.Windows.Forms.TableLayoutPanel();
             this.cmsSkillLabel.SuspendLayout();
             this.tlpMain.SuspendLayout();

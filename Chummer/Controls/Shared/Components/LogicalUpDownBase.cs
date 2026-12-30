@@ -40,8 +40,57 @@ namespace Chummer.Controls.Shared.Components
         protected internal int WHEEL_DELTA => SystemInformation.MouseWheelScrollDelta;
         // ControlStyles is a bitwise flag enum meant for styling controls
         ControlStyles _controlStyle = new ControlStyles();
+        protected Rectangle _bounds = new Rectangle();
+        public Rectangle Bounds
+        {
+            get => _bounds;
+            set
+            {
+                if (_bounds == value)
+                    return;
+                _bounds = value;
+                _width = value.Width;
+                _height = value.Height;
+                _clientSize = value.Size;
+                ApplyChildBounds();
+            }
+        }
+        private bool ApplyingChildBounds = false;
+        internal void ApplyChildBounds()
+        {
+            if (ApplyingChildBounds)
+                return;
+            ApplyingChildBounds = true;
+            try 
+            {
+                PositionControls();
+                if (_upDownEdit != null)
+                {
+                    Rectangle objEditBounds = _upDownEdit.Bounds;
+                    objEditBounds.Offset(_bounds.Location);
+                    _upDownEdit.Bounds = objEditBounds;
+                }
+                if (_upDownButtons != null)
+                {
+                    Rectangle objButtonBounds = _upDownButtons.Bounds;
+                    objButtonBounds.Offset(_bounds.Location);
+                    _upDownButtons.Bounds = objButtonBounds;
+                }
+            }
+            finally
+            {
+                ApplyingChildBounds = false;
+            }
+        }
+        
         // No longer a control so we need to use the parent's LogicalToDeviceUnits method if it exists
-        Func<int, int> LogicalToDeviceUnits => Parent.LogicalToDeviceUnits;
+        int LogicalToDeviceUnits(int value) => LogicalToDeviceUnitsFunc(value);
+        private int LogicalToDeviceUnitsFunc(int value)
+        {
+            if (null != Parent)
+                return Parent.LogicalToDeviceUnits(value);
+            return 0;
+        }
         private const int DefaultWheelScrollLinesPerPage = 1;
         private const int DefaultButtonsWidth = 16;
         private const int DefaultControlWidth = 120;
@@ -84,6 +133,8 @@ namespace Chummer.Controls.Shared.Components
         internal UpDownEdit _upDownEdit;
         public UpDownEdit UpDownEdit => _upDownEdit;
         internal LogicalUpDownButtons _upDownButtons;
+        internal LogicalUpDownButtons UpDownButtons => _upDownButtons;
+        public TextBox TextBox => _upDownEdit;
 
         protected int _width = 0;
         public int Width => _width;
@@ -133,7 +184,7 @@ namespace Chummer.Controls.Shared.Components
         {
             get
             {
-                return _fontHeight;
+                return _fontHeight > 0 ? _fontHeight : Font.Height;
             }
             set
             {
@@ -177,10 +228,7 @@ namespace Chummer.Controls.Shared.Components
         /// </summary>
         public LogicalUpDownBase(Control parent)
         {
-            Margin = _upDownEdit.MarginDefault;
-            _width = ClientSize.Width;
-            _defaultButtonsWidth = LogicalToDeviceUnits(DefaultButtonsWidth);
-
+            Parent = parent;
             _upDownButtons = new LogicalUpDownButtons(this);
 
             _upDownEdit = new UpDownEdit(this)
@@ -188,6 +236,9 @@ namespace Chummer.Controls.Shared.Components
                 BorderStyle = BorderStyle.None,
                 AutoSize = false
             };
+            Margin = _upDownEdit.MarginDefault;
+            _width = ClientSize.Width;
+            _defaultButtonsWidth = LogicalToDeviceUnits(DefaultButtonsWidth);
             bool TabStop = false;
             Size Size = new Size(_defaultButtonsWidth, PreferredHeight);
 
@@ -435,9 +486,9 @@ namespace Chummer.Controls.Shared.Components
             }
             set
             {
-                if (Margin != value)
+                if (margin != value)
                 {
-                    Margin = value;
+                    margin = value;
                 }
             }
         }
@@ -625,16 +676,18 @@ namespace Chummer.Controls.Shared.Components
         /// </summary>
         public bool InterceptArrowKeys { get; set; } = true;
 
+        private Size _maximumSize = new Size(0, 0);
+        private Size _minimumSize = new Size(0, 0);
         public Size MaximumSize
         {
-            get => MaximumSize;
-            set => MaximumSize = new Size(value.Width, 0);
+            get => _maximumSize;
+            set => _maximumSize = new Size(value.Width, 0);
         }
 
         public Size MinimumSize
         {
-            get => MinimumSize;
-            set => MinimumSize = new Size(value.Width, 0);
+            get => _minimumSize;
+            set => _minimumSize = new Size(value.Width, 0);
         }
 
         /// <summary>
@@ -732,7 +785,7 @@ namespace Chummer.Controls.Shared.Components
             }
         }
 
-        protected TextBox TextBox => _upDownEdit;
+        // protected TextBox TextBox => _upDownEdit;
 
         /// <summary>
         ///  Gets or sets the alignment of the up and down buttons on the up-down control.
@@ -849,7 +902,7 @@ namespace Chummer.Controls.Shared.Components
         /// <summary>
         ///  Handles painting the buttons on the control.
         /// </summary>
-        protected virtual void OnPaint(PaintEventArgs e)
+        public virtual void OnPaint(PaintEventArgs e)
         {
             // base.OnPaint(e);
             // Not used in the dotnet4.8 version
@@ -864,44 +917,48 @@ namespace Chummer.Controls.Shared.Components
             Rectangle editBounds = _upDownEdit.Bounds;
             Color backColor = BackColor;
 
-            // Not used in the dotnet4.8 version
-            // if (Application.RenderWithVisualStyles)
-            // {
-            //     if (_borderStyle != BorderStyle.None)
-            //     {
-            //         Rectangle bounds = ClientRectangle;
-            //         Rectangle clipBounds = e.ClipRectangle;
+            if (Application.RenderWithVisualStyles)
+            {
+                if (_borderStyle != BorderStyle.None)
+                {
+                    Rectangle bounds = Bounds;
+                    Rectangle clipBounds = e.ClipRectangle;
 
-            //         // Draw a themed textbox-like border, which is what the spin control does
-            //         VisualStyleRenderer vsr = new(VisualStyleElement.TextBox.TextEdit.Normal);
-            //         int border = ThemedBorderWidth;
-            //         Rectangle clipLeft = new(bounds.Left, bounds.Top, border, bounds.Height);
-            //         Rectangle clipTop = new(bounds.Left, bounds.Top, bounds.Width, border);
-            //         Rectangle clipRight = new(bounds.Right - border, bounds.Top, border, bounds.Height);
-            //         Rectangle clipBottom = new(bounds.Left, bounds.Bottom - border, bounds.Width, border);
-            //         clipLeft.Intersect(clipBounds);
-            //         clipTop.Intersect(clipBounds);
-            //         clipRight.Intersect(clipBounds);
-            //         clipBottom.Intersect(clipBounds);
+                    // Draw a themed textbox-like border, which is what the spin control does
+                    VisualStyleRenderer vsr = new VisualStyleRenderer(VisualStyleElement.TextBox.TextEdit.Normal);
+                    int border = ThemedBorderWidth;
+                    Rectangle clipLeft = new Rectangle(bounds.Left, bounds.Top, border, bounds.Height);
+                    Rectangle clipTop = new Rectangle(bounds.Left, bounds.Top, bounds.Width, border);
+                    Rectangle clipRight = new Rectangle(bounds.Right - border, bounds.Top, border, bounds.Height);
+                    Rectangle clipBottom = new Rectangle(bounds.Left, bounds.Bottom - border, bounds.Width, border);
+                    clipLeft.Intersect(clipBounds);
+                    clipTop.Intersect(clipBounds);
+                    clipRight.Intersect(clipBounds);
+                    clipBottom.Intersect(clipBounds);
 
-            //         // Not used in the dotnet4.8 version
-            //         // using DeviceContextHdcScope hdc = new(e);
-            //         // vsr.DrawBackground(hdc, bounds, clipLeft, HWNDInternal);
-            //         // vsr.DrawBackground(hdc, bounds, clipTop, HWNDInternal);
-            //         // vsr.DrawBackground(hdc, bounds, clipRight, HWNDInternal);
-            //         // vsr.DrawBackground(hdc, bounds, clipBottom, HWNDInternal);
+                    // Not used in the dotnet4.8 version
+                    // using DeviceContextHdcScope hdc = new(e);
+                    // vsr.DrawBackground(hdc, bounds, clipLeft, HWNDInternal);
+                    // vsr.DrawBackground(hdc, bounds, clipTop, HWNDInternal);
+                    // vsr.DrawBackground(hdc, bounds, clipRight, HWNDInternal);
+                    // vsr.DrawBackground(hdc, bounds, clipBottom, HWNDInternal);
 
-            //         // Draw a rectangle around edit control with the background color.
-            //         Rectangle backRect = editBounds;
-            //         backRect.X--;
-            //         backRect.Y--;
-            //         backRect.Width += 2;
-            //         backRect.Height += 2;
-            //         // using CreatePenScope hpen = new(backColor);
-            //         // hdc.DrawRectangle(backRect, hpen);
-            //     }
-            // }
-            // else
+                    vsr.DrawBackground(e.Graphics, bounds, clipLeft);
+                    vsr.DrawBackground(e.Graphics, bounds, clipTop);
+                    vsr.DrawBackground(e.Graphics, bounds, clipRight);
+                    vsr.DrawBackground(e.Graphics, bounds, clipBottom);
+
+                    // Draw a rectangle around edit control with the background color.
+                    Rectangle backRect = editBounds;
+                    backRect.X--;
+                    backRect.Y--;
+                    backRect.Width += 2;
+                    backRect.Height += 2;
+                    // using CreatePenScope hpen = new(backColor);
+                    // hdc.DrawRectangle(backRect, hpen);
+                }
+            }
+            else
             {
                 // Draw a rectangle around edit control with the background color.
                 Rectangle backRect = editBounds;
@@ -1332,7 +1389,8 @@ namespace Chummer.Controls.Shared.Components
             // => UseSideBySideButtons
             //     ? textWidth + (ModernContentInset * 2) + GetModernButtonGroupWidth()
             //     : SizeFromClientSizeInternal(new(textWidth, height)).Width + _upDownButtons.Width;
-            => textWidth  + GetModernButtonGroupWidth();
+            // => textWidth  + GetModernButtonGroupWidth();
+            => textWidth + _defaultButtonsWidth + 4;
 
         /// <summary>
         ///  Calculates the size and position of the upDownEdit control and the side-by-side updown buttons

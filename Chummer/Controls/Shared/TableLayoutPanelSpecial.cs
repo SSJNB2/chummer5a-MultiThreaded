@@ -139,52 +139,116 @@ namespace Chummer.Controls.Shared
                     _lblModifiedRating.Enabled = Enabled;
                     _lblModifiedRating.OnPaint(e);
                 }
+                if (_nudSkill != null)
+                {
+                    _nudSkill.Enabled = Enabled;
+                    _nudSkill.OnPaint(e);
+                }
+                if (_nudKarma != null)
+                {
+                    _nudKarma.Enabled = Enabled;
+                    _nudKarma.OnPaint(e);
+                }
             }
         }
+        private bool ApplyingLayout = false;
         protected override void OnLayout(LayoutEventArgs levent)
         {
-            if (_lblToolTip != null && ColumnStyles.Count > 0)
-            {
-                int intLabelWidth = Math.Max(_lblToolTip.PreferredWidth, _lblToolTip.MinimumSize.Width);
-                int intColumnWidth = intLabelWidth + _lblToolTip.Margin.Horizontal;
-                ColumnStyles[0] = new ColumnStyle(SizeType.Absolute, intColumnWidth);
-            }
-
-            if (_lblModifiedRating != null && ColumnStyles.Count > 4)
-            {
-                int intLabelWidth = Math.Max(_lblModifiedRating.PreferredWidth, _lblModifiedRating.MinimumSize.Width);
-                int intColumnWidth = intLabelWidth + _lblModifiedRating.Margin.Horizontal;
-                ColumnStyles[4] = new ColumnStyle(SizeType.Absolute, intColumnWidth);
-            }
-
-            base.OnLayout(levent);
-
-            if (_lblToolTip == null)
+            if (ApplyingLayout)
                 return;
-
-            int[] aintColumnWidths = GetColumnWidths();
-            int[] aintRowHeights = GetRowHeights();
-            int intCellWidth = aintColumnWidths.Length > 0 ? aintColumnWidths[0] : _lblToolTip.PreferredWidth;
-            int intCellHeight = aintRowHeights.Length > 0 ? aintRowHeights[0] : _lblToolTip.PreferredHeight;
-            Padding objMargin = _lblToolTip.Margin;
-            _lblToolTip.Bounds = new Rectangle(
-                DisplayRectangle.Left + objMargin.Left,
-                DisplayRectangle.Top + Math.Max(objMargin.Top, (intCellHeight - _lblToolTip.PreferredHeight) / 2),
-                Math.Max(0, intCellWidth - objMargin.Horizontal),
-                Math.Max(_lblToolTip.PreferredHeight, intCellHeight - objMargin.Vertical));
-
-            if (_lblModifiedRating != null && aintColumnWidths.Length > 4)
+            ApplyingLayout = true;
+            try
             {
-                int intCellLeft = 0;
-                for (int i = 0; i < 4; i++)
-                    intCellLeft += aintColumnWidths[i];
-                int intCellWidths = aintColumnWidths[4];
-                Padding objMarginModifiedRating = _lblModifiedRating.Margin;
-                _lblModifiedRating.Bounds = new Rectangle(
-                    intCellLeft + objMarginModifiedRating.Left,
-                    DisplayRectangle.Top + Math.Max(objMarginModifiedRating.Top, (intCellHeight - _lblModifiedRating.PreferredHeight) / 2),
-                    Math.Max(0, intCellWidths - objMarginModifiedRating.Horizontal),
-                    Math.Max(_lblModifiedRating.PreferredHeight, intCellHeight - objMarginModifiedRating.Vertical));
+                // TODO optimize
+                if (_lblToolTip != null && ColumnStyles.Count > 0)
+                {
+                    int intLabelWidth = Math.Max(_lblToolTip.PreferredWidth, _lblToolTip.MinimumSize.Width);
+                    int intColumnWidth = intLabelWidth + _lblToolTip.Margin.Horizontal;
+                    ColumnStyles[0] = new ColumnStyle(SizeType.Absolute, intColumnWidth);
+                }
+
+                if (_nudSkill != null && ColumnStyles.Count > 2)
+                {
+                    int intLabelWidth = Math.Max(_nudSkill.PreferredWidth, _nudSkill.MinimumSize.Width);
+                    int intColumnWidth = intLabelWidth + _nudSkill.Margin.Horizontal;
+                    ColumnStyles[2] = new ColumnStyle(SizeType.Absolute, intColumnWidth);
+                }
+
+                if (_nudKarma != null && ColumnStyles.Count > 3)
+                {
+                    int intLabelWidth = Math.Max(_nudKarma.PreferredWidth, _nudKarma.MinimumSize.Width);
+                    int intColumnWidth = intLabelWidth + _nudKarma.Margin.Horizontal;
+                    ColumnStyles[3] = new ColumnStyle(SizeType.Absolute, intColumnWidth);
+                }
+
+                if (_lblModifiedRating != null && ColumnStyles.Count > 4)
+                {
+                    int intLabelWidth = Math.Max(_lblModifiedRating.PreferredWidth, _lblModifiedRating.MinimumSize.Width);
+                    int intColumnWidth = intLabelWidth + _lblModifiedRating.Margin.Horizontal;
+                    ColumnStyles[4] = new ColumnStyle(SizeType.Absolute, intColumnWidth);
+                }
+
+                base.OnLayout(levent);
+
+                if (_lblToolTip == null)
+                    return;
+
+                int[] aintColumnWidths = GetColumnWidths();
+                int[] aintRowHeights = GetRowHeights();
+                int intCellWidth = aintColumnWidths.Length > 0 ? aintColumnWidths[0] : _lblToolTip.PreferredWidth;
+                int intCellHeight = aintRowHeights.Length > 0 ? aintRowHeights[0] : _lblToolTip.PreferredHeight;
+                Padding objMargin = _lblToolTip.Margin;
+                _lblToolTip.Bounds = new Rectangle(
+                    DisplayRectangle.Left + objMargin.Left,
+                    DisplayRectangle.Top + Math.Max(objMargin.Top, (intCellHeight - _lblToolTip.PreferredHeight) / 2),
+                    Math.Max(0, intCellWidth - objMargin.Horizontal),
+                    Math.Max(_lblToolTip.PreferredHeight, intCellHeight - objMargin.Vertical));
+
+                if (_nudSkill != null && aintColumnWidths.Length > 2)
+                {
+                    int intCellLeft = 0;
+                    for (int i = 0; i < 2; i++)
+                        intCellLeft += aintColumnWidths[i];
+                    int intCellWidths = aintColumnWidths[2];
+                    Padding objMarginSkill = _nudSkill.Margin;
+                    _nudSkill.Bounds = new Rectangle(
+                        intCellLeft + objMarginSkill.Left,
+                        DisplayRectangle.Top + Math.Max(objMarginSkill.Top, (intCellHeight - _nudSkill.PreferredHeight) / 2),
+                        _nudSkill.PreferredWidth,
+                        _nudSkill.PreferredHeight);
+                    _nudSkill.ApplyChildBounds();
+                }
+                if (_nudKarma != null && aintColumnWidths.Length > 3)
+                {
+                    int intCellLeft = 0;
+                    for (int i = 0; i < 3; i++)
+                        intCellLeft += aintColumnWidths[i];
+                    int intCellWidths = aintColumnWidths[3];
+                    Padding objMarginKarma = _nudKarma.Margin;
+                    _nudKarma.Bounds = new Rectangle(
+                        intCellLeft + objMarginKarma.Left,
+                        DisplayRectangle.Top + Math.Max(objMarginKarma.Top, (intCellHeight - _nudKarma.PreferredHeight) / 2),
+                        _nudKarma.PreferredWidth,
+                        _nudKarma.PreferredHeight);
+                    _nudKarma.ApplyChildBounds();
+                }
+                if (_lblModifiedRating != null && aintColumnWidths.Length > 4)
+                {
+                    int intCellLeft = 0;
+                    for (int i = 0; i < 4; i++)
+                        intCellLeft += aintColumnWidths[i];
+                    int intCellWidths = aintColumnWidths[4];
+                    Padding objMarginModifiedRating = _lblModifiedRating.Margin;
+                    _lblModifiedRating.Bounds = new Rectangle(
+                        intCellLeft + objMarginModifiedRating.Left,
+                        DisplayRectangle.Top + Math.Max(objMarginModifiedRating.Top, (intCellHeight - _lblModifiedRating.PreferredHeight) / 2),
+                        Math.Max(0, intCellWidths - objMarginModifiedRating.Horizontal),
+                        Math.Max(_lblModifiedRating.PreferredHeight, intCellHeight - objMarginModifiedRating.Vertical));
+                }
+            }
+            finally
+            {
+                ApplyingLayout = false;
             }
         }
     }

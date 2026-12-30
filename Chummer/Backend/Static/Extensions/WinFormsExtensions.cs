@@ -3159,7 +3159,7 @@ namespace Chummer
                     // TODO Confirm if this is correct
                     // T3 objInnerData = await objControl.DoThreadSafeFuncAsync(funcControlGetter, dataSetterToken)
                     //     .ConfigureAwait(false);
-                    T3 objInnerData = await funcAsyncDataGetter.Invoke(objDataSource).ConfigureAwait(false);
+                    T3 objInnerData = funcControlGetter.Invoke(objControl);
                     T3 objOldInnerData = await funcAsyncDataGetter.Invoke(objDataSource).ConfigureAwait(false);
                     if ((objInnerData == null && objOldInnerData == null) || objInnerData?.Equals(objOldInnerData) == true)
                         return;
@@ -3433,7 +3433,7 @@ namespace Chummer
                     // TODO Confirm if this is correct
                     // T3 objInnerData = await objControl.DoThreadSafeFuncAsync(funcControlGetter, dataSetterToken)
                     //     .ConfigureAwait(false);
-                    T3 objInnerData = await funcAsyncDataGetter.Invoke(objDataSource, dataSetterToken).ConfigureAwait(false);
+                    T3 objInnerData = funcControlGetter.Invoke(objControl);
                     T3 objOldInnerData = await funcAsyncDataGetter.Invoke(objDataSource, dataSetterToken).ConfigureAwait(false);
                     if ((objInnerData == null && objOldInnerData == null) || objInnerData?.Equals(objOldInnerData) == true)
                         return;
@@ -3921,6 +3921,8 @@ namespace Chummer
             // }
 
             T3 objData = await funcAsyncDataGetter.Invoke(objDataSource).ConfigureAwait(false);
+            // T3 objInnerData = funcControlGetter.Invoke(objControl);
+            // T3 objOldInnerData = await funcAsyncDataGetter.Invoke(objDataSource).ConfigureAwait(false);
             // TODO Confirm if this is correct
             // await objControl.DoThreadSafeAsync(x => funcControlSetter.Invoke(x, objData), token)
             //     .ConfigureAwait(false);
@@ -3998,7 +4000,9 @@ namespace Chummer
                     // TODO Confirm if this is correct
                     // T3 objInnerData = await objControl.DoThreadSafeFuncAsync(funcControlGetter, dataSetterToken)
                     //     .ConfigureAwait(false);
-                    T3 objInnerData = await funcAsyncDataGetter.Invoke(objDataSource).ConfigureAwait(false);
+                    // T3 objInnerData = await funcAsyncDataGetter.Invoke(objDataSource).ConfigureAwait(false);
+                    // T3 objOldInnerData = await funcAsyncDataGetter.Invoke(objDataSource).ConfigureAwait(false);
+                    T3 objInnerData = funcControlGetter.Invoke(objControl);
                     T3 objOldInnerData = await funcAsyncDataGetter.Invoke(objDataSource).ConfigureAwait(false);
                     if ((objInnerData == null && objOldInnerData == null) || objInnerData?.Equals(objOldInnerData) == true)
                         return;

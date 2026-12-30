@@ -58,10 +58,10 @@ namespace Chummer.Controls.Shared.Components
             return _objCachedPreferredSize;
         }
         // reference to the underlying TextBox control
-        private readonly TextBox _textbox;
+        // private readonly TextBox _textbox;
 
         // reference to the underlying UpDownButtons control
-        private readonly Control _upDownButtons;
+        // private readonly Control _upDownButtons;
 
         // default value that will be used when incrementing via mousewheel
         private int _intMouseIncrement = 1;
@@ -94,6 +94,9 @@ namespace Chummer.Controls.Shared.Components
                 BorderStyle = BorderStyle.None,
                 AutoSize = false
             };
+            parent.Controls.Add(UpDownEdit);
+            parent.Controls.Add(UpDownButtons);
+            UpDownButtons.UpDown += (sender, e) => UpDown(e);
             // add handlers (MouseEnter and MouseLeave events of NumericUpDown
             // are not working properly)
             // Parent should handle these events
@@ -192,9 +195,9 @@ namespace Chummer.Controls.Shared.Components
             }
         }
 
-        protected override void OnPaint(PaintEventArgs e)
+        public override void OnPaint(PaintEventArgs e)
         {
-            if (!_upDownButtons.Visible)
+            if (!UpDownButtons.Visible)
             {
                 e.Graphics.Clear(BackColor);
             }
@@ -268,24 +271,24 @@ namespace Chummer.Controls.Shared.Components
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public int SelectionStart
         {
-            get => _textbox.SelectionStart;
-            set => _textbox.SelectionStart = value;
+            get => TextBox.SelectionStart;
+            set => TextBox.SelectionStart = value;
         }
 
         [Browsable(false)]
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public int SelectionLength
         {
-            get => _textbox.SelectionLength;
-            set => _textbox.SelectionLength = value;
+            get => TextBox.SelectionLength;
+            set => TextBox.SelectionLength = value;
         }
 
         [Browsable(false)]
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public string SelectedText
         {
-            get => _textbox.SelectedText;
-            set => _textbox.SelectedText = value;
+            get => TextBox.SelectedText;
+            set => TextBox.SelectedText = value;
         }
 
         [DefaultValue(typeof(InterceptMouseWheelMode), "Always")]
@@ -386,7 +389,7 @@ namespace Chummer.Controls.Shared.Components
             _haveFocus = true;
             if (AutoSelect)
             {
-                _textbox.SelectAll();
+                TextBox.SelectAll();
             }
             // Update UpDownButtons visibility
             if (_showUpDownButtons == ShowUpDownButtonsMode.WhenFocus || _showUpDownButtons == ShowUpDownButtonsMode.WhenFocusOrMouseOver)
@@ -412,9 +415,9 @@ namespace Chummer.Controls.Shared.Components
         // Will restore it, but only if user have not made a partial text selection.
         protected internal override void OnMouseUp(MouseEventArgs mevent)
         {
-            if (AutoSelect && _textbox.SelectionLength == 0)
+            if (AutoSelect && TextBox.SelectionLength == 0)
             {
-                _textbox.SelectAll();
+                TextBox.SelectAll();
             }
             base.OnMouseUp(mevent);
         }
@@ -723,17 +726,17 @@ namespace Chummer.Controls.Shared.Components
             }
 
             // assign only if needed
-            if (_upDownButtons.Visible != newVisible)
+            if (UpDownButtons.Visible != newVisible)
             {
                 if (newVisible)
                 {
-                    _textbox.Width = ClientSize.Width - _upDownButtons.Width;
+                    TextBox.Width = ClientSize.Width - UpDownButtons.Width;
                 }
                 else
                 {
-                    _textbox.Width = ClientSize.Width;
+                    TextBox.Width = ClientSize.Width;
                 }
-                _upDownButtons.Visible = newVisible;
+                UpDownButtons.Visible = newVisible;
                 // Changed in this implementation
                 // OnTextBoxResize(_textbox, EventArgs.Empty);
                 OnTextBoxResize(EventArgs.Empty);
@@ -746,7 +749,7 @@ namespace Chummer.Controls.Shared.Components
         /// </summary>
         public override void OnTextBoxResize(EventArgs e)
         {
-            if (_textbox == null)
+            if (TextBox == null)
                 return;
             if (_showUpDownButtons == ShowUpDownButtonsMode.Always)
             {
@@ -766,7 +769,7 @@ namespace Chummer.Controls.Shared.Components
                     int int2PxWidth = (int)(2 * g.DpiX / 96.0f);
                     if (_mouseOver)
                     {
-                        _textbox.Width = ClientSize.Width - _textbox.Left - _upDownButtons.Width - int2PxWidth;
+                        TextBox.Width = ClientSize.Width - TextBox.Left - UpDownButtons.Width - int2PxWidth;
                         // Not used in this implementation, because numbers do not change position when RTL is enabled
                         // if (fixPos)
                         // {

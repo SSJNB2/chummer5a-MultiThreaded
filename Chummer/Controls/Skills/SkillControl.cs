@@ -200,22 +200,14 @@ namespace Chummer.UI.Skills
                     {
                         return (LogicalNumericUpDownEx.InterceptMouseWheelMode)((int)(mode));
                     }
-                    nudSkill = new LogicalNumericUpDownEx(this)
-                    {
-                        Anchor = AnchorStyles.Right,
-                        AutoSize = true,
-                        InterceptMouseWheel = GetInterceptMouseWheelMode(GlobalSettings.InterceptMode),
-                        Margin = new Padding(3, 2, 3, 2),
-                        Name = "nudSkill"
-                    };
-                    nudKarma = new LogicalNumericUpDownEx(this)
-                    {
-                        Anchor = AnchorStyles.Right,
-                        AutoSize = true,
-                        InterceptMouseWheel = GetInterceptMouseWheelMode(GlobalSettings.InterceptMode),
-                        Margin = new Padding(3, 2, 3, 2),
-                        Name = "nudKarma"
-                    };
+                    //                     nudSkill.Anchor = AnchorStyles.Right;
+                    nudSkill.AutoSize = true;
+                    nudSkill.InterceptMouseWheel = GetInterceptMouseWheelMode(GlobalSettings.InterceptMode);
+                    nudSkill.Margin = new Padding(3, 2, 3, 2);
+                    nudKarma.Anchor = AnchorStyles.Right;
+                    nudKarma.AutoSize = true;
+                    nudKarma.InterceptMouseWheel = GetInterceptMouseWheelMode(GlobalSettings.InterceptMode);
+                    nudKarma.Margin = new Padding(3, 2, 3, 2);
 
                     // Trick to make it seem like the button is a label (+ onclick method not doing anything in Create mode)
                     btnAttribute.FlatAppearance.MouseDownBackColor = Color.Transparent;
@@ -223,8 +215,22 @@ namespace Chummer.UI.Skills
 
                     // tlpMain.Controls.Add(nudSkill, 2, 0);
                     // tlpMain.Controls.Add(nudKarma, 3, 0);
-                    tlpMain._nudSkill = nudSkill;
-                    tlpMain._nudKarma = nudKarma;
+                    // if (tlpMain._nudSkill != null)
+                    // {
+                    //     Controls.Remove(tlpMain._nudSkill.UpDownEdit);
+                    //     Controls.Remove(tlpMain._nudSkill.UpDownButtons);
+                    // }
+                    // if (tlpMain._nudKarma != null)
+                    // {
+                    //     Controls.Remove(tlpMain._nudKarma.UpDownEdit);
+                    //     Controls.Remove(tlpMain._nudKarma.UpDownButtons);
+                    // }
+                    // tlpMain._nudSkill = nudSkill;
+                    // tlpMain._nudKarma = nudKarma;
+                    // tlpMain.Controls.Add(nudSkill.UpDownEdit);
+                    // tlpMain.Controls.Add(nudSkill._upDownButtons);
+                    // tlpMain.Controls.Add(nudKarma.UpDownEdit);
+                    // tlpMain.Controls.Add(nudKarma._upDownButtons);
 
                     if (objSkill.IsExoticSkill)
                     {
@@ -1500,6 +1506,7 @@ namespace Chummer.UI.Skills
             string strBackgroundCalcTooltip = _objSkill.CompileDicepoolTooltip(strAbbrev, token: token);
             lblModifiedRating.Text = strBackgroundCalcPool;
             lblModifiedRating.ToolTipText = strBackgroundCalcTooltip;
+            tlpMain.Invalidate();
         }
 
         /// <summary>
@@ -1511,13 +1518,20 @@ namespace Chummer.UI.Skills
             string strAbbrev = AttributeActive.Abbrev;
             string strBackgroundCalcPool = await _objSkill.DisplayOtherAttributeAsync(strAbbrev, token).ConfigureAwait(false);
             string strBackgroundCalcTooltip = await _objSkill.CompileDicepoolTooltipAsync(strAbbrev, token: token).ConfigureAwait(false);
-            Task UpdatelblModifiedRating = new Task(async() => 
+            // Reimplemented
+            // Task UpdatelblModifiedRating = new Task(async() => 
+            // {
+            //     lblModifiedRating.Text = strBackgroundCalcPool;
+            //     lblModifiedRating.ToolTipText = strBackgroundCalcTooltip;
+            // });
+            // UpdatelblModifiedRating.Start();
+            // Task.WaitAll(UpdatelblModifiedRating);
+            await this.DoThreadSafeAsync(() =>
             {
                 lblModifiedRating.Text = strBackgroundCalcPool;
                 lblModifiedRating.ToolTipText = strBackgroundCalcTooltip;
-            });
-            UpdatelblModifiedRating.Start();
-            Task.WaitAll(UpdatelblModifiedRating);
+                tlpMain.Invalidate();
+            }, token: token).ConfigureAwait(false);
         }
 
         // Hacky solutions to data binding causing cursor to reset whenever the user is typing something in: have text changes start a timer, and have a 1s delay in the timer update fire the text update

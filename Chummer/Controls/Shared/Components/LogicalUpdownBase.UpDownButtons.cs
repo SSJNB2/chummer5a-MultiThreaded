@@ -31,7 +31,7 @@ namespace Chummer.Controls.Shared.Components
             private ButtonID _captured = ButtonID.None;
             private ButtonID _mouseOver = ButtonID.None;
 
-            private UpDownEventHandler _upDownEventHandler;
+            private UpDownEventHandler _upDownEventHandler = (sender, e) => { };
 
             private Timer _timer; // generates UpDown events
             private int _timerInterval; // milliseconds between events
@@ -335,13 +335,12 @@ namespace Chummer.Controls.Shared.Components
 
             protected override void OnPaint(PaintEventArgs e)
             {
+                int half_height = ClientSize.Height / 2;
                 if (ClientSize.Width <= 0 || ClientSize.Height <= 0)
                 {
                     base.OnPaint(e);
                     return;
                 }
-
-                int half_height = ClientSize.Height / 2;
 
                 // Not used in the dotnet4.8 version
                 // Draw the up and down buttons
@@ -418,48 +417,50 @@ namespace Chummer.Controls.Shared.Components
                 //         _cachedBitmap,
                 //         new Point(0, 0));
                 // }
-                // else if (Application.RenderWithVisualStyles)
-                // {
-                //     VisualStyleRenderer vsr = new VisualStyleRenderer(_mouseOver == ButtonID.Up
-                //         ? VisualStyleElement.Spin.Up.Hot
-                //         : VisualStyleElement.Spin.Up.Normal);
+                else if (Application.RenderWithVisualStyles)
+                {
+                    VisualStyleRenderer vsr = new VisualStyleRenderer(_mouseOver == ButtonID.Up
+                        ? VisualStyleElement.Spin.Up.Hot
+                        : VisualStyleElement.Spin.Up.Normal);
 
-                //     if (!Enabled)
-                //     {
-                //         vsr.SetParameters(VisualStyleElement.Spin.Up.Disabled);
-                //     }
-                //     else if (_pushed == ButtonID.Up)
-                //     {
-                //         vsr.SetParameters(VisualStyleElement.Spin.Up.Pressed);
-                //     }
+                    if (!Enabled)
+                    {
+                        vsr.SetParameters(VisualStyleElement.Spin.Up.Disabled);
+                    }
+                    else if (_pushed == ButtonID.Up)
+                    {
+                        vsr.SetParameters(VisualStyleElement.Spin.Up.Pressed);
+                    }
 
-                //     DeviceContextHdcScope hdc = new DeviceContextHdcScope(e);
-                //     vsr.DrawBackground(
-                //         hdc,
-                //         new Rectangle(0, 0, _parent._defaultButtonsWidth, half_height),
+                    // DeviceContextHdcScope hdc = new DeviceContextHdcScope(e);
+                    vsr.DrawBackground(
+                        // hdc,
+                        e.Graphics,
+                        new Rectangle(0, 0, _parent._defaultButtonsWidth, half_height));
+                        // HWNDInternal);
+
+                    if (!Enabled)
+                    {
+                        vsr.SetParameters(VisualStyleElement.Spin.Down.Disabled);
+                    }
+                    else if (_pushed == ButtonID.Down)
+                    {
+                        vsr.SetParameters(VisualStyleElement.Spin.Down.Pressed);
+                    }
+                    else
+                    {
+                        vsr.SetParameters(_mouseOver == ButtonID.Down
+                            ? VisualStyleElement.Spin.Down.Hot
+                            : VisualStyleElement.Spin.Down.Normal);
+                    }
+
+                    vsr.DrawBackground(
+                        // hdc,
+                        e.Graphics,
+                        new Rectangle(0, half_height, _parent._defaultButtonsWidth, half_height));
                 //         HWNDInternal);
-
-                //     if (!Enabled)
-                //     {
-                //         vsr.SetParameters(VisualStyleElement.Spin.Down.Disabled);
-                //     }
-                //     else if (_pushed == ButtonID.Down)
-                //     {
-                //         vsr.SetParameters(VisualStyleElement.Spin.Down.Pressed);
-                //     }
-                //     else
-                //     {
-                //         vsr.SetParameters(_mouseOver == ButtonID.Down
-                //             ? VisualStyleElement.Spin.Down.Hot
-                //             : VisualStyleElement.Spin.Down.Normal);
-                //     }
-
-                //     vsr.DrawBackground(
-                //         hdc,
-                //         new Rectangle(0, half_height, _parent._defaultButtonsWidth, half_height),
-                //         HWNDInternal);
-                // }
-                // else
+                }
+                else
                 {
                     DrawScrollButton(
                         // Not used in the dotnet4.8 version
@@ -554,7 +555,7 @@ namespace Chummer.Controls.Shared.Components
             ///  Occurs when the UpDown buttons are pressed and when the acceleration timer tick event is raised.
             /// </summary>
             /// <param name="upevent">The up-down event arguments.</param>
-            protected virtual void OnUpDown(UpDownEventArgs upevent)
+            public void OnUpDown(UpDownEventArgs upevent)
                 => _upDownEventHandler.Invoke(this, upevent);
 
 
