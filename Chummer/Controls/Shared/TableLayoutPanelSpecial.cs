@@ -53,6 +53,11 @@ namespace Chummer.Controls.Shared
             {
                 _lblModifiedRating.ToolTipObject.Hide(this);
             }
+            if (_objCapturedButtons == null)
+            {
+                _nudSkill?.UpDownButtons?.OnMouseLeave(e);
+                _nudKarma?.UpDownButtons?.OnMouseLeave(e);
+            }
         }
         public TableLayoutPanelSpecial(LogicalLabelWithToolTip lblToolTip,
                                        LogicalLabelWithToolTip lblModifiedRating,
@@ -143,14 +148,66 @@ namespace Chummer.Controls.Shared
                 {
                     _nudSkill.Enabled = Enabled;
                     _nudSkill.OnPaint(e);
+                    _nudSkill.UpDownButtons?.OnPaint(e);
                 }
                 if (_nudKarma != null)
                 {
                     _nudKarma.Enabled = Enabled;
                     _nudKarma.OnPaint(e);
+                    _nudKarma.UpDownButtons?.OnPaint(e);
                 }
             }
         }
+        private LogicalUpDownBase.LogicalUpDownButtons _objCapturedButtons;
+
+        private LogicalUpDownBase.LogicalUpDownButtons HitButtons(Point pt)
+        {
+            if (_nudSkill?.UpDownButtons != null
+                && _nudSkill.UpDownButtons.Visible
+                && _nudSkill.UpDownButtons.Bounds.Contains(pt))
+                return _nudSkill.UpDownButtons;
+            if (_nudKarma?.UpDownButtons != null
+                && _nudKarma.UpDownButtons.Visible
+                && _nudKarma.UpDownButtons.Bounds.Contains(pt))
+                return _nudKarma.UpDownButtons;
+            return null;
+        }
+
+        protected override void OnMouseDown(MouseEventArgs e)
+        {
+            base.OnMouseDown(e);
+            LogicalUpDownBase.LogicalUpDownButtons objButtons = HitButtons(e.Location);
+            if (objButtons == null)
+                return;
+            _objCapturedButtons = objButtons;
+            Capture = true;
+            objButtons.OnMouseDown(e);
+        }
+
+        protected override void OnMouseMove(MouseEventArgs e)
+        {
+            base.OnMouseMove(e);
+            if (_objCapturedButtons != null)
+            {
+                _objCapturedButtons.OnMouseMove(e);
+                return;
+            }
+            _nudSkill?.UpDownButtons?.OnMouseMove(e);
+            _nudKarma?.UpDownButtons?.OnMouseMove(e);
+        }
+
+        protected override void OnMouseUp(MouseEventArgs e)
+        {
+            base.OnMouseUp(e);
+            if (_objCapturedButtons != null)
+            {
+                _objCapturedButtons.OnMouseUp(e);
+                _objCapturedButtons = null;
+                Capture = false;
+            }
+        }        
+
+
         private bool ApplyingLayout = false;
         protected override void OnLayout(LayoutEventArgs levent)
         {

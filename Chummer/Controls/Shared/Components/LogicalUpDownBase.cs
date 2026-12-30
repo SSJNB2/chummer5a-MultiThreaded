@@ -185,11 +185,15 @@ namespace Chummer.Controls.Shared.Components
             set 
             { 
                 _enabled = value;
+                if (_upDownEdit != null)
+                    _upDownEdit.Enabled = value;
+                if (_upDownButtons != null)
+                    _upDownButtons.Enabled = value;
                 if (Parent != null)
                     Parent.Invalidate();
             }
         }
-        public virtual int Height 
+        public virtual int Height
         {
             get 
             {
@@ -1434,7 +1438,7 @@ namespace Chummer.Controls.Shared.Components
             if (_upDownButtons != null)
             {
                 _upDownButtons.Bounds = upDownButtonsBounds;
-                _upDownButtons.Invalidate();
+                // _upDownButtons.Invalidate();
             }
         }
 
@@ -1684,7 +1688,7 @@ namespace Chummer.Controls.Shared.Components
 
             string caption = toolTip.GetToolTip(Parent);
             toolTip.SetToolTip(_upDownEdit, caption);
-            toolTip.SetToolTip(_upDownButtons, caption);
+            // toolTip.SetToolTip(_upDownButtons, caption);
         }
 
         internal void RemoveToolTip(ToolTip toolTip)
@@ -1696,7 +1700,7 @@ namespace Chummer.Controls.Shared.Components
 
             string caption = toolTip.GetToolTip(Parent);
             toolTip.SetToolTip(_upDownEdit, caption);
-            toolTip.SetToolTip(_upDownButtons, caption);
+            // toolTip.SetToolTip(_upDownButtons, caption);
         }
         protected virtual void ParentChanged(Control parent)
         {

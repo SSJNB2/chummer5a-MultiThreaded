@@ -17,30 +17,46 @@ namespace Chummer.Controls.Shared.Components
     public abstract partial class LogicalUpDownBase
     {
         /// <summary>
-        ///  A control representing the pair of buttons on the end of the up-down edit control. This class handles
-        ///  drawing the up-down buttons, and detecting mouse actions on these buttons. Acceleration on the buttons is
-        ///  handled. The control sends UpDownEventArgs to the parent UpDownBase class when a button is pressed, or
-        ///  when the acceleration determines that another event should be generated.
+        /// A windowless "control" representing the pair of buttons on the end of the up-down edit control.
         /// </summary>
-        protected internal partial class LogicalUpDownButtons : Control
+        protected internal partial class LogicalUpDownButtons 
         {
             private readonly LogicalUpDownBase _parent;
-
+            private Rectangle _bounds;
+            private bool _visible = true;
+            private bool _enabled = true;
+            private bool _capture;
+            public Rectangle Bounds
+            {
+                get => _bounds;
+                set => _bounds = value;
+            }
+            public bool Visible
+            {
+                get => _visible;
+                set => _visible = value;
+            }
+            public bool Enabled
+            {
+                get => _enabled;
+                set => _enabled = value;
+            }
+            public int Width => _bounds.Width;
+            public Size ClientSize => _bounds.Size;
+            public Rectangle ClientRectangle => new Rectangle(Point.Empty, _bounds.Size);
+            public bool Capture
+            {
+                get => _capture;
+                set => _capture = value;
+            }
             // Button state
             private ButtonID _pushed = ButtonID.None;
             private ButtonID _captured = ButtonID.None;
             private ButtonID _mouseOver = ButtonID.None;
-
             private UpDownEventHandler _upDownEventHandler = (sender, e) => { };
-
             private Timer _timer; // generates UpDown events
             private int _timerInterval; // milliseconds between events
-
-            private Bitmap _cachedBitmap;
-
-            // Imported Types
-            
-
+            // private Bitmap _cachedBitmap;
             private bool _doubleClickFired;
             private const double ModernArrowScaleFactor = 0.8;
 
@@ -50,32 +66,20 @@ namespace Chummer.Controls.Shared.Components
             /// <param name="parent">The parent <see cref="UpDownBase"/> control.</param>
             internal LogicalUpDownButtons(LogicalUpDownBase parent) : base()
             {
-                SetStyle(ChummerToWinforms(ControlStyles.Opaque)
-                       | ChummerToWinforms(ControlStyles.FixedHeight)
-                       | ChummerToWinforms(ControlStyles.FixedWidth), true);
-                SetStyle(ChummerToWinforms(ControlStyles.Selectable), false);
                 _parent = parent;
             }
-
-            private System.Windows.Forms.ControlStyles ChummerToWinforms (ControlStyles controlStyles)
+            
+            private void Invalidate()
             {
-                return (System.Windows.Forms.ControlStyles)((int)(controlStyles));
+                _parent.Parent?.Invalidate(_bounds, true);
             }
-            /// <summary>
-            ///  Adds a handler for the UpDown button event.
-            /// </summary>
+
+            private Point ToClient(MouseEventArgs e) => new Point(e.X - _bounds.X, e.Y - _bounds.Y);            
             public event UpDownEventHandler UpDown
             {
                 add => _upDownEventHandler += value;
                 remove => _upDownEventHandler -= value;
-            }
-
-            /// <summary>
-            ///  When <see langword="true"/> the two buttons are laid out side by side (see
-            ///  <see cref="UpDownBase.UseSideBySideButtons"/>); otherwise they are stacked vertically.
-            /// </summary>
-            // internal bool UseSideBySideButtons => _parent.UseSideBySideButtons;
-
+            }            
             /// <summary>
             ///  Returns the client-area rectangle occupied by the requested button. In the classic (stacked)
             ///  layout the up button is the top half and the down button the bottom half. In the modern
@@ -122,9 +126,10 @@ namespace Chummer.Controls.Shared.Components
             /// <param name="e">The mouse event arguments.</param>
             private void BeginButtonPress(MouseEventArgs e)
             {
-                ButtonID button = GetButtonRectangle(ButtonID.Up).Contains(e.Location)
+                Point pt = ToClient(e);
+                ButtonID button = GetButtonRectangle(ButtonID.Up).Contains(pt)
                     ? ButtonID.Up
-                    : GetButtonRectangle(ButtonID.Down).Contains(e.Location)
+                    : GetButtonRectangle(ButtonID.Down).Contains(pt)
                         ? ButtonID.Down
                         : ButtonID.None;
 
@@ -176,7 +181,7 @@ namespace Chummer.Controls.Shared.Components
             ///  the mouse, and starts a timer for repeated up-down events.
             /// </summary>
             /// <param name="e">The mouse event arguments.</param>
-            protected override void OnMouseDown(MouseEventArgs e)
+            public void OnMouseDown(MouseEventArgs e)
             {
                 // Avoid restarting the modern focus indicator when the edit already has focus.
                 // Not used in the dotnet4.8 version
@@ -211,8 +216,9 @@ namespace Chummer.Controls.Shared.Components
             }
 
             /// <inheritdoc/>
-            protected override void OnMouseMove(MouseEventArgs e)
+            public void OnMouseMove(MouseEventArgs e)
             {
+                Point pt = ToClient(e);
                 // If the mouse is captured by the buttons (i.e. an up-down button
                 // was pushed, and the mouse button has not yet been released),
                 // determine the new state of the buttons depending on where
@@ -224,7 +230,7 @@ namespace Chummer.Controls.Shared.Components
                     Rectangle rect = GetButtonRectangle(_captured);
 
                     // Test if the mouse has moved outside the button area
-                    if (rect.Contains(e.X, e.Y))
+                    if (rect.Contains(pt))
                     {
                         // Inside button, re-push the button if necessary
                         if (_pushed != _captured)
@@ -258,9 +264,9 @@ namespace Chummer.Controls.Shared.Components
                 Rectangle rectDown = GetButtonRectangle(ButtonID.Down);
 
                 // Check if the mouse is on the upper or lower button. Note that it could be in neither.
-                ButtonID mouseOver = rectUp.Contains(e.X, e.Y)
+                ButtonID mouseOver = rectUp.Contains(pt)
                     ? ButtonID.Up
-                    : rectDown.Contains(e.X, e.Y)
+                    : rectDown.Contains(pt)
                         ? ButtonID.Down
                         : ButtonID.None;
 
@@ -274,16 +280,13 @@ namespace Chummer.Controls.Shared.Components
                 Debug.Assert(
                     !(_pushed != ButtonID.None && _captured == ButtonID.None),
                     "Invalid button pushed/captured combination");
-
-                // TODO figure out if necessary
-                // _parent.OnMouseMove(_parent.TranslateMouseEvent(this, e));
             }
 
             /// <summary>
             ///  Handles detecting when the mouse button is released.
             /// </summary>
             /// <param name="e">The mouse event arguments.</param>
-            protected override void OnMouseUp(MouseEventArgs e)
+            public void OnMouseUp(MouseEventArgs e)
             {
                 if (!_parent.ValidationCancelled && e.Button == MouseButtons.Left)
                 {
@@ -320,7 +323,7 @@ namespace Chummer.Controls.Shared.Components
             }
 
             /// <inheritdoc/>
-            protected override void OnMouseLeave(EventArgs e)
+            public void OnMouseLeave(EventArgs e)
             {
                 _mouseOver = ButtonID.None;
                 Invalidate();
@@ -333,14 +336,14 @@ namespace Chummer.Controls.Shared.Components
             /// </summary>
             /// <param name="e">The paint event arguments.</param>
 
-            protected override void OnPaint(PaintEventArgs e)
+            public void OnPaint(PaintEventArgs e)
             {
+                if (!_visible)
+                    return;
+
                 int half_height = ClientSize.Height / 2;
                 if (ClientSize.Width <= 0 || ClientSize.Height <= 0)
-                {
-                    base.OnPaint(e);
                     return;
-                }
 
                 // Not used in the dotnet4.8 version
                 // Draw the up and down buttons
@@ -436,7 +439,7 @@ namespace Chummer.Controls.Shared.Components
                     vsr.DrawBackground(
                         // hdc,
                         e.Graphics,
-                        new Rectangle(0, 0, _parent._defaultButtonsWidth, half_height));
+                        new Rectangle(Bounds.X, Bounds.Y, _parent._defaultButtonsWidth, half_height));
                         // HWNDInternal);
 
                     if (!Enabled)
@@ -457,7 +460,7 @@ namespace Chummer.Controls.Shared.Components
                     vsr.DrawBackground(
                         // hdc,
                         e.Graphics,
-                        new Rectangle(0, half_height, _parent._defaultButtonsWidth, half_height));
+                        new Rectangle(Bounds.X, Bounds.Y + half_height, _parent._defaultButtonsWidth, half_height));
                 //         HWNDInternal);
                 }
                 else
@@ -466,7 +469,7 @@ namespace Chummer.Controls.Shared.Components
                         // Not used in the dotnet4.8 version
                         // e.GraphicsInternal,
                         e.Graphics,
-                        new Rectangle(0, 0, _parent._defaultButtonsWidth, half_height),
+                        new Rectangle(Bounds.X, Bounds.Y, _parent._defaultButtonsWidth, half_height),
                         ScrollButton.Up,
                         _pushed == ButtonID.Up ? ButtonState.Pushed : (Enabled ? ButtonState.Normal : ButtonState.Inactive));
 
@@ -474,7 +477,7 @@ namespace Chummer.Controls.Shared.Components
                         // Not used in the dotnet4.8 version
                         // e.GraphicsInternal,
                         e.Graphics,
-                        new Rectangle(0, half_height, _parent._defaultButtonsWidth, half_height),
+                        new Rectangle(Bounds.X, Bounds.Y + half_height, _parent._defaultButtonsWidth, half_height),
                         ScrollButton.Down,
                         _pushed == ButtonID.Down ? ButtonState.Pushed : (Enabled ? ButtonState.Normal : ButtonState.Inactive));
                 }
@@ -495,9 +498,6 @@ namespace Chummer.Controls.Shared.Components
                     // CreatePenScope hpen = new CreatePenScope(color);
                     // hdc.DrawLine(hpen, pt1, pt2);
                 }
-
-                // Raise the paint event, just in case this inner class goes public some day
-                base.OnPaint(e);
             }
 
             /// <summary>
@@ -521,34 +521,30 @@ namespace Chummer.Controls.Shared.Components
                     : ModernControlButtonState.Normal;
             }
 
-            /// <summary>
-            ///  Ensures that the Bitmap has the correct size and returns the Graphics object from that Bitmap.
-            /// </summary>
-            /// <param name="width"></param>
-            /// <param name="height"></param>
-            /// <returns></returns>
-            private Graphics EnsureCachedBitmap(int width, int height)
-            {
-                if (_cachedBitmap is null || _cachedBitmap.Size != new Size(width, height))
-                {
-                    _cachedBitmap?.Dispose();
-                    _cachedBitmap = new Bitmap(width, height, PixelFormat.Format32bppArgb);
-                }
+            // /// <summary>
+            // ///  Ensures that the Bitmap has the correct size and returns the Graphics object from that Bitmap.
+            // /// </summary>
+            // /// <param name="width"></param>
+            // /// <param name="height"></param>
+            // /// <returns></returns>
+            // private Graphics EnsureCachedBitmap(int width, int height)
+            // {
+            //     if (_cachedBitmap is null || _cachedBitmap.Size != new Size(width, height))
+            //     {
+            //         _cachedBitmap?.Dispose();
+            //         _cachedBitmap = new Bitmap(width, height, PixelFormat.Format32bppArgb);
+            //     }
 
-                return Graphics.FromImage(_cachedBitmap);
-            }
+            //     return Graphics.FromImage(_cachedBitmap);
+            // }
 
-            protected override void Dispose(bool disposing)
+            public void Dispose()
             {
-                base.Dispose(disposing);
-                if (disposing)
-                {
-                    _cachedBitmap?.Dispose();
-                    _cachedBitmap = null;
-                    _timer?.Dispose();
-                    _timer = null;
-                    _upDownEventHandler = null;
-                }
+                // _cachedBitmap?.Dispose();
+                // _cachedBitmap = null;
+                _timer?.Dispose();
+                _timer = null;
+                _upDownEventHandler = null;
             }
 
             /// <summary>

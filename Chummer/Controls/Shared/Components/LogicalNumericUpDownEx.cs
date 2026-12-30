@@ -95,7 +95,7 @@ namespace Chummer.Controls.Shared.Components
                 AutoSize = false
             };
             parent.Controls.Add(UpDownEdit);
-            parent.Controls.Add(UpDownButtons);
+            // parent.Controls.Add(UpDownButtons);
             UpDownButtons.UpDown += (sender, e) => UpDown(e);
             // add handlers (MouseEnter and MouseLeave events of NumericUpDown
             // are not working properly)
