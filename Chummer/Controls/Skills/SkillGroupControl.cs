@@ -34,9 +34,6 @@ namespace Chummer.UI.Skills
         private SkillGroup _skillGroup;
 
         // ReSharper disable PrivateFieldCanBeConvertedToLocalVariable
-        private readonly NumericUpDownEx nudSkill;
-
-        private readonly NumericUpDownEx nudKarma;
         private readonly Label lblGroupRating;
         private readonly ButtonWithToolTip btnCareerIncrease;
         // ReSharper restore PrivateFieldCanBeConvertedToLocalVariable
@@ -89,24 +86,24 @@ namespace Chummer.UI.Skills
                     }
                     else
                     {
-                        nudKarma = new NumericUpDownEx
-                        {
-                            Anchor = AnchorStyles.Right,
-                            AutoSize = true,
-                            InterceptMouseWheel = GlobalSettings.InterceptMode,
-                            Margin = new Padding(3, 2, 3, 2),
-                            Name = "nudKarma"
-                        };
-                        nudSkill = new NumericUpDownEx
-                        {
-                            Anchor = AnchorStyles.Right,
-                            AutoSize = true,
-                            InterceptMouseWheel = GlobalSettings.InterceptMode,
-                            Margin = new Padding(3, 2, 3, 2),
-                            Name = "nudSkill"
-                        };
-                        tlpMain.Controls.Add(nudSkill, 2, 0);
-                        tlpMain.Controls.Add(nudKarma, 3, 0);
+                        // nudKarma = new NumericUpDownEx
+                        // {
+                        //     Anchor = AnchorStyles.Right,
+                        //     AutoSize = true,
+                        //     InterceptMouseWheel = GlobalSettings.InterceptMode,
+                        //     Margin = new Padding(3, 2, 3, 2),
+                        //     Name = "nudKarma"
+                        // };
+                        // nudSkill = new NumericUpDownEx
+                        // {
+                        //     Anchor = AnchorStyles.Right,
+                        //     AutoSize = true,
+                        //     InterceptMouseWheel = GlobalSettings.InterceptMode,
+                        //     Margin = new Padding(3, 2, 3, 2),
+                        //     Name = "nudSkill"
+                        // };
+                        // tlpMain.Controls.Add(nudSkill, 2, 0);
+                        // tlpMain.Controls.Add(nudKarma, 3, 0);
                     }
 
                     this.UpdateLightDarkMode(token: objMyToken);
@@ -157,32 +154,32 @@ namespace Chummer.UI.Skills
                 }
                 else
                 {
-                    nudSkill.RegisterOneWayAsyncDataBinding((x, y) => x.Visible = y,
+                    tlpMain._nudSkill.LogicalRegisterOneWayAsyncDataBinding((x, y) => x.Visible = y,
                                                             _skillGroup.CharacterObject,
                                                             nameof(Character
                                                                        .EffectiveBuildMethodUsesPriorityTables),
                                                             x => x
                                                                  .GetEffectiveBuildMethodUsesPriorityTablesAsync(
                                                                      _objMyToken), _objMyToken);
-                    nudSkill.RegisterOneWayAsyncDataBinding((x, y) => x.Enabled = y, _skillGroup,
+                    tlpMain._nudSkill.LogicalRegisterOneWayAsyncDataBinding((x, y) => x.Enabled = y, _skillGroup,
                                                             nameof(SkillGroup.BaseUnbroken),
                                                             x => x.GetBaseUnbrokenAsync(_objMyToken),
                                                             _objMyToken);
-                    nudSkill.RegisterOneWayAsyncDataBinding((x, y) => x.Maximum = y, _skillGroup,
+                    tlpMain._nudSkill.LogicalRegisterOneWayAsyncDataBinding((x, y) => x.Maximum = y, _skillGroup,
                         nameof(SkillGroup.RatingMaximum),
                         x => x.GetRatingMaximumAsync(_objMyToken),
                         _objMyToken);
-                    nudKarma.RegisterOneWayAsyncDataBinding((x, y) => x.Enabled = y, _skillGroup,
+                    tlpMain._nudKarma.LogicalRegisterOneWayAsyncDataBinding((x, y) => x.Enabled = y, _skillGroup,
                                                             nameof(SkillGroup.KarmaUnbroken),
                                                             x => x.GetKarmaUnbrokenAsync(_objMyToken)
                                                                   ,
                                                             _objMyToken);
-                    nudKarma.RegisterOneWayAsyncDataBinding((x, y) => x.Maximum = y, _skillGroup,
+                    tlpMain._nudKarma.LogicalRegisterOneWayAsyncDataBinding((x, y) => x.Maximum = y, _skillGroup,
                         nameof(SkillGroup.RatingMaximum),
                         x => x.GetRatingMaximumAsync(_objMyToken),
                         _objMyToken);
 
-                    nudKarma.RegisterAsyncDataBindingWithDelay(x => x.ValueAsInt, (x, y) => x.ValueAsInt = y, _skillGroup,
+                    tlpMain._nudKarma.LogicalRegisterAsyncDataBindingWithDelay(x => x.ValueAsInt, (x, y) => x.ValueAsInt = y, _skillGroup,
                         nameof(SkillGroup.Karma),
                         (x, y) => x.ValueChanged += y,
                         x => x.GetKarmaAsync(_objMyToken),
@@ -190,7 +187,7 @@ namespace Chummer.UI.Skills
                         250,
                         _objMyToken,
                         _objMyToken);
-                    nudSkill.RegisterAsyncDataBindingWithDelay(x => x.ValueAsInt, (x, y) => x.ValueAsInt = y, _skillGroup,
+                    tlpMain._nudSkill.LogicalRegisterAsyncDataBindingWithDelay(x => x.ValueAsInt, (x, y) => x.ValueAsInt = y, _skillGroup,
                         nameof(SkillGroup.Base),
                         (x, y) => x.ValueChanged += y,
                         x => x.GetBaseAsync(_objMyToken),
@@ -242,7 +239,7 @@ namespace Chummer.UI.Skills
             }
             else
             {
-                await nudSkill.RegisterOneWayAsyncDataBindingAsync((x, y) => x.Visible = y,
+                await tlpMain._nudSkill.LogicalRegisterOneWayAsyncDataBindingAsync((x, y) => x.Visible = y,
                         _skillGroup.CharacterObject,
                         nameof(Character
                             .EffectiveBuildMethodUsesPriorityTables),
@@ -250,24 +247,24 @@ namespace Chummer.UI.Skills
                             .GetEffectiveBuildMethodUsesPriorityTablesAsync(
                                 _objMyToken), token)
                     .ConfigureAwait(false);
-                await nudSkill.RegisterOneWayAsyncDataBindingAsync((x, y) => x.Enabled = y, _skillGroup,
+                await tlpMain._nudSkill.LogicalRegisterOneWayAsyncDataBindingAsync((x, y) => x.Enabled = y, _skillGroup,
                     nameof(SkillGroup.BaseUnbroken),
                     x => x.GetBaseUnbrokenAsync(_objMyToken),
                     token).ConfigureAwait(false);
-                await nudSkill.RegisterOneWayAsyncDataBindingAsync((x, y) => x.Maximum = y, _skillGroup,
+                await tlpMain._nudSkill.LogicalRegisterOneWayAsyncDataBindingAsync((x, y) => x.Maximum = y, _skillGroup,
                     nameof(SkillGroup.RatingMaximum),
                     x => x.GetRatingMaximumAsync(_objMyToken),
                     _objMyToken).ConfigureAwait(false);
-                await nudKarma.RegisterOneWayAsyncDataBindingAsync((x, y) => x.Enabled = y, _skillGroup,
+                await tlpMain._nudKarma.LogicalRegisterOneWayAsyncDataBindingAsync((x, y) => x.Enabled = y, _skillGroup,
                     nameof(SkillGroup.KarmaUnbroken),
                     x => x.GetKarmaUnbrokenAsync(_objMyToken)
                     , token).ConfigureAwait(false);
-                await nudKarma.RegisterOneWayAsyncDataBindingAsync((x, y) => x.Maximum = y, _skillGroup,
+                await tlpMain._nudKarma.LogicalRegisterOneWayAsyncDataBindingAsync((x, y) => x.Maximum = y, _skillGroup,
                     nameof(SkillGroup.RatingMaximum),
                     x => x.GetRatingMaximumAsync(_objMyToken),
                     _objMyToken).ConfigureAwait(false);
 
-                await nudKarma.RegisterAsyncDataBindingWithDelayAsync(x => x.ValueAsInt, (x, y) => x.ValueAsInt = y, _skillGroup,
+                await tlpMain._nudKarma.LogicalRegisterAsyncDataBindingWithDelayAsync(x => x.ValueAsInt, (x, y) => x.ValueAsInt = y, _skillGroup,
                     nameof(SkillGroup.Karma),
                     (x, y) => x.ValueChanged += y,
                     x => x.GetKarmaAsync(_objMyToken),
@@ -275,7 +272,7 @@ namespace Chummer.UI.Skills
                     250,
                     _objMyToken,
                     _objMyToken).ConfigureAwait(false);
-                await nudSkill.RegisterAsyncDataBindingWithDelayAsync(x => x.ValueAsInt, (x, y) => x.ValueAsInt = y, _skillGroup,
+                await tlpMain._nudSkill.LogicalRegisterAsyncDataBindingWithDelayAsync(x => x.ValueAsInt, (x, y) => x.ValueAsInt = y, _skillGroup,
                     nameof(SkillGroup.Base),
                     (x, y) => x.ValueChanged += y,
                     x => x.GetBaseAsync(_objMyToken),

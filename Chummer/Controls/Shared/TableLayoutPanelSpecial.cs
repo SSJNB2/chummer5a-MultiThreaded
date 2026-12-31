@@ -146,13 +146,13 @@ namespace Chummer.Controls.Shared
                 }
                 if (_nudSkill != null)
                 {
-                    _nudSkill.Enabled = Enabled;
+                    // _nudSkill.Enabled = Enabled;
                     _nudSkill.OnPaint(e);
                     _nudSkill.UpDownButtons?.OnPaint(e);
                 }
                 if (_nudKarma != null)
                 {
-                    _nudKarma.Enabled = Enabled;
+                    // _nudKarma.Enabled = Enabled;
                     _nudKarma.OnPaint(e);
                     _nudKarma.UpDownButtons?.OnPaint(e);
                 }

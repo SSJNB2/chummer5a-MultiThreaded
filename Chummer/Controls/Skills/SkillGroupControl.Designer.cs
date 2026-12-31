@@ -1,3 +1,4 @@
+using Chummer.Controls.Shared.Components;
 namespace Chummer.UI.Skills
 {
     partial class SkillGroupControl
@@ -31,7 +32,9 @@ namespace Chummer.UI.Skills
         private void InitializeComponent()
         {
             this.lblName = new LogicalLabelWithToolTip(-1, FindForm());
-            this.tlpMain = new Chummer.Controls.Shared.TableLayoutPanelSpecial(this.lblName, null, null, null);
+            this.nudSkill = new LogicalNumericUpDownEx(this);
+            this.nudKarma = new LogicalNumericUpDownEx(this);
+            this.tlpMain = new Chummer.Controls.Shared.TableLayoutPanelSpecial(this.lblName, null, this.nudSkill, this.nudKarma);
             this.tlpMain.SuspendLayout();
             this.SuspendLayout();
             // 
@@ -58,6 +61,8 @@ namespace Chummer.UI.Skills
             this.tlpMain.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
             this.tlpMain.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
             this.tlpMain._lblToolTip = lblName;
+            this.tlpMain._nudSkill = nudSkill;
+            this.tlpMain._nudKarma = nudKarma;
             this.tlpMain.Dock = System.Windows.Forms.DockStyle.Fill;
             this.tlpMain.Location = new System.Drawing.Point(0, 0);
             this.tlpMain.Margin = new System.Windows.Forms.Padding(0);
@@ -91,6 +96,8 @@ namespace Chummer.UI.Skills
         #endregion
 
         private LogicalLabelWithToolTip lblName;
+        private LogicalNumericUpDownEx nudSkill;
+        private LogicalNumericUpDownEx nudKarma;
         private Chummer.Controls.Shared.TableLayoutPanelSpecial tlpMain;
     }
 }
