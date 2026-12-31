@@ -52,7 +52,12 @@ namespace Chummer.Controls.Shared.Components
         private bool _restoringValueText;
     
         // Event handler for the onValueChanged event
-        // private EventHandler? _onValueChanged;
+        private EventHandler _onValueChanged;
+        public event EventHandler ValueChanged
+        {
+            add => _onValueChanged += value;
+            remove => _onValueChanged -= value;
+        }
     
         // Disable value range checking while initializing the control
         private bool _initializing;
@@ -477,8 +482,8 @@ namespace Chummer.Controls.Shared.Components
         public virtual void OnValueChanged(EventArgs e)
         {
             // Call the event handler
-            // _onValueChanged?.Invoke(this, e);
-            // Not used in this implementation
+            if (_onValueChanged != null)
+                _onValueChanged.Invoke(this, e);
         }
     
         public override void OnLostFocus(EventArgs e)

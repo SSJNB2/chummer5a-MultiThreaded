@@ -509,7 +509,11 @@ namespace Chummer.UI.Skills
 
                     nudKarma.LogicalRegisterAsyncDataBindingWithDelay(x => x.ValueAsInt, (x, y) => x.ValueAsInt = y, _objSkill,
                         nameof(Skill.Karma),
-                        (x, y) => x.UpDownEdit.ValueChanged += y,
+                        (x, y) => 
+                        {
+                            x.ValueChanged += y;
+                            x.UpDownEdit.TextChanged += y;
+                        },
                         x => x.GetKarmaAsync(_objMyToken),
                         (x, y) => x.SetKarmaAsync(y, _objMyToken),
                         250,
@@ -517,7 +521,11 @@ namespace Chummer.UI.Skills
                         _objMyToken);
                     nudSkill.LogicalRegisterAsyncDataBindingWithDelay(x => x.ValueAsInt, (x, y) => x.ValueAsInt = y, _objSkill,
                         nameof(Skill.Base),
-                        (x, y) => x.UpDownEdit.ValueChanged += y,
+                        (x, y) => 
+                        {
+                            x.ValueChanged += y;
+                            x.UpDownEdit.TextChanged += y;
+                        },
                         x => x.GetBaseAsync(_objMyToken),
                         (x, y) => x.SetBaseAsync(y, _objMyToken),
                         250,
@@ -748,7 +756,11 @@ namespace Chummer.UI.Skills
 
                 await nudKarma.LogicalRegisterAsyncDataBindingWithDelayAsync(x => x.ValueAsInt, (x, y) => x.ValueAsInt = y, _objSkill,
                     nameof(Skill.Karma),
-                    (x, y) => x.UpDownEdit.ValueChanged += y,
+                    (x, y) => 
+                        {
+                            x.ValueChanged += y;
+                            x.UpDownEdit.TextChanged += y;
+                        },
                     x => x.GetKarmaAsync(_objMyToken),
                     (x, y) => x.SetKarmaAsync(y, _objMyToken),
                     250,
@@ -756,7 +768,11 @@ namespace Chummer.UI.Skills
                     _objMyToken).ConfigureAwait(false);
                 await nudSkill.LogicalRegisterAsyncDataBindingWithDelayAsync(x => x.ValueAsInt, (x, y) => x.ValueAsInt = y, _objSkill,
                     nameof(Skill.Base),
-                    (x, y) => x.UpDownEdit.ValueChanged += y,
+                    (x, y) => 
+                        {
+                            x.ValueChanged += y;
+                            x.UpDownEdit.TextChanged += y;
+                        },
                     x => x.GetBaseAsync(_objMyToken),
                     (x, y) => x.SetBaseAsync(y, _objMyToken),
                     250,

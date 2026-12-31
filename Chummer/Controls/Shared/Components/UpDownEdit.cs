@@ -20,6 +20,17 @@ namespace Chummer.Controls.Shared.Components
             add => TextChanged += value;
             remove => TextChanged -= value;
         }
+        protected override void OnTextChanged(EventArgs e)
+        {
+            base.OnTextChanged(e);
+            _owner.TextChanged(e);
+        }
+
+        protected override void OnLostFocus(EventArgs e)
+        {
+            base.OnLostFocus(e);
+            _owner.LostFocus(e);
+        }
 
         public UpDownEdit(LogicalUpDownBase owner)
         {

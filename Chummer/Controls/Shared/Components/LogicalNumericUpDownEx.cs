@@ -579,7 +579,7 @@ namespace Chummer.Controls.Shared.Components
             get
             {
                 lock (_objValueLock)
-                    return _intValue;
+                    return Math.Min(Math.Max(Value, int.MinValue), int.MaxValue).ToInt32();
             }
             set
             {

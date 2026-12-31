@@ -989,7 +989,7 @@ namespace Chummer.Controls.Shared.Components
         /// </summary>
         protected internal virtual void OnTextBoxKeyDown(KeyEventArgs e)
         {
-            OnKeyDown(e);
+            // OnKeyDown(e);
             if (InterceptArrowKeys)
             {
                 // Intercept up arrow
