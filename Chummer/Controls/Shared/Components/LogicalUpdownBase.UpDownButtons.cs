@@ -211,8 +211,6 @@ namespace Chummer.Controls.Shared.Components
                 Debug.Assert(
                     !(_pushed != ButtonID.None && _captured == ButtonID.None),
                     "Invalid button pushed/captured combination");
-                // TODO figure out if necessary
-                // _parent.OnMouseDown(_parent.TranslateMouseEvent(this, e));
             }
 
             /// <inheritdoc/>
@@ -297,9 +295,6 @@ namespace Chummer.Controls.Shared.Components
                 Debug.Assert(
                     !(_pushed != ButtonID.None && _captured == ButtonID.None),
                     "Invalid button pushed/captured combination");
-
-                // TODO figure out if necessary
-                // MouseEventArgs me = _parent.TranslateMouseEvent(this, e);
                 if (e.Button == MouseButtons.Left)
                 {
                     if (!_parent.ValidationCancelled)
